@@ -6,6 +6,7 @@ use crate::{MAX_LAYERS, MAX_PENDING_COMMANDS};
 
 /// Something a layer can play.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Sound {
     /// A steady sine tone, the same on the left and right.
     Tone {
@@ -18,9 +19,13 @@ pub enum Sound {
 
 /// One instruction for the engine.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Command {
-    /// Fades a sound in on a layer. If the layer is already playing this exact
-    /// sound, even while fading out, it carries on at the new level.
+    /// Fades a sound in on a layer over 1.5 seconds.
+    ///
+    /// If the layer is already playing this exact sound, even while fading out,
+    /// it carries on at the new level. If it is playing a different sound, the
+    /// start is ignored and counted in [`Engine::refused_starts`](crate::Engine::refused_starts).
     Start {
         /// Which layer, counting from 0.
         layer: usize,
@@ -29,14 +34,15 @@ pub enum Command {
         /// Loudness, from 0 to 1.
         level: f32,
     },
-    /// Glides a playing layer to a new level. Does nothing to a silent or stopping layer.
+    /// Glides a playing layer to a new level over 50 ms, or over what is left of
+    /// its fade-in. Does nothing to a silent or stopping layer.
     SetLevel {
         /// Which layer, counting from 0.
         layer: usize,
         /// Loudness, from 0 to 1.
         level: f32,
     },
-    /// Fades a layer out and frees it.
+    /// Fades a layer out over 1.5 seconds, then frees it.
     Stop {
         /// Which layer, counting from 0.
         layer: usize,

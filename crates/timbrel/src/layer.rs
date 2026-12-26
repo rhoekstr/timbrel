@@ -7,7 +7,7 @@ use crate::math::sine;
 use crate::random::Random;
 
 /// How long a layer takes to fade in or out.
-pub(crate) const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
+const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
 
 /// How long a change of level takes.
 const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
@@ -54,7 +54,8 @@ impl Layer {
 
     pub(crate) fn set_level(&mut self, level: f32) {
         if !self.stopping {
-            self.gain.go_to(level, LEVEL_FRAMES);
+            // A layer that is still fading in keeps its slow fade.
+            self.gain.go_to(level, LEVEL_FRAMES.max(self.gain.frames_left()));
         }
     }
 
@@ -66,7 +67,7 @@ impl Layer {
     }
 
     pub(crate) fn has_ended(&self) -> bool {
-        self.stopping && self.gain.has_arrived()
+        self.stopping && self.gain.frames_left() == 0
     }
 
     /// Adds this layer to what is already in `left` and `right`.

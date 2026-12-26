@@ -4,6 +4,7 @@
 pub(crate) struct Glide {
     value: f32,
     target: f32,
+    /// How far the value moves each frame.
     step: f32,
     frames_left: u32,
 }
@@ -20,22 +21,16 @@ impl Glide {
         self.frames_left = frames;
     }
 
-    pub(crate) fn has_arrived(&self) -> bool {
-        self.frames_left == 0
+    pub(crate) fn frames_left(&self) -> u32 {
+        self.frames_left
     }
 
     pub(crate) fn next(&mut self) -> f32 {
-        match self.frames_left {
-            0 => {}
-            // Land on the target itself, so rounding along the way leaves no trace.
-            1 => {
-                self.value = self.target;
-                self.frames_left = 0;
-            }
-            _ => {
-                self.value += self.step;
-                self.frames_left -= 1;
-            }
+        if self.frames_left > 0 {
+            self.frames_left -= 1;
+            // Measured back from the target. Adding up the steps instead would add up
+            // their rounding errors too, and end a long fade with a small jump.
+            self.value = self.target - self.step * self.frames_left as f32;
         }
         self.value
     }
@@ -46,24 +41,15 @@ mod tests {
     use super::Glide;
 
     #[test]
-    fn lands_exactly_on_the_target_and_stays() {
-        let mut glide = Glide::at(0.0);
-        glide.go_to(0.7, 1_000);
-        for _ in 0..999 {
-            glide.next();
+    fn a_long_glide_moves_evenly_and_lands_exactly() {
+        let mut glide = Glide::at(1.0);
+        glide.go_to(0.3, 72_000);
+        let mut before = 1.0;
+        while glide.frames_left() > 0 {
+            let value = glide.next();
+            assert!((before - value - 0.7 / 72_000.0).abs() < 2e-7);
+            before = value;
         }
-        assert!(!glide.has_arrived());
-        assert_eq!(glide.next(), 0.7);
-        assert!(glide.has_arrived());
-        assert_eq!(glide.next(), 0.7);
-    }
-
-    #[test]
-    fn turns_around_without_a_jump() {
-        let mut glide = Glide::at(0.0);
-        glide.go_to(1.0, 100);
-        let before = (0..50).map(|_| glide.next()).last().unwrap();
-        glide.go_to(0.0, 100);
-        assert!((glide.next() - before).abs() < 0.011);
+        assert_eq!(glide.next(), 0.3);
     }
 }

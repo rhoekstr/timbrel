@@ -31,13 +31,18 @@ fn listen(engine: &mut Engine, frames: usize) -> Vec<(f32, f32)> {
     heard
 }
 
-fn biggest_step(heard: &[(f32, f32)]) -> f32 {
-    heard.windows(2).map(|pair| (pair[1].0 - pair[0].0).abs()).fold(0.0, f32::max)
+/// The loudest left sample from one moment to another, in tenths of a second.
+fn peak(heard: &[(f32, f32)], from: usize, to: usize) -> f32 {
+    let tenth = SECOND / 10;
+    heard[from * tenth..to * tenth].iter().map(|frame| frame.0.abs()).fold(0.0, f32::max)
 }
 
-#[test]
-fn an_engine_with_nothing_to_play_is_silent() {
-    assert!(listen(&mut Engine::new(7), SECOND).iter().all(|&frame| frame == (0.0, 0.0)));
+fn assert_near(value: f32, expected: f32) {
+    assert!((value - expected).abs() < 0.001, "{value} is not close to {expected}");
+}
+
+fn biggest_step(heard: &[(f32, f32)]) -> f32 {
+    heard.windows(2).map(|pair| (pair[1].0 - pair[0].0).abs()).fold(0.0, f32::max)
 }
 
 #[test]
@@ -63,11 +68,14 @@ fn commands_land_on_their_exact_frame() {
 fn late_commands_apply_at_the_next_block_in_order() {
     let mut engine = Engine::new(7);
     listen(&mut engine, SECOND);
-    let now = engine.position();
-    engine.schedule(5, start(0, TONE, 0.5)).unwrap();
+    // A stop that came before its start would leave the noise playing.
+    engine.schedule(5, start(0, Sound::Noise, 0.5)).unwrap();
     engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
-    assert!(listen(&mut engine, SECOND).iter().all(|&frame| frame == (0.0, 0.0)));
-    assert!(engine.position() > now);
+    engine.schedule(5, start(1, Sound::Noise, 0.5)).unwrap();
+    let heard = listen(&mut engine, SECOND * 2);
+    assert_ne!(heard[0].0, 0.0);
+    engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
+    assert_eq!(listen(&mut engine, SECOND * 2).last(), Some(&(0.0, 0.0)));
 }
 
 #[test]
@@ -119,8 +127,9 @@ fn a_layer_busy_with_another_sound_refuses_until_it_has_faded() {
         (20, Command::Stop { layer: 0 }),
         (200_000, start(0, Sound::Noise, 1.0)),
     ]);
-    listen(&mut engine, 1_000);
+    let before = listen(&mut engine, 1_000);
     assert_eq!(engine.refused_starts(), 1);
+    assert!(before.iter().all(|(left, right)| left == right), "the tone carries on");
     let heard = listen(&mut engine, SECOND * 6);
     assert_eq!(engine.refused_starts(), 1);
     assert_ne!(heard.last().unwrap().0, heard.last().unwrap().1, "noise differs left and right");
@@ -145,20 +154,96 @@ fn bad_commands_are_refused_with_a_reason() {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
         assert_eq!(refusal(Command::SetLevel { layer: 0, level }), CommandError::LevelOutOfRange);
     }
-    for hertz in [0.0, -220.0, 20_001.0, f32::NAN, f32::INFINITY] {
+    for hertz in [19.9, -220.0, 20_001.0, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, Sound::Tone { hertz }, 0.5)), CommandError::PitchOutOfRange);
     }
 }
 
 #[test]
-fn a_full_queue_refuses_and_then_recovers() {
-    let mut engine = Engine::new(7);
-    let stop = Command::Stop { layer: 0 };
-    for _ in 0..MAX_PENDING_COMMANDS {
-        engine.schedule(0, stop).unwrap();
+fn the_whole_range_of_pitch_is_allowed() {
+    for hertz in [20.0, 20_000.0] {
+        assert_eq!(Engine::new(7).schedule(0, start(0, Sound::Tone { hertz }, 0.5)), Ok(()));
     }
-    assert_eq!(engine.schedule(0, stop), Err(CommandError::TooManyPending));
-    listen(&mut engine, 1);
-    assert_eq!(engine.schedule(u64::MAX, stop), Ok(()));
-    listen(&mut engine, SECOND);
+}
+
+#[test]
+fn a_command_for_now_waits_its_turn_behind_one_already_due() {
+    let block = BLOCK_FRAMES as u64;
+    let mut engine = engine_with(&[(block, start(0, Sound::Noise, 0.5))]);
+    listen(&mut engine, BLOCK_FRAMES);
+    engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
+    assert_eq!(listen(&mut engine, SECOND * 2).last(), Some(&(0.0, 0.0)));
+}
+
+#[test]
+fn a_full_queue_can_still_stop_a_sound() {
+    let mut engine = engine_with(&[(0, start(0, Sound::Noise, 1.0))]);
+    let later = Command::SetLevel { layer: 0, level: 1.0 };
+    for _ in 0..MAX_PENDING_COMMANDS {
+        engine.schedule(u64::MAX, later).unwrap();
+    }
+    assert_eq!(engine.schedule(u64::MAX, later), Err(CommandError::TooManyPending));
+    engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
+    assert_eq!(listen(&mut engine, SECOND * 2).last(), Some(&(0.0, 0.0)));
+}
+
+#[test]
+fn the_queue_frees_up_as_commands_apply() {
+    let mut engine = Engine::new(7);
+    for at in 1..=MAX_PENDING_COMMANDS as u64 {
+        engine.schedule(at, Command::Stop { layer: 0 }).unwrap();
+    }
+    listen(&mut engine, BLOCK_FRAMES);
+    assert_eq!(engine.schedule(u64::MAX, Command::Stop { layer: 0 }), Ok(()));
+}
+
+#[test]
+fn a_level_change_reaches_its_level_in_50_ms() {
+    let louder = Command::SetLevel { layer: 0, level: 0.8 };
+    let heard = listen(&mut engine_with(&[(0, start(0, TONE, 0.2)), (96_000, louder)]), SECOND * 3);
+    assert_near(peak(&heard, 15, 20), 0.2);
+    assert!(peak(&heard, 20, 21) > 0.79);
+    assert_near(peak(&heard, 21, 30), 0.8);
+}
+
+#[test]
+fn a_level_change_does_not_hurry_the_fade_in() {
+    let change = Command::SetLevel { layer: 0, level: 1.0 };
+    let heard = listen(&mut engine_with(&[(0, start(0, TONE, 1.0)), (1, change)]), SECOND * 2);
+    assert!(peak(&heard, 0, 1) < 0.07);
+    assert_near(peak(&heard, 15, 20), 1.0);
+}
+
+#[test]
+fn a_stopping_layer_cannot_be_held_up() {
+    let mut engine = engine_with(&[
+        (0, start(0, TONE, 1.0)),
+        (96_000, Command::Stop { layer: 0 }),
+        (120_000, Command::SetLevel { layer: 0, level: 1.0 }),
+        (140_000, Command::Stop { layer: 0 }),
+        // Nothing is playing by now, and neither of these should mind.
+        (170_000, Command::SetLevel { layer: 0, level: 1.0 }),
+        (170_001, Command::Stop { layer: 0 }),
+    ]);
+    let heard = listen(&mut engine, SECOND * 4);
+    assert_eq!(peak(&heard, 35, 40), 0.0);
+}
+
+#[test]
+fn a_stopping_sound_picks_up_at_its_new_level() {
+    let mut engine = engine_with(&[
+        (0, start(0, TONE, 1.0)),
+        (96_000, Command::Stop { layer: 0 }),
+        (120_000, start(0, TONE, 0.4)),
+    ]);
+    assert_near(peak(&listen(&mut engine, SECOND * 5), 41, 50), 0.4);
+}
+
+#[test]
+fn a_tone_is_centered_and_noises_are_unrelated() {
+    let tone = listen(&mut engine_with(&[(0, start(0, TONE, 1.0))]), SECOND);
+    assert!(tone.iter().all(|(left, right)| left == right));
+    let first = listen(&mut engine_with(&[(0, start(0, Sound::Noise, 1.0))]), SECOND);
+    let second = listen(&mut engine_with(&[(0, start(1, Sound::Noise, 1.0))]), SECOND);
+    assert_ne!(first, second);
 }

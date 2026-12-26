@@ -1,11 +1,12 @@
 //! Makes sound from code instead of playing recordings.
 //!
 //! The same seed and the same commands give the same samples, bit for bit, on
-//! every platform. Two choices make that hold:
+//! every platform. The crate has no standard library, which guards two promises:
 //!
-//! - The crate has no standard library, so the system's `sin`, `exp` and fused
-//!   multiply-add, which differ between platforms, do not compile here.
-//! - It has no allocator either, so rendering cannot allocate.
+//! - **The same bits everywhere.** The system's `sin`, `exp` and fused multiply-add,
+//!   which differ between platforms, do not compile here.
+//! - **No allocation while rendering.** The WebAssembly build has no allocator, so
+//!   code that allocates fails to link there.
 //!
 //! ```
 //! use timbrel::{BLOCK_FRAMES, Command, Engine, Sound};
@@ -41,5 +42,5 @@ pub const BLOCK_FRAMES: usize = 128;
 /// How many layers can sound at once.
 pub const MAX_LAYERS: usize = 8;
 
-/// How many commands can wait to be applied.
+/// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;

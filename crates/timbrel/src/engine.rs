@@ -50,19 +50,23 @@ impl Engine {
 
     /// Queues a command for the frame `at`, counted from the first one rendered.
     ///
-    /// A frame that has already gone by means the start of the next block.
-    /// Commands for the same frame apply in the order they were queued.
+    /// A frame that has already been rendered means "now", so 0 always does.
+    /// Commands for the same frame apply in the order they were given.
     ///
     /// # Errors
     ///
-    /// Refuses numbers out of range, and any command when the queue is full.
+    /// Refuses numbers out of range, and commands for later when too many are
+    /// waiting. A command for now never waits, so a sound can always be stopped.
     pub fn schedule(&mut self, at: u64, command: Command) -> Result<(), CommandError> {
         command.check()?;
+        if at <= self.position {
+            self.apply_due_commands(self.position);
+            self.apply(command, self.position);
+            return Ok(());
+        }
         if self.pending_count == MAX_PENDING_COMMANDS {
             return Err(CommandError::TooManyPending);
         }
-        // Late commands count as "now", so they keep their order too.
-        let at = at.max(self.position);
         let waiting = &self.pending[..self.pending_count];
         let slot = waiting.partition_point(|other| other.is_some_and(|other| other.at > at));
         self.pending.copy_within(slot..self.pending_count, slot + 1);
