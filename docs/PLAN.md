@@ -1,0 +1,174 @@
+# Timbrel build plan
+
+Approved by Robert on December 26, 2026.
+
+Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first.
+
+## What I would change in the PRD
+
+### Order
+
+**1. Move the iPhone mixer up, straight after phase 1.** This is the biggest change. The mixer's own plan calls sleep an essential use, sleep needs a locked phone, and the PRD puts the locked phone behind notes, recordings, live control and pictures. It needs none of them. It needs a small C interface, a Swift wrapper and an app. Phase 1b would follow it. The cost is that the composer starts later.
+
+**2. Make the sounds before the file format.** The PRD wants both in phase 1. A format designed before three sounds exist will be a guess. So rain, crickets and brown noise are written in plain Rust first. Once Robert is happy with them, the format is drawn out of what they turned out to need, and the other seven are written as files.
+
+**3. Settle "five of ten" against "all of them".** The PRD's requirement says at least five sounds are described entirely by a file. Its file section says every built-in sound is. The plan: all ten load from files, and at least five need no building block made only for them.
+
+### Design
+
+**4. Read files outside the audio thread.** The PRD bans allocation in the audio path but does not say where a web page parses its files. If the worklet does it, adding a layer can cause a dropout. Instead the page runs a second copy of the same WebAssembly module, which checks the file and turns it into a flat block of numbers. The worklet copies that block into memory it already owns.
+
+**5. Give every event its own seed.** An exact loop needs event 12 to sound the same on every pass, whatever else is playing. That only works if each event's randomness comes from its own number, and adding it later would change every sound. It goes in from the start.
+
+**6. Use generators with 64 bits of state, one per layer.** A 32-bit generator repeats after 2^32 numbers. Eight stereo layers sharing one would repeat in about an hour and a half, which would break the "no repeats" promise.
+
+**7. Test exact loops on the layer, not the final output.** The echo and limiter are shared and remember the past, so the finished mix may never repeat bit for bit even when every layer does.
+
+**8. Say what "same seed, same sound" covers.** It covers the same seed, the same files and the same commands at the same sample. A slider moved by hand lands at a different moment each time. So every command carries a sample number and can be logged and replayed, which also makes bugs reproducible. For the same reason, thinning out voices on a slow phone is a logged command, never something the engine decides from the clock.
+
+**9. Never let a NaN through.** WebAssembly does not promise the bits of a NaN, so one would break exact matching as well as the sound. Each layer is checked every block, and a bad one is silenced and reported.
+
+**10. Write no sample-rate converter.** The page asks the browser for a 48,000 Hz audio context and Apple's audio engine converts on its side, so Timbrel never has to.
+
+### Tests
+
+**11. Read the listening test as a filter, not proof.** The pass mark is 5 of 15.
+
+| How often the sound really fools people | Chance it passes |
+| --- | --- |
+| 10% | 1% |
+| 20% | 16% |
+| 30% | 49% |
+| 40% | 78% |
+| 50%, a perfect fake | 94% |
+
+It rejects bad sounds well and says little about middling ones. A perfect set of seven would still lose at least one about a third of the time, so a near miss earns a retest, not removal. These figures assume independent answers, and three from one person are not quite that. Clips must also be matched for loudness, or people will judge that instead.
+
+**12. "Four of five call it the same tune" is weak.** Guessing passes 19% of the time. Adding a few different tunes as decoys fixes it without needing more people.
+
+**13. One Python build does not cover every Python.** It covers every ordinary version from 3.11, but not the free-threaded builds. Leave those out until someone asks.
+
+## What I checked today
+
+| Question | Result |
+| --- | --- |
+| Does Apple silicon match x86? | Yes in a small test: 10 minutes of noise, filter, decay and sine, bit for bit, including 11 million subnormal values. The x86 side ran under Rosetta, so phase 0 repeats this on real hardware |
+| Does fusing a multiply and an add really break it? | Yes. The same code with fusing on gave different output |
+| Can the compiler enforce the "own math only" rule? | Yes. Built without the standard library, Rust rejects `sin`, `exp`, `powf`, `sqrt` and `mul_add` on plain numbers. No discipline needed |
+| Is the name free? | No package called `timbrel` on crates.io, PyPI or npm. Nothing is reserved yet |
+
+The first row covers a gap the PRD names, that nobody had compared an Apple chip.
+
+## Shape of the repository
+
+One repository until the interface settles, so a change to the engine and the mixer can land together.
+
+```
+crates/timbrel/        the engine: no dependencies, no standard library
+  math, random         own sine, exponent, square root; seeded generators
+  blocks/              noise, filters, envelopes, oscillators, resonators
+  events/              random timing, drift, colonies; patterns from 1b
+  voices, mixer        voice pool, distance, shared echo, limiter
+  format/              JSON reader, checks, conversion to flat blocks
+crates/timbrel-wasm/   hand-written bridge, no wasm-bindgen
+crates/timbrel-py/     PyO3 bindings
+crates/timbrel-c/      C interface, when the iPhone work starts
+python/timbrel/        Python package and type hints
+web/                   worklet, JavaScript interface, test page
+apps/mixer/            the soundscape mixer
+sounds/  scenes/       built-in files, the same kind people can write
+tests/golden/          expected fingerprints of rendered sound
+docs/                  this plan, the format, decisions
+```
+
+### Four decisions everything rests on
+
+- **One fixed block of 128 samples inside the engine**, whatever size the host asks for. The result cannot depend on who is asking.
+- **All memory is claimed at the start.** Adding a layer fills a slot that already exists.
+- **Commands go in, samples come out.** The web, Python and Swift versions are thin and hold no sound logic.
+- **Fingerprints guard the sound.** Each test render has a stored hash. Changing a sound on purpose means updating its hash in the same commit, so no sound changes by accident.
+
+## How every phase ends
+
+Robert's standing rule: each phase, and any later enhancement, closes with a multi-agent review for hardening, clean code, clear documentation, measured performance and less code. Real findings are fixed, every test is rerun, and the result goes in `docs/REVIEWS.md`. The next phase does not start before that.
+
+## Phase 0: plumbing
+
+| Step | Done when |
+| --- | --- |
+| 0.1 Workspace, license, working rules, tests on every push | An empty build passes on Linux, Mac and Windows |
+| 0.2 Own math and random numbers | Accuracy is measured against the standard library and written down |
+| 0.3 Engine skeleton: commands, blocks, one tone, one noise | An allocation counter shows zero while rendering |
+| 0.4 Python package | `render()` returns samples and saves a WAV |
+| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari |
+| 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes |
+| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average |
+
+**Gate:** 0.6 is all green. If it can't be, stop and rethink before writing any sounds.
+
+## Phase 1: ten sounds and the mixer
+
+| Step | Done when |
+| --- | --- |
+| 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
+| 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
+| 1.3 Rain, crickets and brown noise in plain Rust | A page with sliders and a set of WAV files is ready to hear |
+| **Listen 1** | **Robert says keep, change or drop for each. Nothing else starts until then** |
+| 1.4 File format and reader | The three sounds move to files with their fingerprints unchanged. Broken files give a clear message |
+| 1.5 Wind, surf, fan, stream, fire, drone, chimes | All ten load from files |
+| 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings |
+| 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
+| **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
+| 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone |
+
+**The mixer** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
+
+**Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
+
+**Gate:** the PRD's phase 1 table, with the changes above.
+
+## Next: the locked iPhone (was phase 6)
+
+A C interface, a Swift wrapper and a small mixer app. It passes on a real iPhone when it plays for eight hours locked with no dropouts, plays with the silent switch on, comes back by itself after a call or an alarm, and uses under 15% of the battery. The other Apple apps still wait for the phases they depend on.
+
+## Then phase 1b: loop or vary
+
+| Step | Done when |
+| --- | --- |
+| Patterns, shared key and chord, one plucked string | A pattern plays on a steady beat |
+| Exact loop | Passes 2 to 1,000 are identical on the layer, with no gap or click |
+| Three controls: melody, sound, timing | Each at 0 changes nothing. Changed notes always fit the chord |
+| Connected timing wiggle | The link between neighboring notes is measured. The beat holds for an hour |
+| **Listen 3** | **Robert compares no wiggle, unconnected and connected without knowing which is which** |
+
+The first pass of a loop is recorded as it plays, so nothing has to be worked out in advance. That takes about 23 MB for each minute of stereo loop, so loops need a length limit. I suggest 60 seconds.
+
+## Later phases
+
+Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
+
+## Main risks
+
+| Risk | What this plan does about it |
+| --- | --- |
+| A sound works on paper and sounds fake | Three first, then a listening stop. Drop a sound rather than ship a bad one |
+| It grows for a year and nothing ships | The mixer ships on the web, then on the phone, before the composer starts |
+| Claude writes the sounds but cannot hear them | Spectra, statistics and clicks are measured. Realism is not, so the three listening stops are real gates |
+| Phones drop out | Measure the slowest block on a real phone in phase 0, before any sound depends on it |
+| The format is wrong for instruments | It stays at version 0 until phase 2 has used it |
+
+## Packages
+
+The engine has none. Python uses PyO3, built with maturin, and NumPy stays optional. Test-only tools are allowed but listed, and none reach a release.
+
+## Still Robert's to decide
+
+Each has a default, so none blocks phase 0.
+
+| Question | Default | Needed by |
+| --- | --- | --- |
+| iPhone mixer straight after phase 1? | Yes | End of phase 1 |
+| Does the mixer loop or vary? | Always varies | Step 1.8 |
+| Swap the fan for katydids? | Keep the fan, since steady noise is what many people sleep to. Katydids would be a cheap eleventh, close to crickets | Step 1.5 |
+| Mixer's name? | "Mixer" in code until he picks one | Step 1.8 |
+| Who takes the listening test? | Five people with headphones, about 15 minutes each | Step 1.7 |

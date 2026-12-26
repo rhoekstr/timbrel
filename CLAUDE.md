@@ -1,0 +1,41 @@
+# Timbrel
+
+A Rust library that makes sound from code instead of playing recordings. It runs in a web page and in Python, and later in iPhone and Mac apps.
+
+Read `docs/PLAN.md` for the order of work and the reasons behind the design. `notes/prd/` holds the original PRD on Robert's machine only. It is advice, not a contract.
+
+## Every enhancement closes with a hardening pass
+
+Robert's standing rule: no phase or enhancement is finished until a multi-agent review has run and its findings are dealt with. Use separate reviewers, each with a fresh view of the code, for:
+
+1. **Hardening:** bad input, overflow, NaN, panics, unsafe code, anything that could make a loud noise.
+2. **Clean code:** clear names, one job each, no surprises.
+3. **Documentation:** a newcomer can follow it, and it says what the code really does.
+4. **Performance:** measured, not guessed. Record the slowest block as well as the average.
+5. **Less code:** remove what is unused, repeated or built for a phase that has not started.
+
+Check each finding before acting on it. Fix the real ones, rerun every test, and record what was found, fixed and declined in `docs/REVIEWS.md`.
+
+## Rules for the engine
+
+- `crates/timbrel` has no dependencies and no standard library. That lets the compiler reject the system's `sin`, `exp`, `sqrt` and `mul_add`, which differ between platforms.
+- The same seed, files and commands give the same bits on every platform. Never use relaxed SIMD, flush-to-zero, or anything read from the clock.
+- Rendering never allocates, locks, waits, reads files or logs. A test counts allocations.
+- The engine renders fixed blocks of 128 samples at 48,000 Hz, whatever the host asks for.
+- Every command carries a sample number. Every event has its own seed.
+- Every change of level or setting glides.
+- A NaN never reaches the output.
+- A changed fingerprint in `tests/golden/` means a changed sound. Update it in the same commit and say why.
+
+## Stops for listening
+
+Claude cannot hear. When the plan says "Listen", stop and wait for Robert.
+
+## Never commit
+
+- `notes/`: it names projects that are not public.
+- Recordings, even free ones. Commit the list of sources and licenses instead.
+
+## Style
+
+Plain words in docs and messages. Conventional commits. Small, atomic changes.
