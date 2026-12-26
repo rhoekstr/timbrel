@@ -2,7 +2,7 @@
 # Builds the web engine and puts everything a page needs in web/dist.
 set -eu
 cd "$(dirname "$0")/.."
-cargo build --release --package timbrel-wasm --target wasm32-unknown-unknown
+cargo build --locked --release --package timbrel-wasm --target wasm32-unknown-unknown
 rm -rf web/dist
 mkdir -p web/dist
 cp web/*.html web/*.js web/*.css tests/golden/plumbing.json web/dist/

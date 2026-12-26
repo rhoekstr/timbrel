@@ -35,13 +35,5 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - name: Install the Python tools
-        run: |
-          python -m venv .venv
-          if [ -d .venv/Scripts ]; then bin="$PWD/.venv/Scripts"; else bin="$PWD/.venv/bin"; fi
-          echo "$bin" >> "$GITHUB_PATH"
-          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
-          "$bin/python" -m pip install --quiet --upgrade pip
-          "$bin/python" -m pip install --quiet maturin==1.17.1 --group dev
       - name: Run every check
         run: ./scripts/check.sh

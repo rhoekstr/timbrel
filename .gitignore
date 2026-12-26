@@ -7,12 +7,9 @@ recordings/
 
 # Rendered audio
 *.wav
-renders/
 
 target/
-pkg/
 dist/
-node_modules/
 .venv/
 __pycache__/
 *.so
@@ -20,7 +17,6 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.hypothesis/
 .DS_Store
 .env
 

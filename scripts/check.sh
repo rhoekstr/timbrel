@@ -1,19 +1,23 @@
 #!/bin/sh
-# Runs every check that CI runs. Needs Rust, Node and an active Python environment
-# with the tools listed under "dev" in pyproject.toml, plus maturin.
+# Runs every check that CI runs. Needs Rust, Node and Python 3.11 or later.
+# Python tools go into .venv, never into the Python you already have.
 set -eu
 cd "$(dirname "$0")/.."
 
 cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy --package timbrel-wasm --target wasm32-unknown-unknown -- -D warnings
-cargo test --package timbrel
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo clippy --locked --package timbrel-wasm --target wasm32-unknown-unknown -- -D warnings
+cargo test --locked --package timbrel
 
 ./scripts/build-web.sh
 (cd web && node --test)
 
-maturin develop --release
-ruff format --check .
-ruff check .
-mypy
-pytest
+[ -d .venv ] || python3 -m venv .venv
+tools=.venv/bin
+[ -d .venv/Scripts ] && tools=.venv/Scripts # Windows
+"$tools/python" -m pip install --quiet --upgrade pip
+"$tools/python" -m pip install --quiet . --group dev
+"$tools/ruff" format --check .
+"$tools/ruff" check .
+"$tools/mypy" --python-executable "$tools/python"
+"$tools/pytest"
