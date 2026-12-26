@@ -1,5 +1,5 @@
 import { matchesGolden, measureSpeed } from "./checks.js";
-import { fetchBytes, Timbrel } from "./timbrel.js";
+import { fetchBytes, startTimbrel } from "./timbrel.js";
 
 const problem = document.querySelector("#problem");
 const showProblem = (message) => {
@@ -9,7 +9,7 @@ const showProblem = (message) => {
 /** The speakers open on the first tap and stay open. */
 let opening;
 function openSpeakers() {
-  opening ??= Timbrel.start({ onProblem: showProblem }).catch((error) => {
+  opening ??= startTimbrel({ onProblem: showProblem }).catch((error) => {
     opening = undefined;
     throw error;
   });
@@ -28,6 +28,7 @@ for (const [layer, row] of document.querySelectorAll(".sound").entries()) {
   button.addEventListener("click", async () => {
     try {
       const timbrel = await openSpeakers();
+      await timbrel.resume();
       const turnOn = !isOn();
       timbrel.send(turnOn ? { ...start, level: slider.valueAsNumber } : { do: "stop", layer });
       button.setAttribute("aria-pressed", String(turnOn));
@@ -68,8 +69,7 @@ run.addEventListener("click", async () => {
     showResults([
       ["Identical sound", matches ? "Yes" : "No, this is a bug"],
       ["Average block", `${speed.average.toFixed(4)} ms of 2.67`],
-      ["Slowest block", `${speed.slowest.toFixed(2)} ms of 2.67`],
-      ["Clock precision", `${speed.clockStep.toFixed(3)} ms`],
+      ["Slowest block", `under ${speed.slowestUnder.toFixed(2)} ms of 2.67`],
     ]);
   } catch (error) {
     showResults([["Problem", error.message]]);

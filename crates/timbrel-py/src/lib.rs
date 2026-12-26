@@ -12,9 +12,15 @@ const BYTES_PER_FRAME: usize = 8;
 struct Engine(timbrel::Engine);
 
 impl Engine {
-    fn schedule(&mut self, at: u64, command: Command) -> PyResult<()> {
+    fn schedule(&mut self, at: i64, command: Command) -> PyResult<()> {
+        let at = u64::try_from(at).map_err(|_| PyValueError::new_err("at must be zero or more"))?;
         self.0.schedule(at, command).map_err(|error| PyValueError::new_err(error.to_string()))
     }
+}
+
+/// Lets the engine explain a negative layer, as it does any other wrong one.
+fn layer_index(layer: i64) -> usize {
+    usize::try_from(layer).unwrap_or(usize::MAX)
 }
 
 #[pymethods]
@@ -24,37 +30,45 @@ impl Engine {
         Self(timbrel::Engine::new(seed))
     }
 
+    /// How many frames have been rendered.
     #[getter]
     fn position(&self) -> u64 {
         self.0.position()
     }
 
+    /// How many starts were ignored because their layer was busy with another sound.
     #[getter]
     fn refused_starts(&self) -> u32 {
         self.0.refused_starts()
     }
 
+    /// Fade in a steady tone over 1.5 seconds. The pitch runs from 20 to 20,000 Hz.
     #[pyo3(signature = (layer, *, hertz, level, at = 0))]
-    fn start_tone(&mut self, layer: usize, hertz: f32, level: f32, at: u64) -> PyResult<()> {
+    fn start_tone(&mut self, layer: i64, hertz: f32, level: f32, at: i64) -> PyResult<()> {
+        let layer = layer_index(layer);
         self.schedule(at, Command::Start { layer, sound: Sound::Tone { hertz }, level })
     }
 
+    /// Fade in white noise over 1.5 seconds.
     #[pyo3(signature = (layer, *, level, at = 0))]
-    fn start_noise(&mut self, layer: usize, level: f32, at: u64) -> PyResult<()> {
+    fn start_noise(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
+        let layer = layer_index(layer);
         self.schedule(at, Command::Start { layer, sound: Sound::Noise, level })
     }
 
+    /// Glide a playing layer to a new level.
     #[pyo3(signature = (layer, level, *, at = 0))]
-    fn set_level(&mut self, layer: usize, level: f32, at: u64) -> PyResult<()> {
-        self.schedule(at, Command::SetLevel { layer, level })
+    fn set_level(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetLevel { layer: layer_index(layer), level })
     }
 
+    /// Fade a layer out over 1.5 seconds.
     #[pyo3(signature = (layer, *, at = 0))]
-    fn stop(&mut self, layer: usize, at: u64) -> PyResult<()> {
-        self.schedule(at, Command::Stop { layer })
+    fn stop(&mut self, layer: i64, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::Stop { layer: layer_index(layer) })
     }
 
-    /// Renders whole blocks as little-endian 32-bit floats, left then right.
+    /// Render whole blocks as little-endian 32-bit floats, left then right.
     fn render_blocks<'py>(
         &mut self,
         py: Python<'py>,
@@ -62,6 +76,7 @@ impl Engine {
     ) -> PyResult<Bound<'py, PyBytes>> {
         let size = blocks
             .checked_mul(BLOCK_FRAMES * BYTES_PER_FRAME)
+            .filter(|&size| size <= isize::MAX as usize)
             .ok_or_else(|| PyMemoryError::new_err("that is too much sound to hold at once"))?;
         PyBytes::new_with(py, size, |bytes| {
             // Other Python threads can run while this one renders.

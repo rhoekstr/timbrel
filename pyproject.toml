@@ -8,7 +8,6 @@ dynamic = ["version"]
 description = "Makes sound from code instead of playing recordings"
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "Awry Labs" }]
@@ -25,20 +24,17 @@ classifiers = [
 Homepage = "https://github.com/rhoekstr/timbrel"
 Issues = "https://github.com/rhoekstr/timbrel/issues"
 
-[project.optional-dependencies]
-numpy = ["numpy>=1.26"]
-
 [dependency-groups]
-dev = ["mypy==1.18.2", "numpy>=1.26", "pytest==8.4.2", "ruff==0.14.0"]
+dev = ["mypy==1.18.2", "numpy==2.4.6", "pytest==8.4.2", "ruff==0.14.0"]
 
 [tool.maturin]
 manifest-path = "crates/timbrel-py/Cargo.toml"
 module-name = "timbrel._engine"
 python-source = "python"
+locked = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PT"]
@@ -49,4 +45,3 @@ files = ["python", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["-ra", "--strict-markers", "--strict-config"]

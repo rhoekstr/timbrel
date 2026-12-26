@@ -5,15 +5,11 @@ publish = false
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
-repository.workspace = true
-authors.workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 # Tested as real WebAssembly by web/tests.
 test = false
-doctest = false
 
 [dependencies]
 timbrel.workspace = true

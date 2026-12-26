@@ -8,14 +8,20 @@ from timbrel import _engine
 from timbrel._engine import BLOCK_FRAMES, SAMPLE_RATE
 from timbrel.audio import Audio
 
+_SECONDS_PER_DAY = 86_400
+
 
 class Engine(_engine.Engine):
     """Turns commands into sound.
 
     The same seed and the same commands always give the same samples, here and
-    in the browser. Layers are numbered from 0 to 7, and levels run from 0 to 1.
-    ``at`` is the frame a command applies on, counted from the first one
-    rendered. Leave it out to mean the next frame.
+    in the browser. ``seed`` is a whole number from 0 to 2**64 - 1. Layers are
+    numbered from 0 to 7, and levels run from 0 to 1. ``at`` is the frame a
+    command applies on, counted from the first one rendered. Leave it out to
+    mean the next frame.
+
+    Starting a different sound on a busy layer is ignored and counted in
+    ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
 
     >>> engine = Engine(seed=7)
     >>> engine.start_noise(0, level=0.3)
@@ -27,8 +33,9 @@ class Engine(_engine.Engine):
         """Render what comes next, carrying on from the last call.
 
         The engine works in blocks of 128 frames, so the result can run up to
-        2.7 ms longer than asked.
+        2.7 ms longer than asked. An hour takes 1.4 GB of memory, so render a
+        long night in pieces.
         """
-        if not (math.isfinite(seconds) and seconds >= 0):
-            raise ValueError("seconds must be zero or more")
+        if not 0 <= seconds <= _SECONDS_PER_DAY:
+            raise ValueError("seconds must be from 0 to 86,400, which is one day")
         return Audio(self.render_blocks(math.ceil(seconds * SAMPLE_RATE / BLOCK_FRAMES)))

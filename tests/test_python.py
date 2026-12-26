@@ -42,17 +42,29 @@ def test_a_saved_file_holds_the_exact_samples(tmp_path: Path) -> None:
     audio = noise(1)
     audio.save(tmp_path / "noise.wav")
     saved = (tmp_path / "noise.wav").read_bytes()
-    header, samples = saved[: -len(audio.samples)], saved[-len(audio.samples) :]
-    assert samples == audio.samples
-    riff, size, wave, _, _, kind, channels, rate = struct.unpack_from("<4sI4s4sIHHI", header)
-    assert (riff, size, wave) == (b"RIFF", len(saved) - 8, b"WAVE")
-    assert (kind, channels, rate) == (3, 2, SAMPLE_RATE)
-    assert header.endswith(b"data" + struct.pack("<I", len(audio.samples)))
+    size = len(audio.samples)
+    assert saved[-size:] == audio.samples
+    riff = (b"RIFF", len(saved) - 8, b"WAVE")
+    float_samples, channels, bits = 3, 2, 32
+    layout = (float_samples, channels, SAMPLE_RATE, SAMPLE_RATE * 8, 8, bits)
+    counts = (b"fact", 4, audio.frames, b"data", size)
+    header = struct.unpack("<4sI4s4sIHHIIHH4sII4sI", saved[:-size])
+    assert header == (*riff, b"fmt ", 16, *layout, *counts)
 
 
-@pytest.mark.parametrize("seconds", [-1, float("nan"), float("inf")])
+def test_a_file_too_big_for_wav_is_refused(tmp_path: Path) -> None:
+    class FourGigabytes(bytes):
+        def __len__(self) -> int:
+            return 2**32
+
+    with pytest.raises(ValueError, match="three hours at most"):
+        Audio(FourGigabytes()).save(tmp_path / "night.wav")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("seconds", [-1, 86_401, 1e308, float("nan"), float("inf")])
 def test_impossible_lengths_are_refused(seconds: float) -> None:
-    with pytest.raises(ValueError, match="zero or more"):
+    with pytest.raises(ValueError, match="seconds must be"):
         noise(seconds)
 
 
@@ -60,6 +72,8 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
     ("command", "reason"),
     [
         (lambda engine: engine.stop(8), "layer must be"),
+        (lambda engine: engine.stop(-1), "layer must be"),
+        (lambda engine: engine.stop(0, at=-1), "at must be"),
         (lambda engine: engine.set_level(0, 1.5), "level must be"),
         (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "pitch must be"),
     ],
@@ -69,6 +83,21 @@ def test_bad_commands_say_why(command: Callable[[Engine], None], reason: str) ->
         command(Engine(seed=7))
 
 
-def test_too_much_sound_is_an_error_not_a_crash() -> None:
+def test_ignored_starts_are_counted() -> None:
+    engine = Engine(seed=7)
+    engine.start_noise(0, level=0.5)
+    engine.start_tone(0, hertz=220, level=0.5)
+    assert engine.refused_starts == 1
+
+
+def test_commands_apply_on_their_frame() -> None:
+    engine = Engine(seed=7)
+    engine.start_noise(0, level=0.5, at=1_000)
+    first_sound = int(np.flatnonzero(engine.render(1).numpy()[:, 0])[0])
+    assert first_sound == 1_000
+
+
+@pytest.mark.parametrize("blocks", [2**53, 2**60])
+def test_too_much_sound_is_an_error_not_a_crash(blocks: int) -> None:
     with pytest.raises(MemoryError):
-        Engine(seed=7).render(1e15)
+        Engine(seed=7).render_blocks(blocks)

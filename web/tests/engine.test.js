@@ -5,39 +5,19 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
-import { matchesGolden } from "../checks.js";
-import { BLOCK_FRAMES, Engine } from "../engine.js";
+import { matchesGolden, renderGolden } from "../checks.js";
+import { Engine } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 const golden = JSON.parse(
   readFileSync(new URL("../../tests/golden/plumbing.json", import.meta.url), "utf8"),
 );
 
-/** Hashes as it goes, because half an hour of sound is too big to hold at once. */
-function fingerprint(blocks) {
-  const engine = new Engine(bytes, golden.seed);
-  for (const command of golden.commands) engine.send(command);
-  const hash = createHash("sha256");
-  const blocksAtOnce = 1_000;
-  const samples = new Float32Array(blocksAtOnce * BLOCK_FRAMES * 2);
-  let next = 0;
-  for (let block = 0; block < blocks; block++) {
-    engine.render();
-    for (let frame = 0; frame < BLOCK_FRAMES; frame++) {
-      samples[next++] = engine.left[frame];
-      samples[next++] = engine.right[frame];
-    }
-    if (next === samples.length || block === blocks - 1) {
-      hash.update(new Uint8Array(samples.buffer, 0, next * 4));
-      next = 0;
-    }
-  }
-  return hash.digest("hex");
-}
-
 for (const [blocks, expected] of Object.entries(golden.blocks_to_sha256)) {
   test(`${blocks} blocks match the golden fingerprint`, () => {
-    assert.equal(fingerprint(Number(blocks)), expected);
+    const hash = createHash("sha256");
+    for (const block of renderGolden(bytes, golden, Number(blocks))) hash.update(block);
+    assert.equal(hash.digest("hex"), expected);
   });
 }
 
@@ -49,15 +29,19 @@ test("the check on the test page agrees", async () => {
 test("bad commands say why", () => {
   const engine = new Engine(bytes, 7);
   const start = { do: "start_tone", layer: 0, hertz: 220, level: 0.5 };
-  assert.throws(() => engine.send({ ...start, layer: 8 }), /layer must be/);
-  assert.throws(() => engine.send({ ...start, layer: -1 }), /layer must be/);
+  for (const layer of [undefined, null, NaN, "x", 0.9, -1, 8, 2 ** 32]) {
+    assert.throws(() => engine.send({ ...start, layer }), /layer must be/, `layer ${layer}`);
+  }
+  for (const at of [NaN, "soon", -5, 0.5, Infinity]) {
+    assert.throws(() => engine.send({ ...start, at }), /at must be/, `at ${at}`);
+  }
   assert.throws(() => engine.send({ ...start, level: 2 }), /level must be/);
   assert.throws(() => engine.send({ ...start, level: undefined }), /level must be/);
   assert.throws(() => engine.send({ ...start, hertz: NaN }), /pitch must be/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {
-    for (let count = 0; count < 100; count++) engine.send(start);
-  }, /too many commands/);
+    for (let count = 0; count < 100; count++) engine.send({ ...start, at: 1_000 });
+  }, /no more than 64 commands/);
 });
 
 test("bad seeds are refused", () => {

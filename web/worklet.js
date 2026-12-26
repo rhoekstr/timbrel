@@ -3,6 +3,7 @@ import { BLOCK_FRAMES, Engine } from "./engine.js";
 
 class TimbrelProcessor extends AudioWorkletProcessor {
   #engine;
+  #refusedStarts = 0;
 
   constructor({ processorOptions: { bytes, seed } }) {
     super();
@@ -23,7 +24,14 @@ class TimbrelProcessor extends AudioWorkletProcessor {
       left.set(this.#engine.left, start);
       right.set(this.#engine.right, start);
     }
+    this.#reportRefusedStarts();
     return true;
+  }
+
+  #reportRefusedStarts() {
+    if (this.#engine.refusedStarts === this.#refusedStarts) return;
+    this.#refusedStarts = this.#engine.refusedStarts;
+    this.port.postMessage("that layer is busy with another sound, so stop it first");
   }
 }
 

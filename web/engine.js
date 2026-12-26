@@ -3,14 +3,15 @@
 
 export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
+export const MAX_LAYERS = 8;
 
 /** What each refusal code from crates/timbrel-wasm means. 0 is accepted. */
 const REFUSALS = [
   null,
-  "layer must be from 0 to 7",
+  `layer must be from 0 to ${MAX_LAYERS - 1}`,
   "level must be from 0 to 1",
   "pitch must be from 20 to 20,000 Hz",
-  "too many commands are waiting",
+  "no more than 64 commands can wait at once",
 ];
 
 export class Engine {
@@ -40,6 +41,13 @@ export class Engine {
    *   layer: number, at?: number, hertz?: number, level?: number}} command
    */
   send({ do: action, layer, at = 0, hertz, level }) {
+    // WebAssembly would quietly turn a missing or fractional number into a wrong one.
+    if (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS) {
+      throw new RangeError(REFUSALS[1]);
+    }
+    if (!Number.isSafeInteger(at) || at < 0) {
+      throw new RangeError("at must be a whole number, zero or more");
+    }
     const refusal = this.#run(action, layer, at, hertz, level);
     if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
   }

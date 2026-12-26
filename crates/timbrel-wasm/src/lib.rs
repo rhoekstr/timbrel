@@ -9,6 +9,9 @@ use core::cell::UnsafeCell;
 
 use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, Sound};
 
+#[cfg(target_feature = "atomics")]
+compile_error!("the engine is not shared safely between threads, so build without them");
+
 struct Module {
     engine: Engine,
     left: [f32; BLOCK_FRAMES],
@@ -34,7 +37,6 @@ fn with_module<T>(use_it: impl FnOnce(&mut Module) -> T) -> T {
 }
 
 fn schedule(at: f64, command: Command) -> u32 {
-    // Converting to a whole number turns NaN and negative frames into 0, meaning "now".
     match with_module(|module| module.engine.schedule(at as u64, command)) {
         Ok(()) => 0,
         Err(CommandError::NoSuchLayer) => 1,
