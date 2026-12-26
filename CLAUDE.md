@@ -20,12 +20,16 @@ Check each finding before acting on it. Fix the real ones, rerun every test, and
 
 - `crates/timbrel` has no dependencies and no standard library. That lets the compiler reject the system's `sin`, `exp`, `sqrt` and `mul_add`, which differ between platforms.
 - The same seed, files and commands give the same bits on every platform. Never use relaxed SIMD, flush-to-zero, or anything read from the clock.
-- Rendering never allocates, locks, waits, reads files or logs. A test counts allocations.
+- Rendering never allocates, locks, waits, reads files or logs. The WebAssembly build has no allocator, so code that allocates fails to link there.
 - The engine renders fixed blocks of 128 samples at 48,000 Hz, whatever the host asks for.
 - Every command carries a sample number. Every event has its own seed.
 - Every change of level or setting glides.
 - A NaN never reaches the output.
-- A changed fingerprint in `tests/golden/` means a changed sound. Update it in the same commit and say why.
+- A changed fingerprint in `tests/golden/` means a changed sound. Compare the old and new samples first, so nothing changes by accident. Then paste in the new hash from the failing test, in the same commit, and say why.
+
+## Checking your work
+
+`./scripts/check.sh` runs everything CI runs. `cargo run --release --package timbrel --example speed` times single blocks. Try anything that touches `web/` in a real browser too.
 
 ## Stops for listening
 

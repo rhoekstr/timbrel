@@ -26,7 +26,7 @@ Timbrel is a Rust library that makes sound from code instead of playing recordin
 
 **8. Say what "same seed, same sound" covers.** It covers the same seed, the same files and the same commands at the same sample. A slider moved by hand lands at a different moment each time. So every command carries a sample number and can be logged and replayed, which also makes bugs reproducible. For the same reason, thinning out voices on a slow phone is a logged command, never something the engine decides from the clock.
 
-**9. Never let a NaN through.** WebAssembly does not promise the bits of a NaN, so one would break exact matching as well as the sound. Each layer is checked every block, and a bad one is silenced and reported.
+**9. Never let a NaN through.** WebAssembly does not promise the bits of a NaN, so one would break exact matching as well as the sound. Each layer is checked every block, and a bad one is silenced and reported. That arrives with the phase 1 mixer. Phase 0 only cleans the final mix.
 
 **10. Write no sample-rate converter.** The page asks the browser for a 48,000 Hz audio context and Apple's audio engine converts on its side, so Timbrel never has to.
 
@@ -38,7 +38,7 @@ Timbrel is a Rust library that makes sound from code instead of playing recordin
 | --- | --- |
 | 10% | 1% |
 | 20% | 16% |
-| 30% | 49% |
+| 30% | 48% |
 | 40% | 78% |
 | 50%, a perfect fake | 94% |
 
@@ -59,9 +59,9 @@ It rejects bad sounds well and says little about middling ones. A perfect set of
 
 The first row covers a gap the PRD names, that nobody had compared an Apple chip.
 
-## Shape of the repository
+## Where the repository is heading
 
-One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/` and `docs/` exist, and the engine has only what one tone and one noise need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -90,19 +90,19 @@ docs/                  this plan, the format, decisions
 
 ## How every phase ends
 
-Robert's standing rule: each phase, and any later enhancement, closes with a multi-agent review for hardening, clean code, clear documentation, measured performance and less code. Real findings are fixed, every test is rerun, and the result goes in `docs/REVIEWS.md`. The next phase does not start before that.
+With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does not start before its findings are dealt with and written up in [REVIEWS.md](REVIEWS.md).
 
 ## Phase 0: plumbing
 
-| Step | Done when |
-| --- | --- |
-| 0.1 Workspace, license, working rules, tests on every push | An empty build passes on Linux, Mac and Windows |
-| 0.2 Own math and random numbers | Accuracy is measured against the standard library and written down |
-| 0.3 Engine skeleton: commands, blocks, one tone, one noise | An allocation counter shows zero while rendering |
-| 0.4 Python package | `render()` returns samples and saves a WAV |
-| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari |
-| 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes |
-| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average |
+| Step | Done when | Now |
+| --- | --- | --- |
+| 0.1 Workspace, license, working rules, tests on every push | An empty build passes on Linux, Mac and Windows | Done |
+| 0.2 Own sine and random numbers | Accuracy is measured against the standard library and written down | Done. The sine is within 2.5e-7 |
+| 0.3 Engine skeleton: commands, blocks, one tone, one noise | Code that allocates cannot ship | Done. The web build has no allocator to link |
+| 0.4 Python package | `render()` returns samples and saves a WAV | Done |
+| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do |
+| 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes | Done, on every push |
+| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Page ready. It needs an HTTPS address, because phones refuse audio worklets on a plain `http://` one |
 
 **Gate:** 0.6 is all green. If it can't be, stop and rethink before writing any sounds.
 

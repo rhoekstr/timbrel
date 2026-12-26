@@ -2,10 +2,45 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-**Early days.** The plumbing is being built and there are no nature sounds yet. See [the plan](docs/PLAN.md) for what comes next.
+**Early days.** The plumbing works, with one tone and one noise. Nature sounds come next. See [the plan](docs/PLAN.md).
 
-- **Same seed, same sound.** The web page, Python and every processor produce identical numbers.
+- **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Nothing loops unless you ask.** Sound is made fresh as it plays.
 - **Private by design.** No server, no tracking, no recordings.
+
+## Try it
+
+You need [Rust](https://rustup.rs), Node 22 and Python 3.11 or later. On Windows, use Git Bash.
+
+```sh
+./scripts/check.sh
+```
+
+That builds everything, runs every test, and puts the Python package in `.venv`. Then make a sound file with `.venv/bin/python`, or `.venv/Scripts/python` on Windows:
+
+```python
+from timbrel import Engine
+
+engine = Engine(seed=7)
+engine.start_noise(0, level=0.2)
+engine.render(seconds=5).save("noise.wav")
+```
+
+Or open the test page at <http://localhost:8000>:
+
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory web/dist
+```
+
+## Find your way around
+
+| Folder | What it does |
+| --- | --- |
+| `crates/timbrel` | Makes every sound. Start here to change one |
+| `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
+| `crates/timbrel-wasm`, `web` | Does the same for a web page |
+| `tests/golden` | Fingerprints that catch any change in the sound |
+
+Run `./scripts/check.sh` again after a change.
 
 Made by [Awry Labs](https://awrylabs.com). Licensed under [Apache 2.0](LICENSE).
