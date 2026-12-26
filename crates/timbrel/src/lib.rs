@@ -1,0 +1,45 @@
+//! Makes sound from code instead of playing recordings.
+//!
+//! The same seed and the same commands give the same samples, bit for bit, on
+//! every platform. Two choices make that hold:
+//!
+//! - The crate has no standard library, so the system's `sin`, `exp` and fused
+//!   multiply-add, which differ between platforms, do not compile here.
+//! - It has no allocator either, so rendering cannot allocate.
+//!
+//! ```
+//! use timbrel::{BLOCK_FRAMES, Command, Engine, Sound};
+//!
+//! let mut engine = Engine::new(7);
+//! let start = Command::Start { layer: 0, sound: Sound::Tone { hertz: 220.0 }, level: 0.5 };
+//! engine.schedule(0, start)?;
+//!
+//! let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
+//! engine.render(&mut left, &mut right);
+//! # Ok::<(), timbrel::CommandError>(())
+//! ```
+#![no_std]
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+mod command;
+mod engine;
+mod glide;
+mod layer;
+mod math;
+mod random;
+
+pub use command::{Command, CommandError, Sound};
+pub use engine::Engine;
+
+/// Samples per second, on every platform. Hosts convert if a device differs.
+pub const SAMPLE_RATE: u32 = 48_000;
+
+/// Frames in one rendered block. A frame is one left and one right sample.
+pub const BLOCK_FRAMES: usize = 128;
+
+/// How many layers can sound at once.
+pub const MAX_LAYERS: usize = 8;
+
+/// How many commands can wait to be applied.
+pub const MAX_PENDING_COMMANDS: usize = 64;
