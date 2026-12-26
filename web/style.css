@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#1f5f4a, #8fd6b8);
+  --on-accent: light-dark(#fff, #0d1f18);
+  --line: light-dark(#c9cfcb, #3a443f);
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: light-dark(#f7f8f6, #131816);
+  color: light-dark(#1b211e, #e6ebe8);
+}
+
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+section {
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sound {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 1rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+label {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

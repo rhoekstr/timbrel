@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Timbrel test page</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Timbrel</h1>
+      <p>A test page. Every sample is made in your browser, and nothing is sent anywhere.</p>
+
+      <section aria-labelledby="play">
+        <h2 id="play">Play</h2>
+        <p>Start with your volume low.</p>
+        <div class="sound">
+          <button type="button" aria-pressed="false" data-sound="tone">Tone</button>
+          <label>Level <input type="range" min="0" max="1" step="0.01" value="0.2" /></label>
+        </div>
+        <div class="sound">
+          <button type="button" aria-pressed="false" data-sound="noise">Noise</button>
+          <label>Level <input type="range" min="0" max="1" step="0.01" value="0.1" /></label>
+        </div>
+        <p id="problem" role="alert"></p>
+      </section>
+
+      <section aria-labelledby="check">
+        <h2 id="check">Check this device</h2>
+        <p>Compares the sound made here with the one on file, then times it.</p>
+        <button type="button" id="run">Run the check</button>
+        <dl id="results" aria-live="polite"></dl>
+      </section>
+    </main>
+  </body>
+</html>
