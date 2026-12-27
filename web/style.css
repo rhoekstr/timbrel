@@ -44,8 +44,8 @@ pre {
 }
 
 /*
- * Two sides that scroll separately: what the set is doing on the left, what it is set
- * to on the right. The style for phones is at the end.
+ * Two sides. On the left, Play and the screens stay put, and the sticks, Python and links
+ * scroll below them. On the right, the dials scroll. The style for phones is at the end.
  */
 .set {
   --gap: 0.6rem;
@@ -182,12 +182,9 @@ header p {
   text-wrap: balance;
 }
 
-.home {
-  order: 1;
-}
-
 /* The same mark, in the same corner, as every Awry Labs site. */
 .home {
+  order: 1;
   padding: 0.75rem 0;
   font: 1.125rem system-ui, sans-serif;
   text-decoration: none;
@@ -282,7 +279,7 @@ button:disabled {
 }
 
 /* Clear of the words above and below. */
-.power input:focus-visible,
+.stick input:focus-visible,
 .fader input:focus-visible {
   outline-offset: -3px;
 }
@@ -388,7 +385,7 @@ button:disabled {
 }
 
 /* A stick: a chrome lever through a hex nut. Up is on. */
-.power {
+.stick {
   display: grid;
   grid-template-columns: 100%;
   align-content: start;
@@ -400,12 +397,12 @@ button:disabled {
   cursor: pointer;
 }
 
-.power .name {
+.stick .name {
   padding-top: 0.4rem;
   font-size: 0.8125rem;
 }
 
-.power input {
+.stick input {
   position: relative;
   appearance: none;
   width: 3rem;
@@ -414,15 +411,15 @@ button:disabled {
   cursor: inherit;
 }
 
-.power input::before,
-.power input::after {
+.stick input::before,
+.stick input::after {
   position: absolute;
   left: 50%;
   content: "";
 }
 
 /* The nut, with the dark hole that the lever comes out of. */
-.power input::before {
+.stick input::before {
   top: 50%;
   width: 2.1rem;
   height: 1.85rem;
@@ -434,7 +431,7 @@ button:disabled {
 }
 
 /* The lever tapers toward the nut. Flattening it on the way over looks like a flip. */
-.power input::after {
+.stick input::after {
   bottom: 50%;
   width: 0.85rem;
   height: 2.05rem;
@@ -446,7 +443,7 @@ button:disabled {
   transition: transform 90ms ease-in;
 }
 
-.power input:checked::after {
+.stick input:checked::after {
   transform: translateX(-50%);
 }
 
@@ -479,7 +476,7 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .power input::after {
+  .stick input::after {
     transition: none;
   }
 }
@@ -637,25 +634,30 @@ button:disabled {
   writing-mode: vertical-lr;
   direction: rtl;
   touch-action: none;
+
+  /* The cap, for the next two rules. Browsers do not let them be one. */
+  --cap-width: 2.1rem;
+  --cap-height: 1.2rem;
+  --cap-turn: 180deg;
 }
 
 .fader input::-webkit-slider-thumb {
   appearance: none;
-  width: 2.1rem;
-  height: 1.2rem;
+  width: var(--cap-width);
+  height: var(--cap-height);
   border-radius: 0.2rem;
-  background: linear-gradient(#66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
+  background: linear-gradient(var(--cap-turn), #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
   box-shadow:
     0 0 0 1px #0b0b08,
     0 0.25rem 0.35rem #000000a0;
 }
 
 .fader input::-moz-range-thumb {
-  width: 2.1rem;
-  height: 1.2rem;
+  width: var(--cap-width);
+  height: var(--cap-height);
   border: 0;
   border-radius: 0.2rem;
-  background: linear-gradient(#66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
+  background: linear-gradient(var(--cap-turn), #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
   box-shadow:
     0 0 0 1px #0b0b08,
     0 0.25rem 0.35rem #000000a0;
@@ -786,7 +788,6 @@ footer a {
   .set {
     display: flex;
     flex-direction: column;
-    width: 100%;
     max-width: 40rem;
     height: auto;
     min-height: 100dvh;
@@ -811,7 +812,8 @@ footer a {
   /* Just above Play, in view wherever the page is. */
   #problem {
     position: sticky;
-    bottom: 5.4rem;
+    /* The height of the panel with Play, and a gap. */
+    bottom: calc(4.8rem + var(--gap));
     z-index: 1;
     order: 3;
   }
@@ -844,7 +846,6 @@ footer a {
 
   header p {
     flex-basis: 100%;
-    order: 1;
   }
 
   .screens {
@@ -928,24 +929,16 @@ footer a {
     cursor: ew-resize;
     /* A finger moving up or down still scrolls the page. */
     touch-action: pan-y;
+
+    --cap-width: 1.2rem;
+    --cap-height: 2.1rem;
+    --cap-turn: 90deg;
   }
 
-  .fader input::-webkit-slider-thumb {
-    width: 1.2rem;
-    height: 2.1rem;
-    background: linear-gradient(90deg, #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
-  }
-
-  .fader input::-moz-range-thumb {
-    width: 1.2rem;
-    height: 2.1rem;
-    background: linear-gradient(90deg, #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
-  }
-}
-
-/* A phone on its side has no height to spare for pinned screens. */
-@media (width < 56rem) and (height < 30rem) {
-  .screens {
-    position: static;
+  /* A phone on its side has no height to spare for pinned screens. */
+  @media (height < 30rem) {
+    .screens {
+      position: static;
+    }
   }
 }

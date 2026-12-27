@@ -3,7 +3,7 @@
 //!
 //! Up to medium rain, the wash and the close drops are enough. Harder rain would drown
 //! its drops in that wash and turn into static. So the wash moves back and darkens, the
-//! patter fills the middle, and fewer but larger drops land close by.
+//! patter fills the middle, and the close drops get louder, but never too many to tell apart.
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
@@ -69,6 +69,7 @@ impl Rain {
             drop_chance: 0.0,
             drop_timing: random.split(),
             drop_seeds: random.split(),
+            // Split last, so that the wash and the drops keep the random numbers they had.
             patter: [Patter::new(random.split()), Patter::new(random.split())],
             patter_gain: 0.0,
         }
@@ -205,10 +206,10 @@ impl Patter {
         let (noise, luck) = self.random.next_pair();
         // A burst is gone in a few thousandths of a second.
         self.burst *= 0.985;
-        // Below 1 for a burst, and then evenly spread.
-        let away = luck.abs() / CHANCE;
-        if away < 1.0 {
-            // A few land close, and most farther off.
+        let luck = luck.abs();
+        if luck < CHANCE {
+            // Evenly spread from 0 up to 1. A few land close, and most farther off.
+            let away = luck / CHANCE;
             self.burst += 0.1 / (0.1 + away);
         }
         let hiss = self.hiss.next(noise * self.burst);

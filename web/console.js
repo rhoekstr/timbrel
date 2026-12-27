@@ -108,7 +108,7 @@ function showPython() {
 
 /** Adds a sound's stick on one side of the set, and its dials on the other. */
 function addSound({ label, settings }, layer) {
-  const [stick, module] = ["#switch", "#module"].map(
+  const [stick, module] = ["#stick", "#module"].map(
     (name) => find(name).content.cloneNode(true).firstElementChild,
   );
   const title = module.querySelector("h2");
