@@ -7,11 +7,13 @@
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
-use crate::filter::{Resonator, Smoother};
+use crate::filter::Smoother;
 use crate::glide::Glide;
 use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
-use crate::math::{QUARTER_TURN, cosine, exp2, sine};
+use crate::math::exp2;
+use crate::pool::Pool;
 use crate::random::Random;
+use crate::tap::{Tap, TapShape};
 
 /// Drops that can sound at once. A downpour averages about 11, and reached 37 in 60 hours.
 const MAX_DROPS: usize = 48;
@@ -33,9 +35,7 @@ pub(crate) struct Rain {
     patter: [Patter; 2],
     patter_gain: f32,
 
-    /// The first `drop_count` are sounding.
-    drops: [Raindrop; MAX_DROPS],
-    drop_count: usize,
+    drops: Pool<Tap, MAX_DROPS>,
     drop_gain: f32,
     /// The chance that a drop lands on any one frame.
     drop_chance: f32,
@@ -56,8 +56,7 @@ impl Rain {
             wash: [const { Wash::new() }; 2],
             wash_gain: 0.0,
             wash_noise: random.split(),
-            drops: [const { Raindrop::silent() }; MAX_DROPS],
-            drop_count: 0,
+            drops: Pool::new(),
             drop_gain: 0.0,
             drop_chance: 0.0,
             drop_timing: random.split(),
@@ -95,19 +94,7 @@ impl Rain {
             left += self.patter[0].next() * self.patter_gain;
             right += self.patter[1].next() * self.patter_gain;
         }
-        let mut index = 0;
-        while index < self.drop_count {
-            let drop = &mut self.drops[index];
-            let sample = drop.next();
-            left += sample * drop.left;
-            right += sample * drop.right;
-            if drop.frames_left == 0 {
-                self.drop_count -= 1;
-                self.drops.swap(index, self.drop_count);
-            } else {
-                index += 1;
-            }
-        }
+        self.drops.add_to(&mut left, &mut right);
         (left, right)
     }
 
@@ -140,11 +127,9 @@ impl Rain {
 
     fn land_a_drop(&mut self) {
         let random = self.drop_seeds.split();
-        // Rain far away has no gain left for single drops, and when too many are
-        // sounding, one more would not be heard.
-        if self.drop_gain > 0.0 && self.drop_count < MAX_DROPS {
-            self.drops[self.drop_count] = Raindrop::new(random, self.drop_gain);
-            self.drop_count += 1;
+        // Rain far away has no gain left for single drops.
+        if self.drop_gain > 0.0 && self.drops.has_room() {
+            self.drops.add(raindrop(random, self.drop_gain));
         }
     }
 }
@@ -212,63 +197,20 @@ impl Patter {
 }
 
 /// One drop landing: a tap that rings briefly, and a tiny splash.
-struct Raindrop {
-    frames_left: u32,
-    left: f32,
-    right: f32,
-    surface: Resonator,
-    splash: f32,
-    splash_fade: f32,
-    splash_noise: Random,
-}
+fn raindrop(mut random: Random, gain: f32) -> Tap {
+    // Rain falls evenly on the ground, so few drops are close and most are far.
+    // The larger of two even numbers is spread just like distance in a circle.
+    let away = random.between(0.0, 1.0).max(random.between(0.0, 1.0));
+    let loudness = gain * (0.2 / away.max(0.2));
+    let direction = random.between(0.0, 1.0);
 
-impl Raindrop {
-    const fn silent() -> Self {
-        Self {
-            frames_left: 0,
-            left: 0.0,
-            right: 0.0,
-            surface: Resonator::silent(),
-            splash: 0.0,
-            splash_fade: 0.0,
-            splash_noise: Random::new(0),
-        }
-    }
-
-    fn new(mut random: Random, gain: f32) -> Self {
-        // Rain falls evenly on the ground, so few drops are close and most are far.
-        // The larger of two even numbers is spread just like distance in a circle.
-        let away = random.between(0.0, 1.0).max(random.between(0.0, 1.0));
-        let loudness = gain * (0.2 / away.max(0.2));
-        // A turn from full left to full right keeps the loudness the same.
-        let direction = (random.between(0.0, 1.0) * QUARTER_TURN as f32) as u32;
-
-        let hertz = 600.0 * exp2(random.between(0.0, 3.5));
-        // Most drops only tick. A few ring for several cycles, like a bubble in a puddle.
-        let luck = random.between(0.0, 1.0);
-        let ring_seconds = 0.4 * exp2(4.0 * luck * luck * luck) / hertz;
-        let splash_seconds = 0.001 * exp2(random.between(0.0, 3.0));
-        let splash = random.between(0.0, 2.2);
-
-        let mut surface = Resonator::new(hertz, ring_seconds);
-        surface.strike();
-        Self {
-            // After four fades about a fiftieth is left, well under the wash.
-            frames_left: (4.0 * (ring_seconds + splash_seconds) * SAMPLE_RATE as f32) as u32,
-            left: loudness * cosine(direction),
-            right: loudness * sine(direction),
-            surface,
-            splash,
-            splash_fade: exp2(-core::f32::consts::LOG2_E / (splash_seconds * SAMPLE_RATE as f32)),
-            splash_noise: random,
-        }
-    }
-
-    fn next(&mut self) -> f32 {
-        self.frames_left -= 1;
-        self.splash *= self.splash_fade;
-        self.surface.next(self.splash * self.splash_noise.next_pair().0)
-    }
+    let hertz = 600.0 * exp2(random.between(0.0, 3.5));
+    // Most drops only tick. A few ring for several cycles, like a bubble in a puddle.
+    let luck = random.between(0.0, 1.0);
+    let ring_seconds = 0.4 * exp2(4.0 * luck * luck * luck) / hertz;
+    let splash_seconds = 0.001 * exp2(random.between(0.0, 3.0));
+    let splash = random.between(0.0, 2.2);
+    Tap::new(&TapShape { hertz, ring_seconds, splash, splash_seconds }, loudness, direction, random)
 }
 
 #[cfg(test)]
@@ -283,7 +225,7 @@ mod tests {
         for _ in 0..=MAX_DROPS {
             rain.land_a_drop();
         }
-        assert_eq!(rain.drop_count, MAX_DROPS);
+        assert_eq!(rain.drops.count(), MAX_DROPS);
     }
 
     #[test]
@@ -291,7 +233,7 @@ mod tests {
         let mut rain = Rain::new(1.0, 0.0, Random::new(7));
         for _ in 0..480_000 {
             rain.next();
-            assert!(rain.drop_count < MAX_DROPS);
+            assert!(rain.drops.count() < MAX_DROPS);
         }
     }
 
@@ -300,7 +242,7 @@ mod tests {
         let mut rain = Rain::new(1.0, 1.0, Random::new(7));
         for _ in 0..48_000 {
             rain.next();
-            assert_eq!(rain.drop_count, 0);
+            assert_eq!(rain.drops.count(), 0);
         }
     }
 

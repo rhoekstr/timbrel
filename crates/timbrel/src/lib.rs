@@ -38,9 +38,11 @@ mod layer;
 mod limiter;
 mod math;
 mod place;
+mod pool;
 mod rain;
 mod random;
 mod surf;
+mod tap;
 mod tone;
 mod wind;
 
