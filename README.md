@@ -2,7 +2,7 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-**Early days.** The plumbing works, with one tone and one noise. Nature sounds come next. See [the plan](docs/PLAN.md).
+**Early days.** The first nature sound, rain, is ready to try on [the console](https://rhoekstr.github.io/timbrel/), which has a dial for every setting and shows the Python to match. Crickets and brown noise come next. See [the plan](docs/PLAN.md).
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Nothing loops unless you ask.** Sound is made fresh as it plays.
@@ -22,11 +22,11 @@ That builds everything, runs every test, and puts the Python package in `.venv`.
 from timbrel import Engine
 
 engine = Engine(seed=7)
-engine.start_noise(0, level=0.2)
-engine.render(seconds=5).save("noise.wav")
+engine.start_rain(0, intensity=0.45, distance=0.1, level=0.8)
+engine.render(seconds=10).save("rain.wav")
 ```
 
-Or open the test page at <http://localhost:8000>:
+Or open the console at <http://localhost:8000>:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1 --directory web/dist
@@ -38,7 +38,7 @@ python3 -m http.server --bind 127.0.0.1 --directory web/dist
 | --- | --- |
 | `crates/timbrel` | Makes every sound. Start here to change one |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
-| `crates/timbrel-wasm`, `web` | Does the same for a web page |
+| `crates/timbrel-wasm`, `web` | Does the same for a web page, and holds the console |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 
 Run `./scripts/check.sh` again after a change.

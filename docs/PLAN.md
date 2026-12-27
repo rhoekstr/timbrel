@@ -100,19 +100,21 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 | 0.2 Own sine and random numbers | Accuracy is measured against the standard library and written down | Done. The sine is within 2.5e-7 |
 | 0.3 Engine skeleton: commands, blocks, one tone, one noise | Code that allocates cannot ship | Done. The web build has no allocator to link |
 | 0.4 Python package | `render()` returns samples and saves a WAV | Done |
-| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do |
+| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do. The console has replaced the test page |
 | 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes | Done, on every push |
-| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Page ready. It needs an HTTPS address, because phones refuse audio worklets on a plain `http://` one |
+| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Published at <https://rhoekstr.github.io/timbrel/>. Waiting for Robert to run the check on his phone |
 
 **Gate:** 0.6 is all green. If it can't be, stop and rethink before writing any sounds.
 
 ## Phase 1: ten sounds and the mixer
 
+Rain came first, so that Robert can judge one sound before the others copy its parts. It brought its own filters, exponent and drift. The mixer (1.2) and the other building blocks come with the sounds that need them.
+
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
 | 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
-| 1.3 Rain, crickets and brown noise in plain Rust | A page with sliders and a set of WAV files is ready to hear |
+| 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
 | **Listen 1** | **Robert says keep, change or drop for each. Nothing else starts until then** |
 | 1.4 File format and reader | The three sounds move to files with their fingerprints unchanged. Broken files give a clear message |
 | 1.5 Wind, surf, fan, stream, fire, drone, chimes | All ten load from files |
@@ -120,6 +122,8 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 | 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone |
+
+**The console** replaces the plain test page. Robert asked for it on December 26: a page that looks like a rugged Vietnam-era field radio, with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It is published at <https://rhoekstr.github.io/timbrel/>, and moves to `timbrel.awrylabs.com` once that address is set up. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer stays small and calm.
 
 **The mixer** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
 

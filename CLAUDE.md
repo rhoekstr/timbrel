@@ -27,6 +27,10 @@ Check each finding before acting on it. Fix the real ones, rerun every test, and
 - A NaN never reaches the output.
 - A changed fingerprint in `tests/golden/` means a changed sound. Compare the old and new samples first, so nothing changes by accident. Then paste in the new hash from the failing test, in the same commit, and say why.
 
+## The console
+
+`web/` holds a console styled as an old field radio. No sound or setting is finished until it has a switch or knob there, and the Python shown beside it matches. A new sound is one entry in `web/sounds.js`.
+
 ## Checking your work
 
 `./scripts/check.sh` runs everything CI runs. `cargo run --release --package timbrel --example speed` times single blocks. Try anything that touches `web/` in a real browser too.
