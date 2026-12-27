@@ -14,7 +14,7 @@
     { "at": 300000, "do": "set", "layer": 0, "setting": "distance", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "21a28a49fb06b9986cc3b4ecfe9be8130bf091e4f08f479b6f323fa45a38e886",
-    "675000": "ebb14f087420c00458fc8781cec184245b5a31e1627b7f0d152ad46fe802e6d9"
+    "3750": "7c44800a376ab889df08b60bef18af83310da6ee41028143dd66564e719fffbf",
+    "675000": "92588d9824585e568cd9e5ff5fcf9e9acf6102e7e329a8e6c61e48a1888771ab"
   }
 }

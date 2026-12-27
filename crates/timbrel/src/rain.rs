@@ -3,7 +3,7 @@
 //!
 //! Up to medium rain, the wash and the close drops are enough. If harder rain only added
 //! more of both, it would turn into static. So the wash grows duller, as if farther off,
-//! the patter fills the middle, and the close drops land harder as well as more often.
+//! the patter fills the middle, and the close drops come more often but no louder.
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
@@ -133,12 +133,11 @@ impl Rain {
         // From 25 drops a second in a drizzle to 650 in a downpour:
         let drops_per_second = 25.0 * exp2(6.0 * intensity - 1.3 * heaviness);
         self.drop_chance = drops_per_second / SAMPLE_RATE as f32;
-        // Together these three keep a full downpour under the ceiling, but only just. In
-        // 240 hours of sound, three moments went past it, each for a sample or two.
-        // The limiter that comes with the mixer will catch those.
-        self.drop_gain = 0.28 * nearness * nearness * (1.0 + 0.4 * heaviness);
-        self.patter_gain = 0.2 * nearness * heaviness;
-        self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance - 0.2 * heaviness);
+        // Together these three keep a full downpour under the ceiling. In 60 hours of
+        // sound it peaked at 0.89.
+        self.drop_gain = 0.28 * nearness * nearness;
+        self.patter_gain = 0.3 * nearness * heaviness;
+        self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance + 0.1 * heaviness);
         // The harder it rains, the farther off the wash seems.
         let dullness = distance + 0.6 * nearness * heaviness;
         for wash in &mut self.wash {
