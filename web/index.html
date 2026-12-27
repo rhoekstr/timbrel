@@ -40,7 +40,7 @@
           <div class="mix" id="master"></div>
         </section>
         <p id="problem" role="alert"></p>
-        <section class="panel screens" aria-label="Screens">
+        <section class="panel screens pinned" aria-label="Screens">
           <figure>
             <canvas id="scope" role="img" aria-label="Waveform of the sound that is playing"></canvas>
             <p class="scale"><span>0</span><span>21 ms</span></p>
@@ -61,6 +61,22 @@
       </div>
 
       <div class="papers">
+        <section class="panel screens" aria-label="More screens">
+          <figure>
+            <canvas id="history" role="img" aria-label="Pitches heard lately, low at the bottom, newest on the right"></canvas>
+            <p class="scale"><span id="history-start">10 seconds ago</span><span>Now</span></p>
+            <figcaption>
+              <span>History</span>
+              <label class="slide"><input type="checkbox" role="switch" id="minute" /> Minute</label>
+            </figcaption>
+          </figure>
+          <figure>
+            <canvas id="needles" role="img" aria-label="Loudness of the left and the right side"></canvas>
+            <p class="scale ears"><span>Left</span><span>Right</span></p>
+            <figcaption><span>Loudness</span></figcaption>
+          </figure>
+        </section>
+
         <section class="panel readout" aria-labelledby="python-title">
           <div class="heading">
             <h2 id="python-title">The same sound in Python</h2>
@@ -78,7 +94,7 @@
 
         <details class="panel">
           <summary>Check this device</summary>
-          <p>Compares six test pieces made here with the ones on file. Then it times a minute of sixteen full fields of crickets at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
+          <p>Compares seven test pieces made here with the ones on file. Then it times a minute of sixteen sets of bowls at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
           <button type="button" id="run">Run the check</button>
           <dl id="results" aria-live="polite"></dl>
         </details>

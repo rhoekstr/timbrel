@@ -10,6 +10,9 @@ const wholeNumbers = (lowest, highest) => ({
   toDial: (value) => (value - lowest) / (highest - lowest),
 });
 
+const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const SCALES = ["Major", "Minor", "Hirajoshi", "Slendro"];
+
 /** Where a sound is in the mix. Every sound has these, except any it already has among its settings. */
 const PLACE = [
   {
@@ -40,7 +43,7 @@ export const MASTER = [
  * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
  * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
  * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
- * with no `ends`, the words at each end of its scale, gets a small knob.
+ * with no `ends`, the words at each end of its scale, gets a small knob beside the others.
  * `switchStyle` is the look of its on/off switch, one of its own that suits it, in style.css.
  */
 export const SOUNDS = [
@@ -145,6 +148,49 @@ export const SOUNDS = [
       { name: "size", label: "Size", ends: ["Embers", "Bonfire"], value: 0.5, show: percent },
       { name: "crackle", label: "Crackle", ends: ["None", "Snapping"], value: 0.5, show: percent },
       level(0.7),
+    ],
+  },
+  {
+    name: "fan",
+    label: "Fan",
+    switchStyle: "rotor",
+    settings: [
+      { name: "speed", label: "Speed", ends: ["Low", "High"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "drone",
+    label: "Drone",
+    switchStyle: "stomp",
+    settings: [
+      {
+        name: "key",
+        label: "Key",
+        value: 2,
+        ...wholeNumbers(0, KEYS.length - 1),
+        show: (key) => KEYS[key],
+      },
+      { name: "warmth", label: "Warmth", ends: ["Bright", "Mellow"], value: 0.4, show: percent },
+      { name: "movement", label: "Movement", ends: ["Calm", "Restless"], value: 0.5, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "chimes",
+    label: "Chimes",
+    switchStyle: "bell",
+    settings: [
+      {
+        name: "scale",
+        label: "Scale",
+        value: 2,
+        ...wholeNumbers(0, SCALES.length - 1),
+        show: (scale) => SCALES[scale],
+      },
+      { name: "pace", label: "Pace", ends: ["Now and then", "Windy"], value: 0.5, show: percent },
+      { name: "size", label: "Size", ends: ["Chimes", "Bowls"], value: 0.2, show: percent },
+      level(0.6),
     ],
   },
 ];

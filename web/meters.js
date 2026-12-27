@@ -1,4 +1,4 @@
-// The two screens on the console. Both only look at the sound. Neither changes it.
+// The screens on the console. They only look at the sound, and never change it.
 
 import { SAMPLE_RATE } from "./engine.js";
 
@@ -18,11 +18,22 @@ const PEAK_FALL = 7;
 /** How far a bar falls each second, in lights. */
 const BAR_FALL = 40;
 
+/** The history is this many narrow columns, each with this many pitches. */
+const COLUMNS = 320;
+const PITCHES = 96;
+/** The quietest and loudest levels that the history has a color for. */
+const [FAINTEST, BRIGHTEST] = [-95, -30];
+
+/** The needles run from this many decibels below full, on the left, to full. */
+const NEEDLE_DECIBELS = 50;
+/** Where the red part of their scale starts. */
+const RED_DECIBELS = -10;
+
 /** How many of the latest samples the scope looks at. */
 const WAVE = 2048;
 /**
- * How many the lamps look at, a third of a second. The page looks four times a second for
- * people who ask for less movement, and no peak may slip through in between.
+ * How many the lamps and the needles look at, a third of a second. The page looks four times
+ * a second for people who ask for less movement, and no peak may slip through in between.
  */
 const EAR = 16_384;
 /** How many samples cross the scope. */
@@ -55,17 +66,23 @@ export function createAnalysers(output) {
   return { both, ears };
 }
 
+/** The average loudness of a wave in decibels below full. A sample that is not a number counts as silence. */
+function loudnessOf(wave) {
+  return 10 * Math.log10(wave.reduce((sum, sample) => sum + (sample * sample || 0), 0) / wave.length);
+}
+
 /** The furthest the wave gets from zero. A sample that is not a number counts as silence. */
 function peakOf(wave) {
   return wave.reduce((most, sample) => Math.max(most, Math.abs(sample) || 0), 0);
 }
 
 /** The loudness of each band in decibels. Each one is an equal step for the ear. */
-export function bandLevels(slices) {
-  const ratio = (HIGHEST_HERTZ / LOWEST_HERTZ) ** (1 / BANDS);
-  return Array.from({ length: BANDS }, (_, band) => {
+export function bandLevels(slices, bands = BANDS) {
+  const ratio = (HIGHEST_HERTZ / LOWEST_HERTZ) ** (1 / bands);
+  return Array.from({ length: bands }, (_, band) => {
     const from = Math.round((LOWEST_HERTZ * ratio ** band) / HERTZ_PER_SLICE);
-    const to = Math.round((LOWEST_HERTZ * ratio ** (band + 1)) / HERTZ_PER_SLICE);
+    // Narrow low bands share a slice.
+    const to = Math.max(Math.round((LOWEST_HERTZ * ratio ** (band + 1)) / HERTZ_PER_SLICE), from + 1);
     let power = 0;
     for (let slice = from; slice < to; slice++) power += 10 ** (slices[slice] / 10);
     return 10 * Math.log10(power);
@@ -81,19 +98,22 @@ export function findTrigger(wave, latest) {
 }
 
 /**
- * Draws both screens until the page closes. `getView` gives the analysers to listen
- * to, or none if all is silent, and how the two switches under the screens are set.
+ * Draws the screens until the page closes. `getView` gives the analysers to listen to, or
+ * none if all is silent, and how the switches under the screens are set.
  * `showLamps` hears whether there is a sound and whether the engine is holding it back.
  */
-export function runMeters(scope, spectrum, getView, showLamps) {
+export function runMeters({ scope, spectrum, history, needles }, getView, showLamps) {
   const wave = new Float32Array(WAVE);
   const heard = new Float32Array(EAR);
   const slices = new Float32Array(SLICES);
   const heights = new Float32Array(BANDS);
   const peaks = new Float32Array(BANDS);
+  const past = createHistory(history);
+  const ears = [-Infinity, -Infinity];
   let zoom = 1;
   let [lastSound, lastHot] = [-Infinity, -Infinity];
   let wasStill = false;
+  let span;
   let before = performance.now();
   // Fewer updates for people who ask for less movement.
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -101,18 +121,27 @@ export function runMeters(scope, spectrum, getView, showLamps) {
   function draw(now) {
     requestAnimationFrame(draw);
     if (lessMotion.matches && now - before < 250) return;
-    const seconds = Math.min(now - before, 500) / 1000;
+    const wait = now - before;
+    const seconds = Math.min(wait, 500) / 1000;
     before = now;
 
-    const { analysers, holdWave, showPeaks } = getView();
+    const { analysers, holdWave, showPeaks, historySeconds } = getView();
+    // A browser stops drawing a hidden page while the sound plays on. After that, or with
+    // another scale of time, the old picture would no longer be true.
+    if (historySeconds !== span || (analysers && wait > 1000)) {
+      past.clear();
+      span = historySeconds;
+      wasStill = false;
+    }
     // Once everything has faded and the lamps are out, the picture stays as it is, which saves battery.
     const isStill = !analysers && !holdWave && peaks.every((peak) => peak === 0) && now - lastSound > LAMP_TIME;
-    if (isStill && wasStill && fits(scope) && fits(spectrum)) return;
+    if (isStill && wasStill && [scope, spectrum, history, needles].every(fits)) return;
     wasStill = isStill;
     let loudestEar = 0;
     if (analysers) {
-      for (const ear of analysers.ears) {
-        ear.getFloatTimeDomainData(heard);
+      for (const [ear, analyser] of analysers.ears.entries()) {
+        analyser.getFloatTimeDomainData(heard);
+        ears[ear] = loudnessOf(heard);
         loudestEar = Math.max(loudestEar, peakOf(heard));
       }
       analysers.both.getFloatTimeDomainData(wave);
@@ -120,6 +149,7 @@ export function runMeters(scope, spectrum, getView, showLamps) {
     } else {
       wave.fill(0);
       slices.fill(-Infinity);
+      ears.fill(-Infinity);
     }
     if (loudestEar > SOUNDING) lastSound = now;
     if (loudestEar > HOT) lastHot = now;
@@ -135,6 +165,9 @@ export function runMeters(scope, spectrum, getView, showLamps) {
       peaks[band] = Math.max(heights[band], peaks[band] - seconds * PEAK_FALL);
     }
     drawSpectrum(spectrum, heights, showPeaks ? peaks : heights);
+    if (analysers) past.add(bandLevels(slices, PITCHES), seconds, historySeconds);
+    past.draw();
+    drawNeedles(needles, ears);
   }
   requestAnimationFrame(draw);
 }
@@ -207,6 +240,94 @@ function drawSpectrum(canvas, heights, peaks) {
       pen.globalAlpha = light < lit || light === peak ? 1 : 0.13;
       pen.fillRect(band * column + 1, height - (light + 1) * row + 1, column - 2, row - 2);
     }
+  }
+}
+
+/**
+ * What was heard lately: time runs from left to right, pitch goes up, and louder is
+ * brighter. It stands still while nothing plays.
+ */
+function createHistory(canvas) {
+  const ink = hiddenPen(COLUMNS, PITCHES);
+  const column = ink.createImageData(1, PITCHES);
+  const colors = heatColors(getComputedStyle(canvas).getPropertyValue("--heat").split(","));
+  let newest = 0;
+  let due = 0;
+
+  return {
+    clear() {
+      ink.clearRect(0, 0, COLUMNS, PITCHES);
+    },
+    add(levels, seconds, secondsAcross) {
+      for (const [pitch, level] of levels.entries()) {
+        const heat = Math.min(Math.max((level - FAINTEST) / (BRIGHTEST - FAINTEST), 0), 1);
+        const color = Math.round(heat * 255) * 4;
+        column.data.set(colors.subarray(color, color + 4), (PITCHES - 1 - pitch) * 4);
+      }
+      for (due += (seconds * COLUMNS) / secondsAcross; due >= 1; due--) {
+        newest = (newest + 1) % COLUMNS;
+        ink.putImageData(column, newest, 0);
+      }
+    },
+    draw() {
+      const { pen, width, height } = prepare(canvas);
+      // The oldest column is the one after the newest.
+      const older = COLUMNS - 1 - newest;
+      const seam = Math.round((older / COLUMNS) * width);
+      if (older > 0) pen.drawImage(ink.canvas, newest + 1, 0, older, PITCHES, 0, 0, seam, height);
+      pen.drawImage(ink.canvas, 0, 0, newest + 1, PITCHES, seam, 0, width - seam, height);
+    },
+  };
+}
+
+/** A pen for a canvas that is not on the page. Older browsers have no `OffscreenCanvas`. */
+function hiddenPen(width, height) {
+  return Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+}
+
+/** 256 colors that run evenly through the ones given, as red, green, blue and alpha. */
+function heatColors(stops) {
+  const pen = hiddenPen(256, 1);
+  const gradient = pen.createLinearGradient(0, 0, 256, 0);
+  for (const [index, stop] of stops.entries()) gradient.addColorStop(index / (stops.length - 1), stop.trim());
+  pen.fillStyle = gradient;
+  pen.fillRect(0, 0, 256, 1);
+  return pen.getImageData(0, 0, 256, 1).data;
+}
+
+/** Two needles on paper dials, one for each ear. */
+function drawNeedles(canvas, ears) {
+  const { pen, width, height } = prepare(canvas);
+  const { grid, beam, high } = colorsOf(canvas);
+  const turn = (decibels) => Math.PI * (-0.78 + 0.56 * Math.min(Math.max(1 + decibels / NEEDLE_DECIBELS, 0), 1));
+  for (const [ear, loudness] of ears.entries()) {
+    const middle = width * (0.25 + 0.5 * ear);
+    const length = Math.min(height * 0.76, width * 0.24);
+    const foot = height * 0.5 + length * 0.56;
+    const at = (angle, distance) => [middle + Math.cos(angle) * distance, foot + Math.sin(angle) * distance];
+
+    pen.lineWidth = 2;
+    for (const [from, to, color] of [[-NEEDLE_DECIBELS, RED_DECIBELS, grid], [RED_DECIBELS, 0, high]]) {
+      pen.strokeStyle = color;
+      pen.beginPath();
+      pen.arc(middle, foot, length, turn(from), turn(to));
+      pen.stroke();
+      for (let mark = from; mark <= to; mark += 10) {
+        pen.beginPath();
+        pen.moveTo(...at(turn(mark), length));
+        pen.lineTo(...at(turn(mark), length * 1.1));
+        pen.stroke();
+      }
+    }
+    pen.strokeStyle = beam;
+    pen.beginPath();
+    pen.moveTo(middle, foot);
+    pen.lineTo(...at(turn(loudness), length * 0.97));
+    pen.stroke();
+    pen.fillStyle = beam;
+    pen.beginPath();
+    pen.arc(middle, foot, length * 0.09, 0, 2 * Math.PI);
+    pen.fill();
   }
 }
 

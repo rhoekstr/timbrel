@@ -34,11 +34,22 @@ class Part extends EventTarget {
   setAttribute(name, value) {
     this.attributes[name] = value;
   }
-  /** A pen that takes every stroke and draws nothing. */
   getContext() {
-    return new Proxy({}, { get: () => () => {} });
+    return pen;
   }
 }
+
+/** Takes every stroke and draws nothing. */
+const pen = new Proxy({}, { get: (_, name) => PEN[name] ?? (() => {}) });
+const pixels = (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) });
+/** How wide each area was that a pen wiped clean. */
+const wiped = [];
+const PEN = {
+  clearRect: (x, y, width) => wiped.push(width),
+  createImageData: pixels,
+  getImageData: (x, y, width, height) => pixels(width, height),
+  createLinearGradient: () => ({ addColorStop() {} }),
+};
 
 /** The peak in each ear, how to draw the screens' next frame, and the engine's audio node. */
 let peaks = [0, 0];
@@ -54,7 +65,7 @@ Object.assign(globalThis, {
   addEventListener() {},
   matchMedia: () => ({ matches: false }),
   requestAnimationFrame: (draw) => (drawFrame = draw),
-  getComputedStyle: () => ({ getPropertyValue() {} }),
+  getComputedStyle: () => ({ getPropertyValue: () => "" }),
   devicePixelRatio: 1,
   fetch: async () => ({ ok: true, arrayBuffer() {} }),
   AudioContext: class {
@@ -122,8 +133,13 @@ test("each sound has a box with its name, its own switch and its dials", () => {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
   for (const [layer, module] of modules.entries()) {
-    assert.equal(module.querySelector(".dials").children.length, SOUNDS[layer].settings.length);
-    assert.equal(module.querySelector(".mix").children.length, placeSettings(layer).length);
+    const names = (dials) => module.querySelector(dials).children.map((dial) => dial.querySelector(".name").textContent);
+    const labels = (settings) => settings.map(({ label }) => label);
+    const [big, small] = [true, false].map((hasEnds) =>
+      labels(SOUNDS[layer].settings.filter(({ ends }) => Boolean(ends) === hasEnds)),
+    );
+    assert.deepEqual(names(".dials"), big);
+    assert.deepEqual(names(".mix"), [...labels(placeSettings(layer)), ...small]);
   }
   assert.equal(page.querySelector("#master").children.length, 2);
 });
@@ -215,6 +231,20 @@ test("Signal and Hot light with either ear, and go out soon after it", async (t)
   t.mock.timers.tick(2_000);
   assert.deepEqual(lampsAt(2_200, 0, 0), [true, true]);
   assert.deepEqual(lampsAt(3_000, 0, 0), [false, false], "not left lit once the screens rest");
+});
+
+test("the history starts afresh when its switch moves, even while nothing plays", () => {
+  const later = performance.now() + 100_000;
+  engineNode.context.state = "suspended";
+  drawFrame(later);
+  drawFrame(later + 1_000);
+  wiped.length = 0;
+  drawFrame(later + 2_000);
+  assert.deepEqual(wiped, [], "at rest");
+  page.querySelector("#minute").checked = true;
+  drawFrame(later + 3_000);
+  assert.ok(wiped.includes(320), "the whole history");
+  engineNode.context.state = "running";
 });
 
 test("the page has every part the console looks for", () => {

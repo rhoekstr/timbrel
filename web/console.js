@@ -156,8 +156,11 @@ function addSound({ label, switchStyle, settings }, layer) {
   module.style.setProperty("--row", 3 + layer);
   module.setAttribute("aria-labelledby", title.id);
   const sound = state.sounds[layer];
-  module.querySelector(".dials").append(...buildSoundDials(layer, settings, sound.settings));
-  module.querySelector(".mix").append(...buildSoundDials(layer, placeSettings(layer), sound.place));
+  const [dials, smallKnobs] = [true, false].map((hasEnds) =>
+    buildSoundDials(layer, settings.filter(({ ends }) => Boolean(ends) === hasEnds), sound.settings),
+  );
+  module.querySelector(".dials").append(...dials);
+  module.querySelector(".mix").append(...buildSoundDials(layer, placeSettings(layer), sound.place), ...smallKnobs);
 
   const power = module.querySelector("input");
   power.setAttribute("aria-label", label);
@@ -216,7 +219,7 @@ async function runCheck({ currentTarget: button }) {
   try {
     const [bytes, ...goldens] = await Promise.all([
       fetchBytes("timbrel.wasm"),
-      ...["plumbing.json", "rain.json", "night.json", "mix.json", "shore.json", "camp.json"].map(async (name) => (await fetch(name)).json()),
+      ...["plumbing.json", "rain.json", "night.json", "mix.json", "shore.json", "camp.json", "porch.json"].map(async (name) => (await fetch(name)).json()),
     ]);
     const matches = await Promise.all(goldens.map((golden) => matchesGolden(bytes, golden)));
     const speed = await measureSpeed(bytes);
@@ -267,11 +270,16 @@ find("#copy-link").addEventListener("click", () => {
 // A link pasted over this page sets the controls afresh, and waits for Play.
 addEventListener("hashchange", () => location.reload());
 find("#run").addEventListener("click", runCheck);
-runMeters(find("#scope"), find("#spectrum"), () => ({
+find("#minute").addEventListener("change", ({ target }) => {
+  find("#history-start").textContent = target.checked ? "A minute ago" : "10 seconds ago";
+});
+const screens = { scope: find("#scope"), spectrum: find("#spectrum"), history: find("#history"), needles: find("#needles") };
+runMeters(screens, () => ({
   // A paused analyser repeats the last thing it heard, for example during a phone call.
   analysers: analysers?.both.context.state === "running" ? analysers : undefined,
   holdWave: find("#hold").checked,
   showPeaks: find("#peaks").checked,
+  historySeconds: find("#minute").checked ? 60 : 10,
 }), ({ isSounding, isHot }) => {
   find("#signal").classList.toggle("lit", isSounding);
   find("#hot").classList.toggle("lit", isHot);
