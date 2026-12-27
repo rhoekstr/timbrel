@@ -454,14 +454,20 @@ button:disabled {
   outline-offset: 3px;
 }
 
-/* Amber would be lost on the paler paints, whose words are dark too. */
-.panel {
+/* Amber would be lost on the paler paints, so there the ring matches the lettering. */
+.module,
+details.panel {
   --focus: var(--ink);
 }
 
 /* Clear of the words above and below. */
-.fader input:focus-visible {
+.fader input:focus-visible,
+.general input:focus-visible {
   outline-offset: -3px;
+}
+
+.latch:focus-visible {
+  outline-offset: 0;
 }
 
 .transport {
