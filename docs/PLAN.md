@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/` and `docs/` exist, and the engine has only what one tone and one noise need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/` and `docs/` exist, and the engine has only what a tone, a noise and rain need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -74,7 +74,7 @@ crates/timbrel-wasm/   hand-written bridge, no wasm-bindgen
 crates/timbrel-py/     PyO3 bindings
 crates/timbrel-c/      C interface, when the iPhone work starts
 python/timbrel/        Python package and type hints
-web/                   worklet, JavaScript interface, test page
+web/                   worklet, JavaScript interface, console
 apps/mixer/            the soundscape mixer
 sounds/  scenes/       built-in files, the same kind people can write
 tests/golden/          expected fingerprints of rendered sound

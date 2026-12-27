@@ -2,7 +2,15 @@
 import { measureSpeed, matchesGolden } from "./checks.js";
 import { makeKnob } from "./knob.js";
 import { createAnalyser, runMeters } from "./meters.js";
-import { SOUNDS, changeCommand, firstState, pythonFor, startCommand, startCommands } from "./sounds.js";
+import {
+  SOUNDS,
+  changeCommand,
+  linkFor,
+  pythonFor,
+  startCommand,
+  startCommands,
+  stateFromLink,
+} from "./sounds.js";
 import { fetchBytes, startTimbrel } from "./timbrel.js";
 
 /** How long to wait for the engine's own 1.5 second fade, in milliseconds. */
@@ -11,9 +19,11 @@ const FADE_TIME = 1_600;
 const find = (selector) => document.querySelector(selector);
 const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find("#seed")];
 
-const state = firstState();
+const state = stateFromLink(location.hash);
 /** What is playing now, as a promise, because the speakers take a moment to open. */
 let playing;
+/** What the screens show. It outlasts `playing`, so they follow the fade. */
+let analyser;
 
 function showProblem(message) {
   find("#problem").textContent = message;
@@ -21,11 +31,9 @@ function showProblem(message) {
 
 /** Runs something that needs the speakers, if they are on. */
 async function whilePlaying(use) {
-  try {
-    if (playing) await use(await playing);
-  } catch {
-    // Whoever opened the speakers has already said what went wrong.
-  }
+  // If the speakers did not open, `play` has already said why.
+  const timbrel = await playing?.catch(() => undefined);
+  if (timbrel) await use(timbrel);
 }
 
 async function openSpeakers() {
@@ -39,23 +47,27 @@ async function openSpeakers() {
 
 async function play() {
   showProblem("");
-  if (playing) return whilePlaying((timbrel) => timbrel.resume());
+  if (playing) return whilePlaying((timbrel) => timbrel.resume().catch(sayWhy));
   const opening = openSpeakers();
   playing = opening;
-  showPower();
+  showPlaying();
   try {
     analyser = (await opening).analyser;
   } catch (error) {
     if (playing === opening) playing = undefined;
-    showPower();
-    showProblem(`Could not start the sound: ${error.message}`);
+    showPlaying();
+    sayWhy(error);
   }
+}
+
+function sayWhy(error) {
+  showProblem(`Could not start the sound: ${error.message}`);
 }
 
 async function stop() {
   await whilePlaying((timbrel) => {
     playing = undefined;
-    showPower();
+    showPlaying();
     for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
     setTimeout(() => {
       timbrel.close();
@@ -64,10 +76,7 @@ async function stop() {
   });
 }
 
-/** What the screens show. It outlasts `playing`, so they follow the fade. */
-let analyser;
-
-function showPower() {
+function showPlaying() {
   playButton.setAttribute("aria-pressed", String(Boolean(playing)));
   stopButton.setAttribute("aria-pressed", String(!playing));
   document.body.classList.toggle("playing", Boolean(playing));
@@ -80,8 +89,11 @@ function showPython() {
 function buildModule({ label, settings }, layer) {
   const module = find("#module").content.cloneNode(true);
   const power = module.querySelector(".power input");
-  module.querySelector("h2").textContent = label;
-  power.setAttribute("aria-label", `${label} on`);
+  const title = module.querySelector("h2");
+  title.textContent = label;
+  title.id = `sound-${layer}`;
+  module.querySelector("section").setAttribute("aria-labelledby", title.id);
+  power.setAttribute("aria-label", label);
   power.checked = state.sounds[layer].on;
   power.addEventListener("change", () => {
     state.sounds[layer].on = power.checked;
@@ -97,7 +109,7 @@ function buildModule({ label, settings }, layer) {
 function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer) {
   const dial = find("#dial").content.cloneNode(true);
   const input = dial.querySelector("input");
-  const output = dial.querySelector("output");
+  const output = dial.querySelector(".value");
   const { settings } = state.sounds[layer];
   const showValue = () => {
     output.textContent = show(settings[name]);
@@ -105,6 +117,7 @@ function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer)
   };
 
   dial.querySelector(".name").textContent = label;
+  input.setAttribute("aria-label", label);
   [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends;
   input.value = toDial ? toDial(settings[name]) : settings[name];
   showValue();
@@ -121,6 +134,15 @@ function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer)
   return dial;
 }
 
+async function copy(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    find("#copied").textContent = done;
+  } catch {
+    find("#copied").textContent = `Copy this yourself: ${text}`;
+  }
+}
+
 async function runCheck({ currentTarget: button }) {
   button.disabled = true;
   try {
@@ -131,9 +153,9 @@ async function runCheck({ currentTarget: button }) {
     const matches = await Promise.all(goldens.map((golden) => matchesGolden(bytes, golden)));
     const speed = measureSpeed(bytes);
     showResults([
-      ["Identical sound", matches.every(Boolean) ? "Yes" : "No, this is a bug"],
-      ["Average block", `${speed.average.toFixed(4)} ms of 2.67`],
-      ["Slowest block", `under ${speed.slowestUnder.toFixed(2)} ms of 2.67`],
+      ["Same sound as on file", matches.every(Boolean) ? "Yes" : "No, this is a bug"],
+      ["Average block", `${speed.average.toFixed(3)} ms (limit 2.67)`],
+      ["Slowest block", `under ${speed.slowestUnder.toFixed(2)} ms (limit 2.67)`],
     ]);
   } catch (error) {
     showResults([["Problem", error.message]]);
@@ -155,20 +177,19 @@ function showResults(rows) {
 
 find("#modules").append(...SOUNDS.map(buildModule));
 showPython();
+seedInput.value = state.seed;
 playButton.addEventListener("click", play);
 stopButton.addEventListener("click", stop);
 seedInput.addEventListener("change", () => {
   if (seedInput.reportValidity()) state.seed = seedInput.valueAsNumber;
   showPython();
 });
-find("#copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(pythonFor(state));
-    find("#copied").textContent = "Copied";
-  } catch {
-    find("#copied").textContent = "Select the code to copy it";
-  }
+find("#copy-code").addEventListener("click", () => copy(pythonFor(state), "Code copied"));
+find("#copy-link").addEventListener("click", () => {
+  copy(new URL(linkFor(state), location.href).href, "Link copied");
 });
+// A link pasted over this page sets the controls afresh, and waits for Play.
+addEventListener("hashchange", () => location.reload());
 find("#run").addEventListener("click", runCheck);
 runMeters(find("#scope"), find("#spectrum"), () => ({
   analyser,

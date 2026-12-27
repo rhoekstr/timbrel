@@ -10,12 +10,13 @@ const REFUSALS = [
   null,
   `layer must be from 0 to ${MAX_LAYERS - 1}`,
   "level must be from 0 to 1",
-  "pitch must be from 20 to 20,000 Hz",
   "no more than 64 commands can wait at once",
-  "intensity and distance must be from 0 to 1",
+  "hertz must be from 20 to 20000",
+  "intensity must be from 0 to 1",
+  "distance must be from 0 to 1",
 ];
 
-/** Settings that `set` can change, in the order crates/timbrel-wasm knows them. */
+/** Settings that `set` can change, in the order the engine lists them. */
 const SETTINGS = ["hertz", "intensity", "distance"];
 
 export class Engine {

@@ -3,8 +3,8 @@
 import { SAMPLE_RATE } from "./engine.js";
 
 /** The analyser splits the sound into this many slices, evenly spaced in hertz. */
-const SLICES = 2048;
-const HERTZ_PER_SLICE = SAMPLE_RATE / 2 / SLICES;
+export const SLICES = 2048;
+export const HERTZ_PER_SLICE = SAMPLE_RATE / 2 / SLICES;
 
 const BANDS = 20;
 const LOWEST_HERTZ = 40;
@@ -15,6 +15,13 @@ const DECIBELS_PER_LIGHT = 4;
 const TOP_DECIBELS = -28;
 /** How far a peak marker falls each second, in lights. */
 const PEAK_FALL = 7;
+/** How far a bar falls each second, in lights. */
+const BAR_FALL = 40;
+
+/** How many samples cross the scope. */
+const SHOWN = 1024;
+/** The most a quiet sound is magnified. */
+const MAX_ZOOM = 12;
 
 /** Listens to an audio node on behalf of the screens. */
 export function createAnalyser(output) {
@@ -58,11 +65,11 @@ export function runMeters(scope, spectrum, getView) {
   let zoom = 1;
   let before = performance.now();
   // Fewer updates for people who ask for less movement.
-  const shortestWait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 250 : 0;
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function draw(now) {
     requestAnimationFrame(draw);
-    if (now - before < shortestWait) return;
+    if (lessMotion.matches && now - before < 250) return;
     const seconds = Math.min(now - before, 500) / 1000;
     before = now;
 
@@ -76,12 +83,12 @@ export function runMeters(scope, spectrum, getView) {
     }
     const loudest = wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
     // Quiet sounds are magnified, slowly enough that single drops still stand out.
-    zoom += (Math.min(0.8 / Math.max(loudest, 1e-6), 12) - zoom) * Math.min(1, seconds * 1.5);
+    zoom += (Math.min(0.8 / Math.max(loudest, 1e-6), MAX_ZOOM) - zoom) * Math.min(1, seconds * 1.5);
     if (!holdWave) drawScope(scope, wave, Math.min(zoom, 0.95 / Math.max(loudest, 1e-6)));
 
     for (const [band, level] of bandLevels(slices).entries()) {
       const height = Math.min(Math.max(LIGHTS + (level - TOP_DECIBELS) / DECIBELS_PER_LIGHT, 0), LIGHTS);
-      heights[band] = Math.max(height, heights[band] - seconds * 40);
+      heights[band] = Math.max(height, heights[band] - seconds * BAR_FALL);
       peaks[band] = Math.max(heights[band], peaks[band] - seconds * PEAK_FALL);
     }
     drawSpectrum(spectrum, heights, showPeaks ? peaks : heights);
@@ -120,11 +127,10 @@ function drawScope(canvas, wave, zoom) {
   }
   pen.stroke();
 
-  const shown = 1024;
-  const start = findTrigger(wave, wave.length - shown);
+  const start = findTrigger(wave, wave.length - SHOWN);
   pen.beginPath();
-  for (let index = 0; index < shown; index++) {
-    pen.lineTo((index / (shown - 1)) * width, (0.5 - 0.5 * zoom * wave[start + index]) * height);
+  for (let index = 0; index < SHOWN; index++) {
+    pen.lineTo((index / (SHOWN - 1)) * width, (0.5 - 0.5 * zoom * wave[start + index]) * height);
   }
   pen.lineJoin = "round";
   pen.strokeStyle = beam;

@@ -2,7 +2,7 @@
 
 /** A knob turns from 7 o'clock to 5 o'clock, this many degrees either side of the top. */
 const SWEEP = 135;
-/** How far to drag for a full turn, in pixels. */
+/** How far to drag from one end of the scale to the other, in pixels. */
 const DRAG_LENGTH = 220;
 /** A press that moves less than this is a tap. */
 const TAP_LENGTH = 5;
@@ -34,9 +34,9 @@ export function makeKnob(knob, input) {
   });
   knob.addEventListener("pointermove", (event) => {
     if (!press) return;
-    const distance = event.clientX - press.x - (event.clientY - press.y);
+    const travel = event.clientX - press.x - (event.clientY - press.y);
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_LENGTH) press.isTap = false;
-    if (!press.isTap) turnTo(press.dial + distance / DRAG_LENGTH);
+    if (!press.isTap) turnTo(press.dial + travel / DRAG_LENGTH);
   });
   knob.addEventListener("pointerup", (event) => {
     if (press?.isTap) {

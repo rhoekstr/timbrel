@@ -1,7 +1,9 @@
 //! Filters that shape a sound's color.
 
+use core::f32::consts::{LOG2_E, PI, TAU};
+
 use crate::SAMPLE_RATE;
-use crate::math::{exp2, sine};
+use crate::math::{cosine, exp2, sine};
 
 /// A gentle low-pass: keeps what is below its cutoff and softens what is above.
 pub(crate) struct Smoother {
@@ -16,9 +18,8 @@ impl Smoother {
 
     /// `hertz` is above 0 and below half the sample rate.
     pub(crate) fn set_cutoff(&mut self, hertz: f32) {
-        /// 2 pi divided by the natural logarithm of 2.
-        const OCTAVES_PER_TURN: f32 = 9.064_72;
-        self.amount = 1.0 - exp2(-OCTAVES_PER_TURN * hertz / SAMPLE_RATE as f32);
+        // `exp2` needs e^(-2 pi hertz / rate) as a power of two.
+        self.amount = 1.0 - exp2(-(TAU * LOG2_E) * hertz / SAMPLE_RATE as f32);
     }
 
     pub(crate) fn next(&mut self, input: f32) -> f32 {
@@ -44,20 +45,20 @@ impl Resonator {
         Self { a1: 0.0, a2: 0.0, tangent: 0.0, damping: 0.0, first: 0.0, second: 0.0 }
     }
 
-    /// A resonator that fades by 1/e every `ring_seconds`.
+    /// A resonator that fades to about a third (1/e) every `ring_seconds`.
     ///
     /// `hertz` is above 0 and below half the sample rate.
     pub(crate) fn new(hertz: f32, ring_seconds: f32) -> Self {
-        const PI: f32 = core::f32::consts::PI;
+        // The tangent of pi * hertz / rate, so half a turn for each cycle.
         let phase = (hertz / SAMPLE_RATE as f32 * 2_147_483_648.0) as u32;
-        let tangent = sine(phase) / sine(phase + (1 << 30));
+        let tangent = sine(phase) / cosine(phase);
         // Above 2 it no longer rings, it only thuds.
         let damping = (1.0 / (PI * hertz * ring_seconds)).min(2.0);
         let a1 = 1.0 / (1.0 + tangent * (tangent + damping));
         Self { a1, a2: tangent * a1, tangent, damping, first: 0.0, second: 0.0 }
     }
 
-    /// Strikes it, so that it rings with a height near 1 whatever its pitch.
+    /// Strikes it. Most peak near 1, and the highest and shortest near 0.6.
     pub(crate) fn strike(&mut self) {
         self.first = 1.0;
     }

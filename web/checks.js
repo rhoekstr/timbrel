@@ -26,7 +26,7 @@ export async function matchesGolden(bytes, golden) {
 }
 
 /**
- * Times every block of a minute of eight downpours, the most work there is, in milliseconds. A block has 2.67.
+ * Times every block of a minute of eight downpours, the heaviest sound so far, in milliseconds. A block has 2.67.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
  * is given as the time it stayed under. This runs on the page's own thread, all

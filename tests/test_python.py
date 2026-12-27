@@ -75,7 +75,7 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.stop(-1), "layer must be"),
         (lambda engine: engine.stop(0, at=-1), "at must be"),
         (lambda engine: engine.set_level(0, 1.5), "level must be"),
-        (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "pitch must be"),
+        (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "hertz must be"),
     ],
 )
 def test_bad_commands_say_why(command: Callable[[Engine], None], reason: str) -> None:

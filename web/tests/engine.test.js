@@ -42,12 +42,12 @@ test("bad commands say why", () => {
   }
   assert.throws(() => engine.send({ ...start, level: 2 }), /level must be/);
   assert.throws(() => engine.send({ ...start, level: undefined }), /level must be/);
-  assert.throws(() => engine.send({ ...start, hertz: NaN }), /pitch must be/);
+  assert.throws(() => engine.send({ ...start, hertz: NaN }), /hertz must be/);
   const rain = { do: "start_rain", layer: 0, intensity: 0.5, distance: 0.5, level: 0.5 };
-  assert.throws(() => engine.send({ ...rain, distance: undefined }), /intensity and distance must/);
+  assert.throws(() => engine.send({ ...rain, distance: undefined }), /distance must be/);
   const set = { do: "set", layer: 0, setting: "intensity", value: 0.5 };
-  assert.throws(() => engine.send({ ...set, value: 2 }), /intensity and distance must/);
-  assert.throws(() => engine.send({ ...set, setting: "hertz" }), /pitch must be/);
+  assert.throws(() => engine.send({ ...set, value: 2 }), /intensity must be/);
+  assert.throws(() => engine.send({ ...set, setting: "hertz" }), /hertz must be/);
   assert.throws(() => engine.send({ ...set, setting: "color" }), /no setting called color/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {

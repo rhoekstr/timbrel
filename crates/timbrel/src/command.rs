@@ -15,9 +15,10 @@ pub enum Sound {
     },
     /// White noise, different on the left and right.
     Noise,
-    /// Rain that never repeats. Both settings run from 0 to 1.
+    /// Rain that never repeats. It grows and eases by itself over minutes, by up to
+    /// 0.16 either side of `intensity`. Both settings run from 0 to 1.
     Rain {
-        /// From a few separate drops to a downpour.
+        /// From about 25 drops a second to a downpour.
         intensity: f32,
         /// From all around you to far away: softer, duller, and no single drops.
         distance: f32,
@@ -43,8 +44,8 @@ pub enum Command {
     /// Fades a sound in on a layer over 1.5 seconds.
     ///
     /// If the layer is already playing this kind of sound, even while fading out,
-    /// it carries on and glides to the new level and settings. If it is playing a
-    /// different kind, the
+    /// it carries on. Its level glides to the new one over 1.5 seconds, and its
+    /// settings over a quarter of a second. If it is playing a different kind, the
     /// start is ignored and counted in [`Engine::refused_starts`](crate::Engine::refused_starts).
     Start {
         /// Which layer, counting from 0.
@@ -86,10 +87,8 @@ pub enum CommandError {
     NoSuchLayer,
     /// The level is not between 0 and 1.
     LevelOutOfRange,
-    /// The pitch is not between 20 and 20,000 Hz.
-    PitchOutOfRange,
-    /// The intensity or distance is not between 0 and 1.
-    SettingOutOfRange,
+    /// A setting is outside the range it allows.
+    SettingOutOfRange(Setting),
     /// Too many commands are already waiting.
     TooManyPending,
 }
@@ -99,9 +98,9 @@ impl fmt::Display for CommandError {
         match self {
             Self::NoSuchLayer => write!(formatter, "layer must be from 0 to {}", MAX_LAYERS - 1),
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
-            Self::PitchOutOfRange => formatter.write_str("pitch must be from 20 to 20,000 Hz"),
-            Self::SettingOutOfRange => {
-                formatter.write_str("intensity and distance must be from 0 to 1")
+            Self::SettingOutOfRange(setting) => {
+                let (lowest, highest) = setting.range();
+                write!(formatter, "{} must be from {lowest} to {highest}", setting.name())
             }
             Self::TooManyPending => {
                 write!(formatter, "no more than {MAX_PENDING_COMMANDS} commands can wait at once")
@@ -113,36 +112,65 @@ impl fmt::Display for CommandError {
 impl core::error::Error for CommandError {}
 
 impl Command {
-    /// Checks every number, so nothing after this has to. NaN fails both range checks.
+    /// Checks every number, so nothing after this has to.
     pub(crate) fn check(&self) -> Result<(), CommandError> {
-        let (layer, level) = match *self {
-            Self::Start { layer, level, .. } | Self::SetLevel { layer, level } => (layer, level),
-            Self::Set { layer, .. } | Self::Stop { layer } => (layer, 0.0),
-        };
+        let (Self::Start { layer, .. }
+        | Self::SetLevel { layer, .. }
+        | Self::Set { layer, .. }
+        | Self::Stop { layer }) = *self;
         if layer >= MAX_LAYERS {
             return Err(CommandError::NoSuchLayer);
         }
-        if !(0.0..=1.0).contains(&level) {
-            return Err(CommandError::LevelOutOfRange);
-        }
         match *self {
-            Self::Start { sound: Sound::Tone { hertz }, .. } => Setting::Hertz.check(hertz),
-            Self::Start { sound: Sound::Rain { intensity, distance }, .. } => {
-                Setting::Intensity.check(intensity)?;
-                Setting::Distance.check(distance)
+            Self::Start { sound, level, .. } => {
+                check_level(level)?;
+                match sound {
+                    Sound::Tone { hertz } => Setting::Hertz.check(hertz),
+                    Sound::Noise => Ok(()),
+                    Sound::Rain { intensity, distance } => {
+                        Setting::Intensity.check(intensity)?;
+                        Setting::Distance.check(distance)
+                    }
+                }
             }
+            Self::SetLevel { level, .. } => check_level(level),
             Self::Set { setting, value, .. } => setting.check(value),
-            _ => Ok(()),
+            Self::Stop { .. } => Ok(()),
         }
     }
 }
 
 impl Setting {
-    fn check(self, value: f32) -> Result<(), CommandError> {
-        let (range, error) = match self {
-            Self::Hertz => (20.0..=20_000.0, CommandError::PitchOutOfRange),
-            Self::Intensity | Self::Distance => (0.0..=1.0, CommandError::SettingOutOfRange),
-        };
-        if range.contains(&value) { Ok(()) } else { Err(error) }
+    /// Every setting there is.
+    pub const ALL: [Self; 3] = [Self::Hertz, Self::Intensity, Self::Distance];
+
+    /// What the setting is called in Python and JavaScript.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Hertz => "hertz",
+            Self::Intensity => "intensity",
+            Self::Distance => "distance",
+        }
     }
+
+    const fn range(self) -> (f32, f32) {
+        match self {
+            Self::Hertz => (20.0, 20_000.0),
+            Self::Intensity | Self::Distance => (0.0, 1.0),
+        }
+    }
+
+    fn check(self, value: f32) -> Result<(), CommandError> {
+        let (lowest, highest) = self.range();
+        // NaN is in no range.
+        if (lowest..=highest).contains(&value) {
+            Ok(())
+        } else {
+            Err(CommandError::SettingOutOfRange(self))
+        }
+    }
+}
+
+fn check_level(level: f32) -> Result<(), CommandError> {
+    if (0.0..=1.0).contains(&level) { Ok(()) } else { Err(CommandError::LevelOutOfRange) }
 }

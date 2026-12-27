@@ -20,7 +20,7 @@
   --steel-dark: #4a4b45;
   --black: #15150f;
   --lamp: #ffb43c;
-  --warning: #d8432b;
+  --edge: #0d0d09;
   --placard: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
   font: 1rem/1.4 var(--placard);
 }
@@ -164,7 +164,7 @@ canvas {
   border-radius: 0.9rem;
   background: radial-gradient(#10261b, #060e09);
   box-shadow:
-    0 0 0 2px #0d0d09,
+    0 0 0 2px var(--edge),
     0 1px 0 3px #ffffff24;
 
   --grid: #7fe0a02b;
@@ -190,12 +190,12 @@ figcaption {
 button {
   min-height: 2.75rem;
   padding: 0 1.25rem;
-  border: 2px solid #0d0d09;
+  border: 2px solid var(--edge);
   border-radius: 0.25rem;
   background: linear-gradient(#3b3b33, #23231c);
   box-shadow:
     inset 0 1px 0 #ffffff40,
-    0 0.25rem 0 #0d0d09;
+    0 0.25rem 0 var(--edge);
   color: var(--stencil);
   font: inherit;
   letter-spacing: 0.04em;
@@ -208,7 +208,7 @@ button[aria-pressed="true"] {
   translate: 0 0.2rem;
   box-shadow:
     inset 0 2px 5px #000000b0,
-    0 0.05rem 0 #0d0d09;
+    0 0.05rem 0 var(--edge);
 }
 
 button:disabled {
@@ -236,7 +236,7 @@ button:disabled {
   border-radius: 0.4rem;
   background: linear-gradient(#77796f, #3a3b35);
   box-shadow:
-    inset 0 0 0 1px #0d0d09,
+    inset 0 0 0 1px var(--edge),
     0 2px 4px #00000080;
 }
 
@@ -303,7 +303,7 @@ button:disabled {
   width: 7.5rem;
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  border: 2px solid #0d0d09;
+  border: 2px solid var(--edge);
   border-radius: 0.2rem;
   background: var(--black);
   color: var(--lamp);
@@ -413,7 +413,7 @@ button:disabled {
   width: 2.5rem;
   height: 1.1rem;
   margin: 0;
-  border: 2px solid #0d0d09;
+  border: 2px solid var(--edge);
   border-radius: 0.15rem;
   background:
     repeating-linear-gradient(90deg, #d4d5cb 0 1px, #7c7e74 1px 3px, #4a4b44 3px 4px) left / 1.1rem 100% no-repeat,
@@ -485,12 +485,12 @@ button:disabled {
   grid-area: to;
 }
 
-.dial output {
+.dial .value {
   grid-area: output;
   justify-self: center;
   min-width: 4.25rem;
   padding: 0 0.3rem;
-  border: 2px solid #0d0d09;
+  border: 2px solid var(--edge);
   border-radius: 0.2rem;
   background: var(--black);
   color: #a58850;
@@ -500,7 +500,7 @@ button:disabled {
 }
 
 /* The little windows light up when their sound is playing. */
-.playing .panel:has(.power :checked) output {
+.playing .panel:has(.power :checked) .value {
   color: var(--lamp);
   text-shadow: 0 0 0.5rem #ffb43c80;
 }

@@ -58,6 +58,7 @@ impl Engine {
 
     /// Fade in rain over 1.5 seconds. Intensity runs from a few drops at 0 to a
     /// downpour at 1, and distance from all around you at 0 to far away at 1.
+    /// The rain grows and eases a little by itself.
     #[pyo3(signature = (layer, *, intensity, distance, level, at = 0))]
     fn start_rain(
         &mut self,
@@ -73,17 +74,14 @@ impl Engine {
     }
 
     /// Glide one setting of a playing sound to a new value: a tone's "hertz",
-    /// or rain's "intensity" or "distance".
+    /// or rain's "intensity" or "distance". It takes a quarter of a second, and does
+    /// nothing if the layer's sound has no such setting. For volume, use `set_level`.
     #[pyo3(signature = (layer, setting, value, *, at = 0))]
     fn set(&mut self, layer: i64, setting: &str, value: f32, at: i64) -> PyResult<()> {
-        let setting = match setting {
-            "hertz" => Setting::Hertz,
-            "intensity" => Setting::Intensity,
-            "distance" => Setting::Distance,
-            other => {
-                return Err(PyValueError::new_err(format!("there is no setting called {other}")));
-            }
-        };
+        let setting =
+            Setting::ALL.into_iter().find(|known| known.name() == setting).ok_or_else(|| {
+                PyValueError::new_err(format!("there is no setting called {setting}"))
+            })?;
         self.schedule(at, Command::Set { layer: layer_index(layer), setting, value })
     }
 

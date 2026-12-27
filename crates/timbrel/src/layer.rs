@@ -10,6 +10,9 @@ use crate::tone::Tone;
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
 
+/// How long a change of any other setting takes.
+pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
+
 /// How long a change of level takes.
 const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
 
@@ -67,6 +70,7 @@ impl Layer {
             (Voice::Tone(tone), Setting::Hertz) => tone.set_hertz(value),
             (Voice::Rain(rain), Setting::Intensity) => rain.set_intensity(value),
             (Voice::Rain(rain), Setting::Distance) => rain.set_distance(value),
+            // The sound that is playing has no such setting.
             _ => {}
         }
     }
@@ -74,7 +78,7 @@ impl Layer {
     pub(crate) fn set_level(&mut self, level: f32) {
         if !self.stopping {
             // A layer that is still fading in keeps its slow fade.
-            self.gain.go_to(level, LEVEL_FRAMES.max(self.gain.frames_left()));
+            self.gain.go_to(level, LEVEL_FRAMES.max(self.gain.steps_left()));
         }
     }
 
@@ -86,7 +90,7 @@ impl Layer {
     }
 
     pub(crate) fn has_ended(&self) -> bool {
-        self.stopping && self.gain.frames_left() == 0
+        self.stopping && self.gain.steps_left() == 0
     }
 
     /// Adds this layer to what is already in `left` and `right`.

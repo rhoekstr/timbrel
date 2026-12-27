@@ -5,8 +5,16 @@ import { test } from "node:test";
 
 import { Engine } from "../engine.js";
 import { dialAt } from "../knob.js";
-import { bandLevels, findTrigger } from "../meters.js";
-import { SOUNDS, changeCommand, firstState, pythonFor, startCommands } from "../sounds.js";
+import { HERTZ_PER_SLICE, SLICES, bandLevels, findTrigger } from "../meters.js";
+import {
+  SOUNDS,
+  changeCommand,
+  firstState,
+  linkFor,
+  pythonFor,
+  startCommands,
+  stateFromLink,
+} from "../sounds.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 
@@ -25,7 +33,8 @@ test("the engine accepts every sound and setting on the console", () => {
 test("a dial shows the value it was given", () => {
   for (const { settings } of SOUNDS) {
     for (const { value, toValue, toDial } of settings) {
-      if (toDial) assert.equal(toValue(toDial(value)), value);
+      // Dials move in hundredths.
+      if (toDial) assert.equal(toValue(Math.round(toDial(value) * 100) / 100), value);
     }
   }
 });
@@ -43,13 +52,13 @@ engine.render(seconds=10).save("timbrel.wav")`,
   state.sounds[0].on = false;
   assert.match(pythonFor(state), /# Switch a sound on/);
   state.sounds[2].on = true;
-  assert.match(pythonFor(state), /engine\.start_tone\(2, hertz=220, level=0\.15\)/);
+  assert.match(pythonFor(state), /engine\.start_tone\(2, hertz=224, level=0\.15\)/);
 });
 
 test("the spectrum puts a tone in the right band", () => {
-  const slices = new Float32Array(2048).fill(-Infinity);
+  const slices = new Float32Array(SLICES).fill(-Infinity);
   assert.ok(bandLevels(slices).every((level) => level === -Infinity), "silence is silent");
-  slices[Math.round(1_000 / (24_000 / 2_048))] = -20;
+  slices[Math.round(1_000 / HERTZ_PER_SLICE)] = -20;
   const levels = bandLevels(slices);
   const lit = levels.flatMap((level, band) => (level > -100 ? [band] : []));
   assert.deepEqual(lit, [10]);
@@ -67,4 +76,38 @@ test("a tapped knob points at the tap", () => {
   assert.equal(dialAt(10, 10), 1);
   assert.ok(Math.abs(dialAt(10, 0) - 5 / 6) < 1e-9);
   assert.equal(dialAt(-1, 10), 0, "below the scale, the nearer end wins");
+});
+
+test("a link brings back the same settings", () => {
+  const state = firstState();
+  state.seed = 99;
+  state.sounds[0].settings.intensity = 0.72;
+  state.sounds[2].on = true;
+  state.sounds[2].settings.hertz = 3_520;
+  assert.equal(
+    linkFor(state),
+    "#v=1&seed=99&rain.intensity=0.72&rain.distance=0.1&rain.level=0.8&tone.hertz=3520&tone.level=0.15",
+  );
+  assert.deepEqual(stateFromLink(linkFor(state)), state);
+});
+
+test("a page with no link, or someone else's, starts as usual", () => {
+  for (const link of ["", "#", "#python-title", "#rain.level=1"]) {
+    assert.deepEqual(stateFromLink(link), firstState());
+  }
+});
+
+test("a hostile link cannot leave the allowed ranges", () => {
+  const engine = new Engine(bytes, 7);
+  const values = ["1e999", "-1e999", "-5", "NaN", "", "0x10", "loud", "1,5", "%00", "9".repeat(400)];
+  for (const value of values) {
+    const words = SOUNDS.flatMap(({ name, settings }) =>
+      settings.map((setting) => `${name}.${setting.name}=${value}`),
+    );
+    const state = stateFromLink(`#v=2&seed=${value}&__proto__.level=1&whale.level=1&${words.join("&")}`);
+    assert.ok(state.sounds.every(({ on }) => on));
+    for (const command of startCommands(state)) engine.send(command);
+    new Engine(bytes, state.seed);
+  }
+  assert.equal(stateFromLink("#v=1&rain.level=7").sounds[0].settings.level, 1);
 });

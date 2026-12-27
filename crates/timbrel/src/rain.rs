@@ -4,7 +4,8 @@ use crate::SAMPLE_RATE;
 use crate::drift::Drift;
 use crate::filter::{Resonator, Smoother};
 use crate::glide::Glide;
-use crate::math::{exp2, sine};
+use crate::layer::SETTING_FRAMES;
+use crate::math::{QUARTER_TURN, cosine, exp2, sine};
 use crate::random::Random;
 
 /// How many frames pass between updates of the slow parts.
@@ -12,9 +13,9 @@ const UPDATE_FRAMES: u32 = 64;
 const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 
 /// How long a setting takes to reach a new value.
-const SETTING_UPDATES: u32 = UPDATES_PER_SECOND / 4;
+const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
-/// Drops that can sound at once. A downpour averages about 26.
+/// Drops that can sound at once. A downpour averages about 21.
 const MAX_DROPS: usize = 64;
 
 pub(crate) struct Rain {
@@ -31,7 +32,7 @@ pub(crate) struct Rain {
     wash_noise: Random,
 
     /// The first `drop_count` are sounding.
-    drops: [Drop; MAX_DROPS],
+    drops: [Raindrop; MAX_DROPS],
     drop_count: usize,
     drop_gain: f32,
     /// The chance that a drop lands on any one frame.
@@ -43,17 +44,17 @@ pub(crate) struct Rain {
 
 impl Rain {
     pub(crate) fn new(intensity: f32, distance: f32, mut random: Random) -> Self {
-        let per_minute = UPDATES_PER_SECOND as f32 * 60.0;
+        let updates_per_minute = UPDATES_PER_SECOND as f32 * 60.0;
         Self {
             intensity: Glide::at(intensity),
             distance: Glide::at(distance),
-            shower: Drift::new(random.split(), per_minute),
-            weather: Drift::new(random.split(), per_minute * 15.0),
+            shower: Drift::new(random.split(), updates_per_minute),
+            weather: Drift::new(random.split(), updates_per_minute * 15.0),
             frames_to_update: 0,
             wash: [const { Wash::new() }; 2],
             wash_gain: 0.0,
             wash_noise: random.split(),
-            drops: [const { Drop::silent() }; MAX_DROPS],
+            drops: [const { Raindrop::silent() }; MAX_DROPS],
             drop_count: 0,
             drop_gain: 0.0,
             drop_chance: 0.0,
@@ -108,8 +109,12 @@ impl Rain {
         let distance = self.distance.next();
         let nearness = 1.0 - distance;
 
+        // Every number here and in `Raindrop::new` was tuned by measuring, and waits for
+        // people to judge it by ear. Adding 1 inside `exp2` doubles the result, or adds
+        // 6 dB. From 25 drops a second in a drizzle to 1,600 in a downpour:
         let drops_per_second = 25.0 * exp2(6.0 * intensity);
         self.drop_chance = drops_per_second / SAMPLE_RATE as f32;
+        // Together these two keep a full downpour under the ceiling.
         self.drop_gain = 0.28 * nearness * nearness;
         self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance);
         for wash in &mut self.wash {
@@ -120,7 +125,7 @@ impl Rain {
     fn land_a_drop(&mut self) {
         // When too many are sounding, one more would not be heard.
         if self.drop_count < MAX_DROPS {
-            self.drops[self.drop_count] = Drop::new(self.drop_seeds.split(), self.drop_gain);
+            self.drops[self.drop_count] = Raindrop::new(self.drop_seeds.split(), self.drop_gain);
             self.drop_count += 1;
         }
     }
@@ -148,12 +153,13 @@ impl Wash {
     fn next(&mut self, noise: f32) -> f32 {
         let hiss = self.hiss.next(noise);
         let sum = 0.35 * hiss + self.body.next(hiss);
+        // Taking the lows away leaves the rest.
         sum - self.rumble.next(sum)
     }
 }
 
 /// One drop landing: a tap that rings briefly, and a tiny splash.
-struct Drop {
+struct Raindrop {
     frames_left: u32,
     left: f32,
     right: f32,
@@ -163,7 +169,7 @@ struct Drop {
     splash_noise: Random,
 }
 
-impl Drop {
+impl Raindrop {
     const fn silent() -> Self {
         Self {
             frames_left: 0,
@@ -182,7 +188,7 @@ impl Drop {
         let away = random.between(0.0, 1.0).max(random.between(0.0, 1.0));
         let loudness = gain * (0.2 / away.max(0.2));
         // A turn from full left to full right keeps the loudness the same.
-        let direction = (random.between(0.0, 1.0) * (1 << 30) as f32) as u32;
+        let direction = (random.between(0.0, 1.0) * QUARTER_TURN as f32) as u32;
 
         let hertz = 600.0 * exp2(random.between(0.0, 3.5));
         // Most drops only tick. A few ring for several cycles, like a bubble in a puddle.
@@ -196,7 +202,7 @@ impl Drop {
         Self {
             // After four fades about a fiftieth is left, well under the wash.
             frames_left: (4.0 * (ring_seconds + splash_seconds) * SAMPLE_RATE as f32) as u32,
-            left: loudness * sine(direction + (1 << 30)),
+            left: loudness * cosine(direction),
             right: loudness * sine(direction),
             surface,
             splash,

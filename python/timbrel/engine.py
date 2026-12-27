@@ -20,9 +20,13 @@ class Engine(_engine.Engine):
     command applies on, counted from the first one rendered. Leave it out to
     mean the next frame.
 
+    Start sounds with ``start_rain``, ``start_tone`` and ``start_noise``. While one
+    plays, ``set`` moves its settings, ``set_level`` its volume, and ``stop`` fades it out.
+
     Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
 
+    >>> from timbrel import SAMPLE_RATE, Engine
     >>> engine = Engine(seed=7)
     >>> engine.start_rain(0, intensity=0.4, distance=0.2, level=0.8)
     >>> engine.start_tone(1, hertz=220, level=0.2, at=SAMPLE_RATE)

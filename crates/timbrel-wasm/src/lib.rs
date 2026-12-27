@@ -41,9 +41,8 @@ fn schedule(at: f64, command: Command) -> u32 {
         Ok(()) => 0,
         Err(CommandError::NoSuchLayer) => 1,
         Err(CommandError::LevelOutOfRange) => 2,
-        Err(CommandError::PitchOutOfRange) => 3,
-        Err(CommandError::TooManyPending) => 4,
-        Err(CommandError::SettingOutOfRange) => 5,
+        Err(CommandError::TooManyPending) => 3,
+        Err(CommandError::SettingOutOfRange(setting)) => 4 + setting as u32,
     }
 }
 
@@ -68,15 +67,10 @@ extern "C" fn start_rain(at: f64, layer: usize, intensity: f32, distance: f32, l
     schedule(at, Command::Start { layer, sound: Sound::Rain { intensity, distance }, level })
 }
 
-/// `setting` is a place in the list of settings in `web/engine.js`.
+/// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
 #[unsafe(no_mangle)]
-extern "C" fn set(at: f64, layer: usize, setting: u32, value: f32) -> u32 {
-    let setting = match setting {
-        0 => Setting::Hertz,
-        1 => Setting::Intensity,
-        _ => Setting::Distance,
-    };
-    schedule(at, Command::Set { layer, setting, value })
+extern "C" fn set(at: f64, layer: usize, setting: usize, value: f32) -> u32 {
+    schedule(at, Command::Set { layer, setting: Setting::ALL[setting], value })
 }
 
 #[unsafe(no_mangle)]

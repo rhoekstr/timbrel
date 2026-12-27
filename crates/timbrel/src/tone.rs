@@ -1,16 +1,15 @@
 //! A steady sine tone.
 
 use crate::SAMPLE_RATE;
+use crate::layer::SETTING_FRAMES;
 use crate::math::sine;
-
-/// How long the pitch takes to slide to a new one.
-const SLIDE_FRAMES: u32 = SAMPLE_RATE / 4;
 
 pub(crate) struct Tone {
     phase: u32,
     /// How far the phase moves each frame once any slide is over.
     step: i64,
-    /// The slide so far to go: this much for each frame left.
+    /// How much the step changes each frame during a slide. Whole numbers keep a
+    /// steady pitch exact, which a `Glide` would not.
     slide: i64,
     slide_frames_left: u32,
 }
@@ -23,8 +22,8 @@ impl Tone {
     pub(crate) fn set_hertz(&mut self, hertz: f32) {
         let now = self.current_step();
         self.step = step_for(hertz);
-        self.slide = (self.step - now) / i64::from(SLIDE_FRAMES);
-        self.slide_frames_left = SLIDE_FRAMES;
+        self.slide = (self.step - now) / i64::from(SETTING_FRAMES);
+        self.slide_frames_left = SETTING_FRAMES;
     }
 
     pub(crate) fn next(&mut self) -> f32 {
