@@ -13,6 +13,7 @@ Robert's standing rule: no phase or enhancement is finished until a multi-agent 
 3. **Documentation:** a newcomer can follow it, and it says what the code really does.
 4. **Performance:** measured, not guessed. Record the slowest block as well as the average.
 5. **Less code:** remove what is unused, repeated or built for a phase that has not started.
+6. **Look and spacing:** whenever anything in `web/` changes, `.claude/agents/design-reviewer.md` looks at the real page on desktop and phone sizes.
 
 Check each finding before acting on it. Fix the real ones, rerun every test, and record what was found, fixed and declined in `docs/REVIEWS.md`.
 

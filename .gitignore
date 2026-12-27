@@ -20,5 +20,6 @@ __pycache__/
 .DS_Store
 .env
 
-# Local tool settings
-.claude/
+# Local tool settings, but not the reviewers this project shares
+.claude/*
+!.claude/agents/

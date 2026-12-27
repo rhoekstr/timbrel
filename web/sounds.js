@@ -88,7 +88,7 @@ export function pythonFor(state) {
     "",
     `engine = Engine(seed=${state.seed})`,
     ...(starts.length > 0 ? starts : ["# Switch a sound on to see its code."]),
-    'engine.render(seconds=10).save("timbrel.wav")',
+    'sound = engine.render(seconds=10)\nsound.save("timbrel.wav")',
   ].join("\n");
 }
 

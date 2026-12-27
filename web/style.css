@@ -31,7 +31,6 @@
 
 body {
   margin: 0;
-  padding: clamp(0.4rem, 2vw, 2rem);
   background: var(--ground);
   color: var(--stencil);
 }
@@ -44,15 +43,58 @@ pre {
   margin: 0;
 }
 
+/*
+ * Two sides that scroll separately: what the set is doing on the left, what it is set
+ * to on the right. The style for phones is at the end.
+ */
 .set {
+  --gap: 0.6rem;
   display: grid;
-  gap: 0.6rem;
-  max-width: 62rem;
+  grid-template: "header header" "watch settings" "papers settings" minmax(12rem, 1fr) / 1fr 1fr;
+  gap: var(--gap);
+  max-width: 100rem;
+  height: 100dvh;
+  min-height: 42rem;
   margin: 0 auto;
-  padding: 0.6rem;
-  border-radius: 0.6rem;
+  padding: var(--gap);
   background: var(--black);
-  box-shadow: 0 1rem 2.5rem #000000a0;
+}
+
+.set > *,
+.set > * > *,
+figure {
+  min-width: 0;
+}
+
+header {
+  grid-area: header;
+}
+
+.watch {
+  display: grid;
+  grid-area: watch;
+  gap: var(--gap);
+}
+
+.settings,
+.papers {
+  overflow-y: auto;
+  scrollbar-color: var(--steel-dark) var(--black);
+  scrollbar-width: thin;
+}
+
+.settings {
+  display: grid;
+  grid-area: settings;
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+}
+
+.papers {
+  display: grid;
+  grid-area: papers;
+  gap: var(--gap);
+  align-content: start;
 }
 
 /* Stenciled labels */
@@ -60,8 +102,7 @@ pre {
 h2,
 button,
 summary,
-.seed,
-.dial .name {
+.name {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -125,20 +166,24 @@ summary,
 /* Name */
 
 header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.75rem 1rem;
+  display: flex;
+  gap: 1.75rem;
   align-items: center;
 }
 
 h1 svg {
   display: block;
-  width: min(100%, 19rem);
+  width: 11rem;
   fill: var(--stencil);
 }
 
 header p {
-  grid-column: 1 / -1;
+  flex: 1;
+  text-wrap: balance;
+}
+
+.home {
+  order: 1;
 }
 
 /* The same mark, in the same corner, as every Awry Labs site. */
@@ -160,16 +205,16 @@ h2 {
 
 .screens {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1rem 1.5rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
 }
 
 canvas {
   display: block;
   width: 100%;
-  height: 9rem;
-  border: 0.5rem solid #22231c;
-  border-radius: 0.9rem;
+  height: clamp(7rem, 18dvh, 12rem);
+  border: 0.4rem solid #22231c;
+  border-radius: 0.75rem;
   background: radial-gradient(#10261b, #060e09);
   box-shadow:
     0 0 0 2px var(--edge),
@@ -186,11 +231,18 @@ canvas {
   background: #0b0c08;
 }
 
+.scale,
 figcaption {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.3rem 0.4rem 0;
+  padding-inline: 0.4rem;
+}
+
+.scale {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1;
 }
 
 /* Push buttons */
@@ -230,7 +282,6 @@ button:disabled {
 
 .transport {
   display: flex;
-  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
 }
@@ -238,6 +289,7 @@ button:disabled {
 /* One rocker plate. The half that was pressed last stays down. */
 .flipper {
   display: flex;
+  flex: 1;
   padding: 0.3rem;
   border-radius: 0.4rem;
   background: linear-gradient(#77796f, #3a3b35);
@@ -247,7 +299,7 @@ button:disabled {
 }
 
 .flipper button {
-  min-width: 6rem;
+  flex: 1;
   min-height: 3rem;
   border: 0;
   border-radius: 0;
@@ -296,14 +348,7 @@ button:disabled {
   box-shadow: 0 0 1.25rem #ff6a3ab0;
 }
 
-.seed {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  margin-left: auto;
-}
-
-.seed input {
+#seed {
   width: 7.5rem;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -327,25 +372,12 @@ button:disabled {
   color: #fff;
 }
 
-/* One panel for each sound */
+/* A stick for each sound, side by side */
 
-#modules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.module {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 0.75rem;
-  align-items: center;
-  /* Leaves the corners to the screws. */
-  padding-block: 0.6rem;
-}
-
-.module h2 {
-  min-width: 4rem;
+.bank {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  gap: 0.6rem 0;
 }
 
 /* A stick: a chrome lever through a hex nut. Up is on. */
@@ -356,6 +388,11 @@ button:disabled {
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+.power .name {
+  padding-top: 0.4rem;
+  font-size: 1rem;
 }
 
 .power input {
@@ -437,11 +474,42 @@ button:disabled {
   }
 }
 
+/* One panel for each sound's settings */
+
+/* The rows share whatever height there is, and the faders grow to fill it. */
+.modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.module {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.general {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.general p {
+  flex: 1;
+  text-wrap: balance;
+}
+
+.hint {
+  display: none;
+}
+
 .dials {
   display: flex;
   flex: 1;
-  gap: 0.5rem 0.75rem;
-  align-items: start;
+  max-height: 18rem;
+  margin-block: auto;
+  gap: 0.75rem;
   justify-content: space-evenly;
 }
 
@@ -455,11 +523,12 @@ button:disabled {
 }
 
 .dial.fader {
-  grid-template-areas: "name" "to" "control" "from" "output";
+  grid-template: "name" auto "to" auto "control" 1fr "from" auto "output" auto / 1fr;
 }
 
+/* The knob sits in the middle of the room a fader would take, so their windows line up. */
 .dial.knob {
-  grid-template-areas: "name name" "control control" "from to" "output output";
+  grid-template: "name name" auto "control control" 1fr "from to" 1fr "output output" auto / 1fr 1fr;
 }
 
 .dial .control {
@@ -502,7 +571,7 @@ button:disabled {
 }
 
 /* The little windows light up when their sound is playing. */
-.playing .panel:has(.power :checked) .value {
+.playing .on .value {
   color: var(--lamp);
   text-shadow: 0 0 0.5rem #ffb43c80;
 }
@@ -510,7 +579,7 @@ button:disabled {
 /* A cap that slides in a slot, between two printed scales. */
 .fader .control {
   width: 4rem;
-  height: 6rem;
+  min-height: 6rem;
   background: linear-gradient(#0b0b08, #0b0b08) center / 0.4rem 100% no-repeat;
 }
 
@@ -561,6 +630,7 @@ button:disabled {
 }
 
 .knob .control {
+  align-self: end;
   width: 5rem;
   height: 5rem;
   border-radius: 50%;
@@ -612,22 +682,32 @@ button:disabled {
 
 /* A page typed for the field manual */
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
 .readout {
   display: grid;
   gap: 0.75rem;
 }
 
 pre {
-  overflow-x: auto;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1rem;
   background: #d9cfa8;
   box-shadow: 0 2px 5px #00000080;
   color: #24210f;
-  font: 0.9375rem/1.6 "American Typewriter", "Courier New", ui-monospace, monospace;
+  font: 0.875rem/1.5 "American Typewriter", "Courier New", ui-monospace, monospace;
 }
 
-.note {
-  max-width: 40rem;
+pre span {
+  display: block;
+  overflow-wrap: anywhere;
+  padding-left: 4ch;
+  text-indent: -4ch;
+  white-space: pre-wrap;
 }
 
 summary {
@@ -655,27 +735,154 @@ a {
   color: inherit;
 }
 
-/* On a phone the name and stick sit above the knobs, three to a row. */
-@media (width < 34rem) {
+/*
+ * A phone, or any narrow window: one page to scroll. The screens stay at the top and
+ * Play at the bottom, in reach of a thumb. Only sounds that are on show their dials.
+ */
+@media (width < 56rem) {
+  .set {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 40rem;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .watch {
+    display: contents;
+  }
+
+  .settings,
+  .papers {
+    grid-template: none;
+    overflow: visible;
+  }
+
+  /* No room for screws. */
   .panel {
-    padding-inline: 1.75rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .panel::before,
+  .panel::after {
+    content: none;
+  }
+
+  header {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+  }
+
+  .home {
+    order: 0;
+  }
+
+  header p {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .screens {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 1rem;
+  }
+
+  canvas {
+    height: 4.5rem;
+  }
+
+  .scale,
+  figcaption span {
+    display: none;
+  }
+
+  figcaption {
+    justify-content: center;
+  }
+
+  .transport {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    order: 1;
+    margin-top: auto;
   }
 
   .module {
-    flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
+    flex-basis: 100%;
   }
 
-  .module h2 {
-    flex: 1;
+  .module:not(.on) {
+    display: none;
+  }
+
+  .settings:not(:has(.on)) .hint {
+    display: block;
+    flex-basis: 100%;
   }
 
   .dials {
-    flex-basis: 100%;
-    gap: 0.25rem;
+    flex-direction: column;
+    max-height: none;
+    gap: 0.4rem;
   }
 
-  .dial {
-    width: 5.6rem;
+  .dial.fader,
+  .dial.knob {
+    grid-template: "name name output" auto "from control to" auto / 4.5rem 1fr 4.5rem;
+    align-items: center;
+    width: 100%;
+  }
+
+  .dial .name {
+    justify-self: start;
+  }
+
+  .dial .value {
+    justify-self: end;
+  }
+
+  /* The same fader, lying on its side. */
+  .fader .control {
+    width: 100%;
+    min-height: 2.75rem;
+    background-size: 100% 0.4rem;
+  }
+
+  .fader .control::before {
+    inset: 0 0.6rem;
+    background: repeating-linear-gradient(90deg, var(--stencil) 0 1px, #0000 1px calc((100% - 1px) / 10));
+    mask: linear-gradient(#000 0.4rem, #0000 0.4rem calc(100% - 0.4rem), #000 0);
+  }
+
+  .fader input {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    cursor: ew-resize;
+    /* A finger moving up or down still scrolls the page. */
+    touch-action: pan-y;
+  }
+
+  .fader input::-webkit-slider-thumb {
+    width: 1.2rem;
+    height: 2.1rem;
+    background: linear-gradient(90deg, #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
+  }
+
+  .fader input::-moz-range-thumb {
+    width: 1.2rem;
+    height: 2.1rem;
+    background: linear-gradient(90deg, #66675d, #3d3e37 40%, var(--stencil) 42% 56%, #2b2b25 58%, #14140f);
+  }
+}
+
+/* A phone on its side has no height to spare for pinned screens. */
+@media (width < 56rem) and (height < 30rem) {
+  .screens {
+    position: static;
   }
 }

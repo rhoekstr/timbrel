@@ -97,27 +97,40 @@ function showPlaying() {
 }
 
 function showPython() {
-  find("#python").textContent = pythonFor(state);
+  // A line too long for the page wraps with an indent, so each line is its own block.
+  const lines = pythonFor(state).split("\n").map((line) => {
+    const block = document.createElement("span");
+    block.textContent = `${line}\n`;
+    return block;
+  });
+  find("#python").replaceChildren(...lines);
 }
 
-function buildModule({ label, settings }, layer) {
-  const module = find("#module").content.cloneNode(true);
-  const power = module.querySelector(".power input");
+/** Adds a sound's stick on one side of the set, and its dials on the other. */
+function addSound({ label, settings }, layer) {
+  const [stick, module] = ["#switch", "#module"].map(
+    (name) => find(name).content.cloneNode(true).firstElementChild,
+  );
   const title = module.querySelector("h2");
   title.textContent = label;
   title.id = `sound-${layer}`;
-  module.querySelector("section").setAttribute("aria-labelledby", title.id);
-  power.setAttribute("aria-label", label);
+  module.setAttribute("aria-labelledby", title.id);
+  module.querySelector(".dials").append(...settings.map((setting) => buildDial(setting, layer)));
+
+  const power = stick.querySelector("input");
+  stick.querySelector(".name").textContent = label;
   power.checked = state.sounds[layer].on;
+  module.classList.toggle("on", power.checked);
   power.addEventListener("change", () => {
     state.sounds[layer].on = power.checked;
+    module.classList.toggle("on", power.checked);
     showPython();
     whilePlaying(({ send }) =>
       send(power.checked ? startCommand(state, layer) : { do: "stop", layer }),
     );
   });
-  module.querySelector(".dials").append(...settings.map((setting) => buildDial(setting, layer)));
-  return module;
+  find("#bank").append(stick);
+  find("#modules").append(module);
 }
 
 function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer) {
@@ -189,7 +202,7 @@ function showResults(rows) {
   );
 }
 
-find("#modules").append(...SOUNDS.map(buildModule));
+SOUNDS.forEach(addSound);
 showPython();
 seedInput.value = state.seed;
 playButton.addEventListener("click", play);

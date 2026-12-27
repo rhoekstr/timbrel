@@ -57,7 +57,8 @@ test("the Python matches the switches", () => {
 
 engine = Engine(seed=7)
 engine.start_rain(0, intensity=0.45, distance=0.1, level=0.8)
-engine.render(seconds=10).save("timbrel.wav")`,
+sound = engine.render(seconds=10)
+sound.save("timbrel.wav")`,
   );
   state.sounds[0].on = false;
   assert.match(pythonFor(state), /# Switch a sound on/);

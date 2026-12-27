@@ -19,66 +19,81 @@
         <p>Sound made from code, in your browser. No recordings, and nothing is sent anywhere. Turn your volume down, then press Play to hear rain.</p>
       </header>
 
-      <section class="panel screens" aria-label="Screens">
-        <figure>
-          <canvas id="scope" role="img" aria-label="Waveform of the sound that is playing"></canvas>
-          <figcaption>
-            Oscilloscope
-            <label class="slide"><input type="checkbox" role="switch" id="hold" /> Hold</label>
-          </figcaption>
-        </figure>
-        <figure>
-          <canvas id="spectrum" role="img" aria-label="Loudness of each pitch, low on the left to high on the right"></canvas>
-          <figcaption>
-            Spectrum, 40 Hz to 18 kHz
-            <label class="slide"><input type="checkbox" role="switch" id="peaks" checked /> Peaks</label>
-          </figcaption>
-        </figure>
-      </section>
+      <div class="watch">
+        <section class="panel transport" aria-label="Playback">
+          <span class="lamp" aria-hidden="true"></span>
+          <div class="flipper">
+            <button type="button" id="play" aria-pressed="false">Play</button>
+            <button type="button" id="stop" aria-pressed="true">Stop</button>
+          </div>
+        </section>
+        <p id="problem" role="alert"></p>
+        <section class="panel screens" aria-label="Screens">
+          <figure>
+            <canvas id="scope" role="img" aria-label="Waveform of the sound that is playing"></canvas>
+            <p class="scale"><span>0</span><span>21 ms</span></p>
+            <figcaption>
+              <span>Oscilloscope</span>
+              <label class="slide"><input type="checkbox" role="switch" id="hold" /> Hold</label>
+            </figcaption>
+          </figure>
+          <figure>
+            <canvas id="spectrum" role="img" aria-label="Loudness of each pitch, low on the left to high on the right"></canvas>
+            <p class="scale"><span>40 Hz</span><span>18 kHz</span></p>
+            <figcaption>
+              <span>Spectrum</span>
+              <label class="slide"><input type="checkbox" role="switch" id="peaks" checked /> Peaks</label>
+            </figcaption>
+          </figure>
+        </section>
+        <section class="panel bank" id="bank" aria-label="Sounds"></section>
+      </div>
 
-      <section class="panel transport" aria-label="Playback">
-        <span class="lamp" aria-hidden="true"></span>
-        <div class="flipper">
-          <button type="button" id="play" aria-pressed="false">Play</button>
-          <button type="button" id="stop" aria-pressed="true">Stop</button>
-        </div>
-        <label class="seed" title="The seed picks the random details. The same seed gives the same sound.">
-          Seed
+      <div class="settings">
+        <section class="panel general" aria-labelledby="seed-title">
+          <h2><label for="seed" id="seed-title">Seed</label></h2>
           <input id="seed" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required />
-        </label>
-      </section>
-      <p id="problem" role="alert"></p>
+          <p>Same seed, same sound.</p>
+        </section>
+        <div class="modules" id="modules">
+          <p class="panel hint">Switch on a sound to see its dials.</p>
+        </div>
+      </div>
 
-      <div id="modules"></div>
+      <div class="papers">
+        <section class="panel readout" aria-labelledby="python-title">
+          <h2 id="python-title">The same sound in Python</h2>
+          <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
+          <p class="buttons">
+            <button type="button" id="copy-code">Copy code</button>
+            <button type="button" id="copy-link">Copy link to this sound</button>
+            <span id="copied" role="status"></span>
+          </p>
+          <p class="note">This code makes the sound you hear after pressing Play, sample for sample. If you change a control while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different.</p>
+        </section>
 
-      <section class="panel readout" aria-labelledby="python-title">
-        <h2 id="python-title">The same sound in Python</h2>
-        <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
-        <p>
-          <button type="button" id="copy-code">Copy code</button>
-          <button type="button" id="copy-link">Copy link to this sound</button>
-          <span id="copied" role="status"></span>
-        </p>
-        <p class="note">This code makes the sound you hear after pressing Play, sample for sample. If you change a control while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different.</p>
-      </section>
+        <details class="panel">
+          <summary>Check this device</summary>
+          <p>Compares two sounds made here with the ones on file. Then it times a minute of sixteen downpours at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
+          <button type="button" id="run">Run the check</button>
+          <dl id="results" aria-live="polite"></dl>
+        </details>
 
-      <details class="panel">
-        <summary>Check this device</summary>
-        <p>Compares two sounds made here with the ones on file. Then it times a minute of sixteen downpours at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
-        <button type="button" id="run">Run the check</button>
-        <dl id="results" aria-live="polite"></dl>
-      </details>
-
-      <footer class="panel"><a href="https://github.com/rhoekstr/timbrel">Source and plans on GitHub</a></footer>
+        <footer class="panel"><a href="https://github.com/rhoekstr/timbrel">Source and plans on GitHub</a></footer>
+      </div>
     </main>
+
+    <template id="switch">
+      <label class="power">
+        <span aria-hidden="true">On</span>
+        <input type="checkbox" role="switch" />
+        <span aria-hidden="true">Off</span>
+        <span class="name"></span>
+      </label>
+    </template>
 
     <template id="module">
       <section class="panel module">
-        <label class="power">
-          <span aria-hidden="true">On</span>
-          <input type="checkbox" role="switch" />
-          <span aria-hidden="true">Off</span>
-        </label>
         <h2></h2>
         <div class="dials"></div>
       </section>
