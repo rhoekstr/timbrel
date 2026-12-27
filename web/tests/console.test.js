@@ -166,7 +166,8 @@ test("a hostile link cannot leave the allowed ranges", () => {
 });
 
 test("one finger turns a knob, up or right for more, and the middle does nothing", () => {
-  const input = Object.assign(new EventTarget(), { value: 0.5, valueAsNumber: 0.5, focus() {} });
+  const input = Object.assign(new EventTarget(), { value: 0.5, focus() {} });
+  Object.defineProperty(input, "valueAsNumber", { get: () => input.value });
   let turn;
   const knob = Object.assign(new EventTarget(), {
     style: { setProperty: (_name, value) => (turn = Number.parseFloat(value)) },
@@ -193,4 +194,9 @@ test("one finger turns a knob, up or right for more, and the middle does nothing
   point("lostpointercapture", 1, 62, 18);
   point("pointermove", 1, 40, 200);
   assert.ok(Math.abs(input.value - 0.7) < 1e-9, "after letting go");
+
+  point("pointerdown", 1, 40, 40);
+  point("pointermove", 1, 40, 20);
+  point("pointercancel", 1, 40, 20);
+  assert.ok(Math.abs(input.value - 0.7) < 1e-9, "when the finger was scrolling the page");
 });

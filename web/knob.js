@@ -53,6 +53,10 @@ export function makeKnob(knob, input) {
     // The middle points nowhere, and a pixel there would decide between low and high.
     if (Math.hypot(right, down) > width / 6) turnTo(dialAt(right, down));
   });
+  // The finger turned out to be scrolling the page, so undo what it did on the way.
+  knob.addEventListener("pointercancel", (event) => {
+    if (event.pointerId === press?.id) turnTo(press.dial);
+  });
   // This follows every press, however it ends.
   knob.addEventListener("lostpointercapture", (event) => {
     if (event.pointerId === press?.id) press = undefined;
