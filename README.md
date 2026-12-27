@@ -23,7 +23,9 @@ from timbrel import Engine
 
 engine = Engine(seed=7)
 engine.start_rain(0, intensity=0.45, distance=0.1, level=0.8)
-engine.render(seconds=10).save("rain.wav")
+engine.start_crickets(1, count=12, temperature=20, level=0.4)
+engine.start_brown_noise(2, brightness=0.3, swell=1, level=0.4)
+engine.render(seconds=60).save("night.wav")
 ```
 
 Or open the console at <http://localhost:8000>:

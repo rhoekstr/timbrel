@@ -29,8 +29,8 @@ export async function matchesGolden(bytes, golden) {
 const BLOCKS_BETWEEN_PAUSES = 500;
 
 /**
- * Times every block of a minute of sixteen downpours, the heaviest sound so far, in
- * milliseconds. A block has 2.67.
+ * Times every block of a minute of sixteen fields of 24 crickets, the heaviest sound so
+ * far, in milliseconds. A block has 2.67.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
  * is given as the time it stayed under. This runs on the page's own thread, a second
@@ -40,7 +40,7 @@ const BLOCKS_BETWEEN_PAUSES = 500;
 export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
   for (let layer = 0; layer < MAX_LAYERS; layer++) {
-    engine.send({ do: "start_rain", layer, intensity: 1, distance: 0, level: 0.1 });
+    engine.send({ do: "start_crickets", layer, count: 24, temperature: 35, level: 0.1 });
   }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;
   let [total, slowest] = [0, 0];

@@ -33,7 +33,7 @@ pub(crate) struct Crickets {
     shimmer: [Resonator; 2],
     shimmer_noise: Random,
     shimmer_gain: Glide,
-    /// Changes over a second or so, as distant crickets fall in and out of step.
+    /// Changes over half a second or so, as distant crickets fall in and out of step.
     swell: Drift,
     frames_to_update: u32,
 }
@@ -95,7 +95,7 @@ fn shimmer_for(count: f32) -> f32 {
     0.004 * count.min(8.0) + 0.003 * count
 }
 
-/// Dolbear's law, measured on the snowy tree cricket: how many seconds from one chirp to the
+/// Dolbear's law, which fits the snowy tree cricket: how many seconds from one chirp to the
 /// next. About 1.5 at 10 degrees, half a second at 20, and a third at 30.
 fn seconds_per_chirp(temperature: f32) -> f32 {
     60.0 / (40.0 + 7.0 * (temperature - 10.0))

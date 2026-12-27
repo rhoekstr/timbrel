@@ -20,8 +20,9 @@ class Engine(_engine.Engine):
     command applies on, counted from the first one rendered. Leave it out to
     mean the next frame.
 
-    Start sounds with ``start_rain``, ``start_tone`` and ``start_noise``. While one
-    plays, ``set`` moves its settings, ``set_level`` its volume, and ``stop`` fades it out.
+    Start sounds with ``start_rain``, ``start_crickets``, ``start_brown_noise``,
+    ``start_noise`` and ``start_tone``. While one plays, ``set`` moves its settings,
+    ``set_level`` its volume, and ``stop`` fades it out.
 
     Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.

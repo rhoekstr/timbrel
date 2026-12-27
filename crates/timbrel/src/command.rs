@@ -25,14 +25,15 @@ pub enum Sound {
         distance: f32,
     },
     /// Crickets at night, each with its own pitch, rhythm and place. They take a rest now
-    /// and then, and the closest come first.
+    /// and then, and the closest come first. From the fourth on, one in five purrs instead
+    /// of chirping.
     Crickets {
         /// How many, from 1 to 24. A part of one is a softer cricket.
         count: f32,
         /// In degrees Celsius, from 10 to 35. Warm crickets chirp faster.
         temperature: f32,
     },
-    /// Brown noise, a deep and steady roar, different on the left and right.
+    /// Brown noise, a deep roar, different on the left and right.
     BrownNoise {
         /// From 0, true brown noise, to 1, with less of the deepest part and more hiss.
         brightness: f32,
@@ -88,7 +89,8 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second. Crickets take up a new temperature at their next chirp. Does nothing if the layer's sound has no such setting.
+    /// second. Each cricket takes up a new temperature at its next chirp. Does
+    /// nothing if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
         layer: usize,

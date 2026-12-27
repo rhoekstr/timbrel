@@ -54,7 +54,7 @@ impl BrownNoise {
     pub(crate) fn next(&mut self) -> (f32, f32) {
         if self.frames_to_update == 0 {
             self.frames_to_update = UPDATE_FRAMES;
-            // 0 at the height of a wave, and up to 1 between two of them.
+            // About 0 at the height of a wave, and up to 1 between two of them.
             let trough = self.swell.next() * (1.0 - self.waves.next());
             // Between waves it is quieter, and duller too.
             let brightness = self.brightness.next() - 0.35 * trough;
@@ -86,7 +86,7 @@ impl Waves {
         Self { random, progress: 1.0, progress_step: 0.0, height: 0.0 }
     }
 
-    /// The next height, from 0 to 1.
+    /// The next height, from 0 to about 1.
     fn next(&mut self) -> f32 {
         /// The part of a wave's time that it spends rising.
         const RISE: f32 = 0.38;

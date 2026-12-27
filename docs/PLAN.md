@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what a tone, noise, rain and crickets need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what a tone, white and brown noise, rain and crickets need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -109,7 +109,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 ## Phase 1: ten sounds and the mixer
 
-Rain came first, so that Robert can judge one sound before the others copy its parts. It brought its own filters, exponent and drift. The mixer (1.2) and the other building blocks come with the sounds that need them.
+Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed, and Robert is listening to them now. The mixer (1.2) and the other building blocks come with the sounds that need them.
 
 | Step | Done when |
 | --- | --- |

@@ -11,9 +11,9 @@ const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"
  * `name` matches the command in web/engine.js and in Python, and so does the name of
  * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
  * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
- * gets a knob, marked `isTuned`. A setting runs from 0 to 1
- * unless it has a `range`. `switchStyle` is the look of its on/off switch, whichever suits
- * the sound: a `lever`, a `rocker`, a `latch`, a `chain` or a `breaker`.
+ * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`.
+ * `switchStyle` is the look of its on/off switch, whichever suits the sound: a `lever`,
+ * a `rocker`, a `latch`, a `chain` or a `breaker`.
  */
 export const SOUNDS = [
   {
