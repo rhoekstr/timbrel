@@ -123,6 +123,12 @@ impl Layer {
         }
     }
 
+    /// Makes everything after this not a number, which no setting can do.
+    #[cfg(test)]
+    pub(crate) fn break_it(&mut self) {
+        self.gain = Glide::at(f32::NAN);
+    }
+
     pub(crate) fn has_ended(&self) -> bool {
         self.stopping && self.gain.steps_left() == 0
     }

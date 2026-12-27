@@ -191,11 +191,35 @@ fn keep_safe(sample: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::keep_safe;
+    use super::{Engine, keep_safe};
+    use crate::{BLOCK_FRAMES, Command, Setting, Sound};
 
     #[test]
     fn nothing_dangerous_gets_out() {
         let unsafe_samples = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 8.0, -8.0, 0.5];
         assert_eq!(unsafe_samples.map(keep_safe), [0.0, 1.0, -1.0, 1.0, -1.0, 0.5]);
+    }
+
+    #[test]
+    fn a_broken_layer_is_silenced_and_counted_and_the_others_play_on() {
+        let [mut broken, mut alone] = [Engine::new(7), Engine::new(7)];
+        let [mut heard, mut expected] = [[[0.0; BLOCK_FRAMES]; 2]; 2];
+        for engine in [&mut broken, &mut alone] {
+            let sound = Sound::Noise;
+            engine.schedule(0, Command::Start { layer: 0, sound, level: 0.5 }).unwrap();
+        }
+        let sound = Sound::Tone { hertz: 440.0 };
+        broken.schedule(0, Command::Start { layer: 1, sound, level: 0.5 }).unwrap();
+        // The echo would remember a bad sample forever.
+        broken.schedule(0, Command::Set { layer: 1, setting: Setting::Echo, value: 1.0 }).unwrap();
+        broken.layers[1].as_mut().unwrap().break_it();
+        for _ in 0..1_000 {
+            let [left, right] = &mut heard;
+            broken.render(left, right);
+            let [left, right] = &mut expected;
+            alone.render(left, right);
+            assert_eq!(heard, expected);
+        }
+        assert_eq!((broken.broken_layers(), alone.broken_layers()), (1, 0));
     }
 }

@@ -163,9 +163,9 @@ fn bad_commands_are_refused_with_a_reason() {
             assert!(matches!(refusal(command), CommandError::SettingOutOfRange(_)));
         }
     }
-    // Below 0 or above 20,000 is out of range for every setting there is.
+    // Below -1 or above 20,000 is out of range for every setting there is.
     for setting in Setting::ALL {
-        for value in [-0.1, 20_001.0, f32::NAN] {
+        for value in [-1.1, 20_001.0, f32::NAN] {
             let command = Command::Set { layer: 0, setting, value };
             assert_eq!(refusal(command), CommandError::SettingOutOfRange(setting));
         }
