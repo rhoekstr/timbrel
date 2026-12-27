@@ -10,10 +10,11 @@
     { "at": 210000, "do": "set", "layer": 1, "setting": "swell", "value": 0.8 },
     { "at": 250000, "do": "stop", "layer": 0 },
     { "at": 260000, "do": "start_crickets", "layer": 0, "count": 3, "temperature": 12, "level": 1 },
-    { "at": 300000, "do": "set", "layer": 1, "setting": "brightness", "value": 0 }
+    { "at": 300000, "do": "set", "layer": 1, "setting": "brightness", "value": 0 },
+    { "at": 320000, "do": "start_brown_noise", "layer": 1, "brightness": 0.6, "swell": 0.4, "level": 0.7 }
   ],
   "blocks_to_sha256": {
-    "3750": "ac298d13f9e2db26f4c12b2d6a50d7a8a7b8be2700b1aa8950a3b3d06895c82e",
-    "675000": "74e1f592bab276a2c22650c651046557ab5210bd1014f4996aa3e08df050b636"
+    "3750": "2a11140e2c0ba8960f1047b162351e6d9f6c236f11120fc1e85bdfefbcf16152",
+    "675000": "efac230dcbf2fd3526470b5065367fc606025238e682bf151b458de96979c789"
   }
 }

@@ -179,6 +179,31 @@ fn bad_commands_are_refused_with_a_reason() {
 }
 
 #[test]
+fn each_setting_is_held_to_its_range() {
+    let mut engine = Engine::new(7);
+    for (setting, lowest, highest) in [
+        (Setting::Count, 1.0, 24.0),
+        (Setting::Temperature, 10.0, 35.0),
+        (Setting::Brightness, 0.0, 1.0),
+        (Setting::Swell, 0.0, 1.0),
+    ] {
+        let refused = Err(CommandError::SettingOutOfRange(setting));
+        let mut set = |value| engine.schedule(0, Command::Set { layer: 0, setting, value });
+        assert_eq!([lowest, highest].map(&mut set), [Ok(()); 2]);
+        assert_eq!([lowest - 0.1, highest + 0.1].map(&mut set), [refused; 2]);
+    }
+    for (setting, sound) in [
+        (Setting::Count, Sound::Crickets { count: 0.9, temperature: 20.0 }),
+        (Setting::Temperature, Sound::Crickets { count: 12.0, temperature: 35.1 }),
+        (Setting::Brightness, Sound::BrownNoise { brightness: 1.1, swell: 0.5 }),
+        (Setting::Swell, Sound::BrownNoise { brightness: 0.5, swell: 1.1 }),
+    ] {
+        let refused = Err(CommandError::SettingOutOfRange(setting));
+        assert_eq!(engine.schedule(0, start(0, sound, 0.5)), refused);
+    }
+}
+
+#[test]
 fn the_whole_range_of_pitch_is_allowed() {
     for hertz in [20.0, 20_000.0] {
         assert_eq!(Engine::new(7).schedule(0, start(0, Sound::Tone { hertz }, 0.5)), Ok(()));
