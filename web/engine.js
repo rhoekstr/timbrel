@@ -5,6 +5,24 @@ export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
 export const MAX_LAYERS = 16;
 
+/** What `set` can change, in the order the engine lists them, and the range of each. */
+const SETTINGS = {
+  hertz: "20 to 20000",
+  intensity: "0 to 1",
+  distance: "0 to 1",
+  count: "1 to 24",
+  temperature: "10 to 35",
+  brightness: "0 to 1",
+  swell: "0 to 1",
+  strength: "0 to 1",
+  gustiness: "0 to 1",
+  size: "0 to 1",
+  flow: "0 to 1",
+  crackle: "0 to 1",
+  pan: "-1 to 1",
+  echo: "0 to 1",
+};
+
 /** What each refusal code from crates/timbrel-wasm means. 0 is accepted. */
 const REFUSALS = [
   null,
@@ -13,25 +31,26 @@ const REFUSALS = [
   "no more than 64 commands can wait at once",
   "volume must be from 0 to 1",
   "space must be from 0 to 1",
-  "hertz must be from 20 to 20000",
-  "intensity must be from 0 to 1",
-  "distance must be from 0 to 1",
-  "count must be from 1 to 24",
-  "temperature must be from 10 to 35",
-  "brightness must be from 0 to 1",
-  "swell must be from 0 to 1",
-  "strength must be from 0 to 1",
-  "gustiness must be from 0 to 1",
-  "size must be from 0 to 1",
-  "flow must be from 0 to 1",
-  "crackle must be from 0 to 1",
-  "pan must be from -1 to 1",
-  "echo must be from 0 to 1",
+  ...Object.entries(SETTINGS).map(([setting, range]) => `${setting} must be from ${range}`),
 ];
 
-/** Settings that `set` can change, in the order the engine lists them. */
-const SETTINGS = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
-  "strength", "gustiness", "size", "flow", "crackle", "pan", "echo"];
+/** Every command, and what it takes after its frame, in the order the engine expects. */
+export const COMMANDS = {
+  start_tone: ["layer", "hertz", "level"],
+  start_noise: ["layer", "level"],
+  start_rain: ["layer", "intensity", "distance", "level"],
+  start_crickets: ["layer", "count", "temperature", "level"],
+  start_brown_noise: ["layer", "brightness", "swell", "level"],
+  start_wind: ["layer", "strength", "gustiness", "level"],
+  start_surf: ["layer", "size", "level"],
+  start_stream: ["layer", "flow", "level"],
+  start_fire: ["layer", "size", "crackle", "level"],
+  set: ["layer", "setting", "value"],
+  set_level: ["layer", "level"],
+  stop: ["layer"],
+  set_volume: ["volume"],
+  set_space: ["space"],
+};
 
 export class Engine {
   #wasm;
@@ -56,63 +75,28 @@ export class Engine {
 
   /**
    * Queues a command for the frame `at`. Leave `at` out to mean the next block.
-   * @param {{do: "start_tone" | "start_noise" | "start_rain" | "start_crickets" |
-   *   "start_brown_noise" | "start_wind" | "start_surf" | "start_stream" |
-   *   "start_fire" | "set" | "set_level" | "stop" | "set_volume" | "set_space",
-   *   layer?: number, at?: number, volume?: number, space?: number,
-   *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
-   *   temperature?: number, brightness?: number, swell?: number, strength?: number,
-   *   gustiness?: number, size?: number, flow?: number, crackle?: number, setting?: string, value?: number}} command `setting` is one of `SETTINGS`.
+   * @param {{do: string, at?: number}} command `do` is one of `COMMANDS`, and the words listed
+   *   there go beside it. `setting` is one of `SETTINGS`.
    */
-  send({ do: action, layer, at = 0, ...settings }) {
-    const isForAll = action === "set_volume" || action === "set_space";
+  send({ do: action, at = 0, ...words }) {
+    if (!Object.hasOwn(COMMANDS, action)) {
+      throw new RangeError(`there is no command called ${action}`);
+    }
+    const names = COMMANDS[action];
+    const { layer, setting } = words;
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.
-    if (!isForAll && (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS)) {
+    if (names.includes("layer") && (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS)) {
       throw new RangeError(REFUSALS[1]);
     }
     if (!Number.isSafeInteger(at) || at < 0) {
       throw new RangeError("at must be a whole number, zero or more");
     }
-    const refusal = this.#run(action, layer, at, settings);
-    if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
-  }
-
-  #run(action, layer, at, { level, setting, value, volume, space, ...sound }) {
-    switch (action) {
-      case "start_tone":
-        return this.#wasm.start_tone(at, layer, sound.hertz, level);
-      case "start_noise":
-        return this.#wasm.start_noise(at, layer, level);
-      case "start_rain":
-        return this.#wasm.start_rain(at, layer, sound.intensity, sound.distance, level);
-      case "start_crickets":
-        return this.#wasm.start_crickets(at, layer, sound.count, sound.temperature, level);
-      case "start_brown_noise":
-        return this.#wasm.start_brown_noise(at, layer, sound.brightness, sound.swell, level);
-      case "start_wind":
-        return this.#wasm.start_wind(at, layer, sound.strength, sound.gustiness, level);
-      case "start_surf":
-        return this.#wasm.start_surf(at, layer, sound.size, level);
-      case "start_stream":
-        return this.#wasm.start_stream(at, layer, sound.flow, level);
-      case "start_fire":
-        return this.#wasm.start_fire(at, layer, sound.size, sound.crackle, level);
-      case "set":
-        if (!SETTINGS.includes(setting)) {
-          throw new RangeError(`there is no setting called ${setting}`);
-        }
-        return this.#wasm.set(at, layer, SETTINGS.indexOf(setting), value);
-      case "set_level":
-        return this.#wasm.set_level(at, layer, level);
-      case "set_volume":
-        return this.#wasm.set_volume(at, volume);
-      case "set_space":
-        return this.#wasm.set_space(at, space);
-      case "stop":
-        return this.#wasm.stop(at, layer);
-      default:
-        throw new RangeError(`there is no command called ${action}`);
+    if (action === "set") {
+      words.setting = Object.keys(SETTINGS).indexOf(setting);
+      if (words.setting < 0) throw new RangeError(`there is no setting called ${setting}`);
     }
+    const refusal = this.#wasm[action](at, ...names.map((name) => words[name]));
+    if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
   }
 
   /** Renders the next block into `left` and `right`. */

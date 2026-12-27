@@ -1,6 +1,6 @@
 use timbrel::{Command, Setting, Sound};
 
-use crate::{SECOND, brightness, listen, loudness, peak, start, step_loudness};
+use crate::{SECOND, brightness, listen, loudness, peak, rises, start, step_loudness, unevenness};
 
 #[test]
 fn it_falls_by_half_for_every_octave() {
@@ -49,15 +49,11 @@ fn a_change_of_swell_is_gentle() {
 fn it_swells_in_uneven_waves() {
     let heard = start(Sound::BrownNoise { brightness: 0.3, swell: 1.0 }, 120).1;
     let seconds: Vec<_> = heard.chunks(SECOND).map(loudness).collect();
-    let middle = seconds.iter().sum::<f32>() / seconds.len() as f32;
-    let rises: Vec<_> = (1..seconds.len())
-        .filter(|&index| seconds[index - 1] < middle && seconds[index] >= middle)
-        .collect();
+    let rises = rises(&seconds);
     // A wave takes 7 to 13 seconds, so there are 9 to 17 in two minutes, give or take one
     // cut short at either end.
     assert!((8..=18).contains(&rises.len()), "{}", rises.len());
-    let lengths = rises.windows(2).map(|pair| pair[1] - pair[0]);
-    assert!(lengths.clone().max().unwrap() >= lengths.min().unwrap() + 2);
+    assert!(unevenness(&rises) >= 2);
     let steady = start(Sound::BrownNoise { brightness: 0.3, swell: 0.0 }, 20).1;
     assert!(steady.chunks(SECOND).all(|second| (loudness(second) - loudness(&steady)).abs() < 3.0));
 }

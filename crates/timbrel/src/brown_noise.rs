@@ -1,8 +1,8 @@
 //! Brown noise: the deep roar of a waterfall behind a hill, or of waves if it swells.
 
-use crate::filter::Smoother;
+use crate::filter::Band;
 use crate::glide::Glide;
-use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
+use crate::layer::{UPDATE_FRAMES, UPDATES_PER_SECOND, is_update_due};
 use crate::math::exp2;
 use crate::random::Random;
 
@@ -11,14 +11,14 @@ const LOWEST_HERTZ: f32 = 20.0;
 
 pub(crate) struct BrownNoise {
     random: Random,
-    brightness: Glide,
-    swell: Glide,
+    pub(crate) brightness: Glide,
+    pub(crate) swell: Glide,
     waves: Waves,
     frames_to_update: u32,
     /// Moves toward its new value over each update, so that a change never crackles.
     gain: Glide,
     /// One for each ear.
-    ears: [Ear; 2],
+    ears: [Band<1>; 2],
 }
 
 impl BrownNoise {
@@ -31,22 +31,13 @@ impl BrownNoise {
             frames_to_update: 0,
             // A layer fades in, so nobody hears where this starts.
             gain: Glide::at(0.0),
-            ears: [Ear::new(), Ear::new()],
+            ears: [const { Band::new() }; 2],
         }
-    }
-
-    pub(crate) fn set_brightness(&mut self, brightness: f32) {
-        self.brightness.go_to(brightness, SETTING_UPDATES);
-    }
-
-    pub(crate) fn set_swell(&mut self, swell: f32) {
-        self.swell.go_to(swell, SETTING_UPDATES);
     }
 
     /// The next left and right sample.
     pub(crate) fn next(&mut self) -> (f32, f32) {
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             // 0 at the top of a usual wave, a little less on a big one, and up to 1 between
             // two of them.
             let trough = self.swell.next() * (1.0 - self.waves.next());
@@ -54,10 +45,9 @@ impl BrownNoise {
             let brightness = self.brightness.next() - 0.35 * trough;
             self.gain.go_to(gain_for(brightness) * exp2(-3.0 * trough), UPDATE_FRAMES);
             for ear in &mut self.ears {
-                ear.roar.set_cutoff(corner_for(brightness));
+                ear.set(LOWEST_HERTZ, corner_for(brightness));
             }
         }
-        self.frames_to_update -= 1;
 
         let (left, right) = self.random.next_pair();
         let gain = self.gain.next();
@@ -99,24 +89,6 @@ impl Waves {
         };
         // Starts, crests and ends gently.
         self.height * along * along * (3.0 - 2.0 * along)
-    }
-}
-
-struct Ear {
-    roar: Smoother,
-    rumble: Smoother,
-}
-
-impl Ear {
-    fn new() -> Self {
-        let mut rumble = Smoother::new();
-        rumble.set_cutoff(LOWEST_HERTZ);
-        Self { roar: Smoother::new(), rumble }
-    }
-
-    fn next(&mut self, noise: f32) -> f32 {
-        let roar = self.roar.next(noise);
-        roar - self.rumble.next(roar)
     }
 }
 

@@ -7,9 +7,9 @@
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
-use crate::filter::Smoother;
+use crate::filter::{Band, Smoother};
 use crate::glide::Glide;
-use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
+use crate::layer::is_update_due;
 use crate::math::exp2;
 use crate::pool::Pool;
 use crate::random::Random;
@@ -19,8 +19,8 @@ use crate::tap::{Tap, TapShape};
 const MAX_DROPS: usize = 48;
 
 pub(crate) struct Rain {
-    intensity: Glide,
-    distance: Glide,
+    pub(crate) intensity: Glide,
+    pub(crate) distance: Glide,
     /// Changes over a minute or so.
     shower: Drift,
     /// Changes over a quarter of an hour or so.
@@ -46,12 +46,11 @@ pub(crate) struct Rain {
 
 impl Rain {
     pub(crate) fn new(intensity: f32, distance: f32, mut random: Random) -> Self {
-        let updates_per_minute = UPDATES_PER_SECOND as f32 * 60.0;
         Self {
             intensity: Glide::at(intensity),
             distance: Glide::at(distance),
-            shower: Drift::new(random.split(), updates_per_minute),
-            weather: Drift::new(random.split(), updates_per_minute * 15.0),
+            shower: Drift::new(random.split(), 60.0),
+            weather: Drift::new(random.split(), 15.0 * 60.0),
             frames_to_update: 0,
             wash: [const { Wash::new() }; 2],
             wash_gain: 0.0,
@@ -67,21 +66,11 @@ impl Rain {
         }
     }
 
-    pub(crate) fn set_intensity(&mut self, intensity: f32) {
-        self.intensity.go_to(intensity, SETTING_UPDATES);
-    }
-
-    pub(crate) fn set_distance(&mut self, distance: f32) {
-        self.distance.go_to(distance, SETTING_UPDATES);
-    }
-
     /// The next left and right sample.
     pub(crate) fn next(&mut self) -> (f32, f32) {
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             self.update();
         }
-        self.frames_to_update -= 1;
 
         if self.drop_timing.between(0.0, 1.0) < self.drop_chance {
             self.land_a_drop();
@@ -128,8 +117,8 @@ impl Rain {
     fn land_a_drop(&mut self) {
         let random = self.drop_seeds.split();
         // Rain far away has no gain left for single drops.
-        if self.drop_gain > 0.0 && self.drops.has_room() {
-            self.drops.add(raindrop(random, self.drop_gain));
+        if self.drop_gain > 0.0 {
+            self.drops.add(|| raindrop(random, self.drop_gain));
         }
     }
 }
@@ -166,16 +155,12 @@ impl Wash {
 struct Patter {
     random: Random,
     burst: f32,
-    hiss: Smoother,
-    rumble: Smoother,
+    band: Band<1>,
 }
 
 impl Patter {
     fn new(random: Random) -> Self {
-        let [mut hiss, mut rumble] = [Smoother::new(), Smoother::new()];
-        hiss.set_cutoff(6_000.0);
-        rumble.set_cutoff(1_200.0);
-        Self { random, burst: 0.0, hiss, rumble }
+        Self { random, burst: 0.0, band: Band::between(1_200.0, 6_000.0) }
     }
 
     fn next(&mut self) -> f32 {
@@ -191,8 +176,7 @@ impl Patter {
             let away = luck / CHANCE;
             self.burst += 0.1 / (0.1 + away);
         }
-        let hiss = self.hiss.next(noise * self.burst);
-        hiss - self.rumble.next(hiss)
+        self.band.next(noise * self.burst)
     }
 }
 

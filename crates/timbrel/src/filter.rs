@@ -37,23 +37,35 @@ impl Smoother {
 }
 
 /// Keeps what lies between two pitches, and softens the rest.
-pub(crate) struct Band {
-    high: Smoother,
+///
+/// It falls by 6 decibels an octave below, and by 6 for each of its `STEPS` above. Outdoor
+/// sounds lose their highs quickly, and noise that keeps them sounds like static, so most
+/// need two.
+pub(crate) struct Band<const STEPS: usize> {
+    high: [Smoother; STEPS],
     low: Smoother,
 }
 
-impl Band {
+impl<const STEPS: usize> Band<STEPS> {
     pub(crate) const fn new() -> Self {
-        Self { high: Smoother::new(), low: Smoother::new() }
+        Self { high: [const { Smoother::new() }; STEPS], low: Smoother::new() }
+    }
+
+    pub(crate) fn between(lowest_hertz: f32, highest_hertz: f32) -> Self {
+        let mut band = Self::new();
+        band.set(lowest_hertz, highest_hertz);
+        band
     }
 
     pub(crate) fn set(&mut self, lowest_hertz: f32, highest_hertz: f32) {
         self.low.set_cutoff(lowest_hertz);
-        self.high.set_cutoff(highest_hertz);
+        for smoother in &mut self.high {
+            smoother.set_cutoff(highest_hertz);
+        }
     }
 
     pub(crate) fn next(&mut self, input: f32) -> f32 {
-        let kept = self.high.next(input);
+        let kept = self.high.iter_mut().fold(input, |kept, smoother| smoother.next(kept));
         kept - self.low.next(kept)
     }
 }

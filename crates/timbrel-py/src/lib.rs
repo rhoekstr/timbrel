@@ -16,6 +16,10 @@ impl Engine {
         let at = u64::try_from(at).map_err(|_| PyValueError::new_err("at must be zero or more"))?;
         self.0.schedule(at, command).map_err(|error| PyValueError::new_err(error.to_string()))
     }
+
+    fn start(&mut self, at: i64, layer: i64, sound: Sound, level: f32) -> PyResult<()> {
+        self.schedule(at, Command::Start { layer: layer_index(layer), sound, level })
+    }
 }
 
 /// Lets the engine explain a negative layer, as it does any other wrong one.
@@ -52,15 +56,13 @@ impl Engine {
     /// Fade in a steady tone over 1.5 seconds. The pitch runs from 20 to 20,000 Hz.
     #[pyo3(signature = (layer, *, hertz, level, at = 0))]
     fn start_tone(&mut self, layer: i64, hertz: f32, level: f32, at: i64) -> PyResult<()> {
-        let layer = layer_index(layer);
-        self.schedule(at, Command::Start { layer, sound: Sound::Tone { hertz }, level })
+        self.start(at, layer, Sound::Tone { hertz }, level)
     }
 
     /// Fade in white noise over 1.5 seconds.
     #[pyo3(signature = (layer, *, level, at = 0))]
     fn start_noise(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
-        let layer = layer_index(layer);
-        self.schedule(at, Command::Start { layer, sound: Sound::Noise, level })
+        self.start(at, layer, Sound::Noise, level)
     }
 
     /// Fade in rain over 1.5 seconds. Intensity runs from a drizzle at 0 to a
@@ -75,9 +77,7 @@ impl Engine {
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        let layer = layer_index(layer);
-        let sound = Sound::Rain { intensity, distance };
-        self.schedule(at, Command::Start { layer, sound, level })
+        self.start(at, layer, Sound::Rain { intensity, distance }, level)
     }
 
     /// Fade in crickets over 1.5 seconds, from 1 to 24 of them. The temperature is in
@@ -91,9 +91,7 @@ impl Engine {
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        let layer = layer_index(layer);
-        let sound = Sound::Crickets { count, temperature };
-        self.schedule(at, Command::Start { layer, sound, level })
+        self.start(at, layer, Sound::Crickets { count, temperature }, level)
     }
 
     /// Fade in brown noise over 1.5 seconds. Brightness runs from a deep roar at 0
@@ -108,9 +106,7 @@ impl Engine {
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        let layer = layer_index(layer);
-        let sound = Sound::BrownNoise { brightness, swell };
-        self.schedule(at, Command::Start { layer, sound, level })
+        self.start(at, layer, Sound::BrownNoise { brightness, swell }, level)
     }
 
     /// Fade in wind over 1.5 seconds. Strength runs from a breeze at 0 to a gale at 1,
@@ -124,28 +120,25 @@ impl Engine {
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        let layer = layer_index(layer);
-        let sound = Sound::Wind { strength, gustiness };
-        self.schedule(at, Command::Start { layer, sound, level })
+        self.start(at, layer, Sound::Wind { strength, gustiness }, level)
     }
 
-    /// Fade in surf over 1.5 seconds. Size runs from small waves every 4 to 8 seconds at
-    /// 0 to big ones every 8 to 14 at 1.
+    /// Fade in surf over 1.5 seconds. Size runs from small waves that break every 4 to 8
+    /// seconds at 0 to big ones every 7 to 15 at 1.
     #[pyo3(signature = (layer, *, size, level, at = 0))]
     fn start_surf(&mut self, layer: i64, size: f32, level: f32, at: i64) -> PyResult<()> {
-        let layer = layer_index(layer);
-        self.schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
+        self.start(at, layer, Sound::Surf { size }, level)
     }
 
-    /// Fade in a stream over 1.5 seconds. Flow runs from a trickle at 0 to a rush at 1.
+    /// Fade in a stream over 1.5 seconds. Flow runs from a trickle at 0 to a rush at 1,
+    /// which is louder and has more and deeper bubbles.
     #[pyo3(signature = (layer, *, flow, level, at = 0))]
     fn start_stream(&mut self, layer: i64, flow: f32, level: f32, at: i64) -> PyResult<()> {
-        let layer = layer_index(layer);
-        self.schedule(at, Command::Start { layer, sound: Sound::Stream { flow }, level })
+        self.start(at, layer, Sound::Stream { flow }, level)
     }
 
-    /// Fade in a wood fire over 1.5 seconds. Size runs from a few flames at 0 to a bonfire
-    /// at 1, and crackle from flames alone at 0 to wood that never stops snapping at 1.
+    /// Fade in a wood fire over 1.5 seconds. Size runs from embers at 0 to a bonfire at 1,
+    /// and crackle from flames alone at 0 to wood that never stops snapping at 1.
     #[pyo3(signature = (layer, *, size, crackle, level, at = 0))]
     fn start_fire(
         &mut self,
@@ -155,17 +148,18 @@ impl Engine {
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        let layer = layer_index(layer);
-        let sound = Sound::Fire { size, crackle };
-        self.schedule(at, Command::Start { layer, sound, level })
+        self.start(at, layer, Sound::Fire { size, crackle }, level)
     }
 
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
     /// "intensity" or "distance", the "count" or "temperature" of crickets, the
     /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, the
-    /// "size" of surf or a fire, the "crackle" of a fire, or the "flow" of a stream. It takes
-    /// a quarter of a second, except that each cricket takes up a new temperature at its next
-    /// chirp. For loudness, use `set_level`.
+    /// "size" of surf or a fire, the "crackle" of a fire, or the "flow" of a stream. For
+    /// loudness, use `set_level`.
+    ///
+    /// It takes a quarter of a second, with two exceptions. Each cricket takes up a new
+    /// temperature at its next chirp. Waves already rolling in keep their size, so in big
+    /// surf the next wave of a new size can take 14 seconds to start.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
     /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,

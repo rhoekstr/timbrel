@@ -32,6 +32,13 @@ pub(crate) fn sine(phase: u32) -> f32 {
     sum * z
 }
 
+/// How loud a sound is in the left and the right ear. `direction` runs from 0, all on the
+/// left, to 1, all on the right. On the way over the two together stay as loud.
+pub(crate) fn share_between_ears(direction: f32) -> (f32, f32) {
+    let turn = (direction * QUARTER_TURN as f32) as u32;
+    (cosine(turn), sine(turn))
+}
+
 /// Two to the power of `x`, for `x` above -126 and up to 127. Within 2 parts in 10 million.
 pub(crate) fn exp2(x: f32) -> f32 {
     // The closest five-term polynomial to 2^part on [0, 1].

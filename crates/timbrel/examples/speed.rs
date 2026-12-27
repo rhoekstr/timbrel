@@ -70,6 +70,7 @@ fn main() {
     measure("16 fires", fire, 0, false);
     measure("16 noises, all placed", noise, 0, true);
     measure("16 fields of 24 crickets, all placed", crickets, 0, true);
+    measure("16 streams, all placed", stream, 0, true);
     measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS, false);
     measure("16 tones, 64 commands", tone, MAX_PENDING_COMMANDS, false);
     measure("16 downpours, 64 commands", downpour, MAX_PENDING_COMMANDS, false);

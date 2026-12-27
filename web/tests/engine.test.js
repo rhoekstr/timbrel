@@ -1,17 +1,17 @@
 // Runs the built WebAssembly. Build it first with scripts/build-web.sh.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
 import { matchesGolden, renderGolden } from "../checks.js";
-import { Engine, MAX_LAYERS } from "../engine.js";
+import { COMMANDS, Engine, MAX_LAYERS } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
-const goldens = ["plumbing", "rain", "night", "mix", "shore", "camp"].map((name) => {
-  const file = new URL(`../../tests/golden/${name}.json`, import.meta.url);
-  return { name, ...JSON.parse(readFileSync(file, "utf8")) };
+const folder = new URL("../../tests/golden/", import.meta.url);
+const goldens = readdirSync(folder).map((name) => {
+  return { name, ...JSON.parse(readFileSync(new URL(name, folder), "utf8")) };
 });
 
 for (const golden of goldens) {
@@ -42,12 +42,9 @@ test("bad commands say why", () => {
   }
   assert.throws(() => engine.send({ ...start, level: 2 }), /level must be/);
   assert.throws(() => engine.send({ ...start, level: undefined }), /level must be/);
-  assert.throws(() => engine.send({ ...start, hertz: NaN }), /hertz must be/);
-  const rain = { do: "start_rain", layer: 0, intensity: 0.5, distance: 0.5, level: 0.5 };
-  assert.throws(() => engine.send({ ...rain, distance: undefined }), /distance must be/);
   const set = { do: "set", layer: 0, setting: "intensity", value: 0.5 };
   const settings = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
-    "pan", "echo"];
+    "strength", "gustiness", "size", "flow", "crackle", "pan", "echo"];
   for (const setting of settings) {
     const reason = new RegExp(`^RangeError: ${setting} must be`);
     assert.throws(() => engine.send({ ...set, setting, value: -2 }), reason);
@@ -59,6 +56,25 @@ test("bad commands say why", () => {
   assert.throws(() => {
     for (let count = 0; count < 100; count++) engine.send({ ...start, at: 1_000 });
   }, /no more than 64 commands/);
+});
+
+test("each setting of each sound reaches the engine under its own name", () => {
+  const engine = new Engine(bytes, 7);
+  const usual = { layer: 0, level: 0.5, hertz: 220, count: 12, temperature: 20 };
+  const starts = Object.entries(COMMANDS).filter(([action]) => action.startsWith("start_"));
+  for (const [action, [, ...names]] of starts) {
+    const start = { do: action, ...Object.fromEntries(names.map((name) => [name, usual[name] ?? 0.5])) };
+    for (const name of names) {
+      // The engine answers with the number of the setting that it refused.
+      for (const wrong of [-2, undefined]) {
+        const reason = new RegExp(`^RangeError: ${name} must be`);
+        assert.throws(() => engine.send({ ...start, layer: 0, [name]: wrong }), reason);
+      }
+      if (name === "level") continue;
+      const set = { do: "set", layer: 0, setting: name, value: -2 };
+      assert.throws(() => engine.send(set), new RegExp(`^RangeError: ${name} must be`));
+    }
+  }
 });
 
 test("bad seeds are refused", () => {

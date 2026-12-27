@@ -46,6 +46,22 @@ impl Random {
     }
 }
 
+/// Two noises made more alike, for the deep part of a sound outdoors.
+///
+/// Low sounds bend around the head, so both ears hear nearly the same. Two unrelated ones
+/// seem to come from inside each ear. These have a correlation of 0.8.
+pub(crate) fn brought_together((left, right): (f32, f32)) -> (f32, f32) {
+    (0.894 * left + 0.447 * right, 0.894 * right + 0.447 * left)
+}
+
+/// Turns noise into separate grains: about 4,000 a second, of all sizes, and silence between.
+///
+/// For leaves that touch and bubbles that burst, which even noise would turn into static.
+pub(crate) fn grains(noise: f32) -> f32 {
+    const RAREST: f32 = 0.92;
+    (noise.abs() - RAREST).max(0.0) * noise.signum() * (1.0 / (1.0 - RAREST))
+}
+
 #[cfg(test)]
 mod tests {
     use super::Random;

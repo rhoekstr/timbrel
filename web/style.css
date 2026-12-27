@@ -654,6 +654,13 @@ details.panel {
   cursor: inherit;
 }
 
+/* The parts that a style draws over its checkbox. */
+.switch input::before,
+.switch input::after {
+  position: absolute;
+  content: "";
+}
+
 /* A lever: chrome, through a hex nut. Up is on. */
 .lever {
   width: 3rem;
@@ -662,9 +669,7 @@ details.panel {
 
 .lever::before,
 .lever::after {
-  position: absolute;
   left: 50%;
-  content: "";
 }
 
 /* The nut, with the dark hole that the lever comes out of. */
@@ -752,15 +757,12 @@ details.panel {
 }
 
 .chain::before {
-  position: absolute;
   inset: 0.7rem 0 auto;
   height: 1.1rem;
   background: radial-gradient(circle closest-side, #fff3c4, #c9a24a 45%, #5c4313 88%, #0000) center top / 0.5rem 0.5rem repeat-y;
-  content: "";
 }
 
 .chain::after {
-  position: absolute;
   top: 1.35rem;
   left: calc(50% - 0.65rem);
   width: 1.3rem;
@@ -769,7 +771,6 @@ details.panel {
   border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
   background: linear-gradient(100deg, #7d5c1c, #f4dc92 40%, #8d6a24);
   box-shadow: 0 2px 3px #00000090;
-  content: "";
 }
 
 .chain:checked::before {
@@ -802,7 +803,6 @@ details.panel {
 }
 
 .breaker::after {
-  position: absolute;
   right: 0.15rem;
   bottom: 0.3rem;
   left: 0.15rem;
@@ -814,7 +814,6 @@ details.panel {
     linear-gradient(#ffffff38, #0000 50%, #0000004d),
     var(--cap);
   box-shadow: inset 0 1px 0 #ffffff70, 0 0.2rem 0.25rem #000000a0;
-  content: "";
 }
 
 .breaker:checked::after {
@@ -824,28 +823,24 @@ details.panel {
 
 /* A vane: a brass arrow that swings round into the wind. */
 .vane {
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 2px solid var(--edge);
+  width: 3.3rem;
+  height: 3.3rem;
+  border: 0.2rem solid #8d897e;
   border-radius: 50%;
   background:
-    repeating-conic-gradient(from -1.5deg, #f4ead2 0 3deg, #0000 0 45deg) center / 100% 100%,
+    repeating-conic-gradient(from -1.5deg, #f4ead2 0 3deg, #0000 0 45deg),
     radial-gradient(circle, #2b4a52 58%, #0000 0),
     radial-gradient(circle, #2b4a52, #16282d);
-  background-blend-mode: normal;
-  box-shadow: 0 0 0 0.2rem #8d897e, 0 0 0 calc(0.2rem + 1px) var(--edge), 0 0.3rem 0.35rem #00000090;
+  box-shadow: inset 0 0 0 2px var(--edge), 0 0 0 1px var(--edge), 0 0.3rem 0.35rem #00000090;
 }
 
 .vane::before {
-  position: absolute;
   inset: 0.5rem;
   border-radius: 50%;
   background: #2b4a52;
-  content: "";
 }
 
 .vane::after {
-  position: absolute;
   top: calc(50% - 0.6rem);
   left: 0.15rem;
   width: calc(100% - 0.3rem);
@@ -855,7 +850,6 @@ details.panel {
   filter: drop-shadow(0 2px 1px #000);
   transform: rotate(90deg);
   transition: transform 350ms cubic-bezier(0.3, 1.8, 0.5, 1);
-  content: "";
 }
 
 .vane:checked::after {
@@ -865,21 +859,19 @@ details.panel {
 /* A float: a ball in a glass tube, that rides up on the water when the tube fills. */
 .float {
   width: 1.7rem;
-  height: 4.25rem;
+  height: 4rem;
   overflow: hidden;
   border: 2px solid #b9b5a8;
   border-radius: 0.85rem;
-  outline: 1px solid var(--edge);
   background:
     linear-gradient(90deg, #ffffff60 15%, #0000 35% 80%, #ffffff30),
     linear-gradient(#0c2530 80%, #2f86b0 0);
-  box-shadow: inset 0 0.3rem 0.4rem #000000a0, 0 0.2rem 0.3rem #00000080;
+  box-shadow: inset 0 0.3rem 0.4rem #000000a0, 0 0 0 1px var(--edge), 0 0.2rem 0.3rem #00000080;
 }
 
 .float::after {
-  position: absolute;
   top: calc(100% - 1.5rem);
-  left: calc(50% - 0.55rem);
+  left: calc(50% - 0.55rem - 1px);
   width: 1.1rem;
   height: 1.1rem;
   border: 1px solid var(--edge);
@@ -887,7 +879,6 @@ details.panel {
   background: linear-gradient(#ff7a4a 42%, #f4ead2 0 60%, #ff7a4a 0);
   box-shadow: inset -0.2rem -0.2rem 0.3rem #00000060;
   transition: top 250ms ease-out;
-  content: "";
 }
 
 .float:checked {
@@ -902,46 +893,46 @@ details.panel {
 
 /* A spigot: the red wheel of a garden tap. Open, it has turned, and it drips. */
 .spigot {
-  width: 3.5rem;
-  height: 4.25rem;
+  width: 3.3rem;
+  height: 4rem;
+  border-radius: 1.65rem;
 }
 
+/* Five spokes, because four look like a gun sight. */
 .spigot::before {
-  position: absolute;
   inset: 0 0 auto;
-  height: 3.5rem;
+  height: 3.3rem;
   border-radius: 50%;
   background:
     radial-gradient(circle, #d8d4c8 0.2rem, #6f6b62 0.4rem, #0d0a08 0.45rem 0.52rem, #0000 0.55rem),
-    linear-gradient(#0000 calc(50% - 0.2rem), #e8432f 0 calc(50% + 0.2rem), #0000 0),
-    linear-gradient(90deg, #0000 calc(50% - 0.2rem), #c22f1f 0 calc(50% + 0.2rem), #0000 0),
-    radial-gradient(circle, #0000 1.12rem, #0d0a08 1.14rem 1.2rem, #ff6a52 1.24rem, #c22f1f 1.55rem, #0d0a08 1.62rem 1.7rem, #0000 1.72rem);
-  filter: drop-shadow(0 0.2rem 0.15rem #00000090);
-  transition: transform 250ms ease-out;
+    radial-gradient(circle, #0000 1.07rem, #0d0a08 1.09rem 1.15rem, #ff6a52 1.19rem, #c22f1f 1.51rem, #0d0a08 1.57rem),
+    repeating-conic-gradient(from -11deg, #0d0a08 0 4deg, #e8432f 0 18deg, #0d0a08 0 22deg, #0000 0 72deg);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+  transition: rotate 250ms ease-out;
   content: "";
 }
 
+/* Half a turn, which puts the spokes where the gaps were. */
 .spigot:checked::before {
-  transform: rotate(135deg);
+  rotate: 180deg;
+  box-shadow: 0 -0.2rem 0.3rem #00000090;
 }
 
 .spigot:checked::after {
-  position: absolute;
-  bottom: -0.1rem;
-  left: calc(50% - 0.3rem);
+  bottom: -0.2rem;
+  left: calc(50% - 0.3rem - 1px);
   width: 0.6rem;
   height: 0.6rem;
   border: 1px solid var(--edge);
   border-radius: 0 50% 50%;
   background: radial-gradient(circle at 60% 65%, #e2f6ff, #3fa9dc 60%);
   transform: rotate(45deg);
-  content: "";
 }
 
 /* A burner: the knob of a gas stove, with a ring of flame around it when it is lit. */
 .burner {
-  width: 3.6rem;
-  height: 3.6rem;
+  width: 3.3rem;
+  height: 3.3rem;
   border-radius: 50%;
   background:
     repeating-conic-gradient(from -4deg, #57524a 0 8deg, #0000 0 30deg),
@@ -949,17 +940,14 @@ details.panel {
 }
 
 .burner::before {
-  position: absolute;
-  inset: 0.45rem;
+  inset: 0.4rem;
   border: 1px solid var(--edge);
   border-radius: 50%;
   background: radial-gradient(circle at 40% 25%, #57524a, #1f1a16 70%);
   box-shadow: 0 0.2rem 0.3rem #000000c0;
-  content: "";
 }
 
 .burner::after {
-  position: absolute;
   inset: 0.35rem calc(50% - 0.35rem);
   border: 1px solid var(--edge);
   border-radius: 0.3rem;
@@ -967,7 +955,6 @@ details.panel {
   box-shadow: 0 0.15rem 0.25rem #000000b0;
   transform: rotate(90deg);
   transition: transform 200ms ease-out;
-  content: "";
 }
 
 .burner:checked {
@@ -1009,11 +996,8 @@ details.panel {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lever::after,
-  .vane::after,
-  .float::after,
-  .spigot::before,
-  .burner::after {
+  .switch input::before,
+  .switch input::after {
     transition: none;
   }
 }

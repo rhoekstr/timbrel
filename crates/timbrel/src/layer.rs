@@ -1,5 +1,7 @@
 //! One playing sound, its level and its place.
 
+use core::mem::{Discriminant, discriminant};
+
 use crate::SAMPLE_RATE;
 use crate::brown_noise::BrownNoise;
 use crate::command::{Setting, Sound};
@@ -29,6 +31,16 @@ pub(crate) const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 
 /// How long a change of a setting takes, for one that moves once an update.
 pub(crate) const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
+
+/// Counts one frame down, and says whether this is one on which the slow parts move.
+pub(crate) fn is_update_due(frames_to_update: &mut u32) -> bool {
+    let is_due = *frames_to_update == 0;
+    if is_due {
+        *frames_to_update = UPDATE_FRAMES;
+    }
+    *frames_to_update -= 1;
+    is_due
+}
 
 #[expect(clippy::large_enum_variant, reason = "all memory is claimed at the start")]
 enum Voice {
@@ -68,6 +80,8 @@ impl Voice {
 }
 
 pub(crate) struct Layer {
+    /// Which kind of sound `voice` plays.
+    kind: Discriminant<Sound>,
     voice: Voice,
     gain: Glide,
     place: Place,
@@ -78,38 +92,23 @@ impl Layer {
     pub(crate) fn start(sound: Sound, level: f32, random: Random) -> Self {
         let mut gain = Glide::at(0.0);
         gain.go_to(level, FADE_FRAMES);
-        Self { voice: Voice::new(sound, random), gain, place: Place::new(), stopping: false }
+        Self {
+            kind: discriminant(&sound),
+            voice: Voice::new(sound, random),
+            gain,
+            place: Place::new(),
+            stopping: false,
+        }
     }
 
     /// Carries on and moves to the settings in `sound`, or returns false if a
     /// different sound is playing.
     pub(crate) fn resume(&mut self, sound: Sound, level: f32) -> bool {
-        match (&mut self.voice, sound) {
-            (Voice::Tone(tone), Sound::Tone { hertz }) => tone.set_hertz(hertz),
-            (Voice::Noise(_), Sound::Noise) => {}
-            (Voice::Rain(rain), Sound::Rain { intensity, distance }) => {
-                rain.set_intensity(intensity);
-                rain.set_distance(distance);
-            }
-            (Voice::Crickets(crickets), Sound::Crickets { count, temperature }) => {
-                crickets.set_count(count);
-                crickets.set_temperature(temperature);
-            }
-            (Voice::BrownNoise(noise), Sound::BrownNoise { brightness, swell }) => {
-                noise.set_brightness(brightness);
-                noise.set_swell(swell);
-            }
-            (Voice::Wind(wind), Sound::Wind { strength, gustiness }) => {
-                wind.set_strength(strength);
-                wind.set_gustiness(gustiness);
-            }
-            (Voice::Surf(surf), Sound::Surf { size }) => surf.set_size(size),
-            (Voice::Stream(stream), Sound::Stream { flow }) => stream.set_flow(flow),
-            (Voice::Fire(fire), Sound::Fire { size, crackle }) => {
-                fire.set_size(size);
-                fire.set_crackle(crackle);
-            }
-            _ => return false,
+        if discriminant(&sound) != self.kind {
+            return false;
+        }
+        for (setting, value) in sound.settings() {
+            self.set(setting, value);
         }
         self.stopping = false;
         self.gain.go_to(level, FADE_FRAMES);
@@ -117,26 +116,29 @@ impl Layer {
     }
 
     pub(crate) fn set(&mut self, setting: Setting, value: f32) {
-        match (&mut self.voice, setting) {
-            (Voice::Tone(tone), Setting::Hertz) => tone.set_hertz(value),
-            (Voice::Rain(rain), Setting::Intensity) => rain.set_intensity(value),
-            (Voice::Rain(rain), Setting::Distance) => rain.set_distance(value),
-            (Voice::Crickets(crickets), Setting::Count) => crickets.set_count(value),
-            (Voice::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
-            (Voice::BrownNoise(noise), Setting::Brightness) => noise.set_brightness(value),
-            (Voice::BrownNoise(noise), Setting::Swell) => noise.set_swell(value),
-            (Voice::Wind(wind), Setting::Strength) => wind.set_strength(value),
-            (Voice::Wind(wind), Setting::Gustiness) => wind.set_gustiness(value),
-            (Voice::Surf(surf), Setting::Size) => surf.set_size(value),
-            (Voice::Stream(stream), Setting::Flow) => stream.set_flow(value),
-            (Voice::Fire(fire), Setting::Size) => fire.set_size(value),
-            (Voice::Fire(fire), Setting::Crackle) => fire.set_crackle(value),
-            (_, Setting::Distance) => self.place.set_distance(value),
-            (_, Setting::Pan) => self.place.set_pan(value),
-            (_, Setting::Echo) => self.place.set_echo(value),
+        let glide = match (&mut self.voice, setting) {
+            (Voice::Tone(tone), Setting::Hertz) => return tone.set_hertz(value),
+            (Voice::Crickets(crickets), Setting::Count) => return crickets.set_count(value),
+            (Voice::Crickets(crickets), Setting::Temperature) => {
+                return crickets.set_temperature(value);
+            }
+            (Voice::Rain(rain), Setting::Intensity) => &mut rain.intensity,
+            (Voice::Rain(rain), Setting::Distance) => &mut rain.distance,
+            (Voice::BrownNoise(noise), Setting::Brightness) => &mut noise.brightness,
+            (Voice::BrownNoise(noise), Setting::Swell) => &mut noise.swell,
+            (Voice::Wind(wind), Setting::Strength) => &mut wind.strength,
+            (Voice::Wind(wind), Setting::Gustiness) => &mut wind.gustiness,
+            (Voice::Surf(surf), Setting::Size) => &mut surf.size,
+            (Voice::Stream(stream), Setting::Flow) => &mut stream.flow,
+            (Voice::Fire(fire), Setting::Size) => &mut fire.size,
+            (Voice::Fire(fire), Setting::Crackle) => &mut fire.crackle,
+            (_, Setting::Distance) => &mut self.place.distance,
+            (_, Setting::Pan) => &mut self.place.pan,
+            (_, Setting::Echo) => &mut self.place.echo,
             // The sound that is playing has no such setting.
-            _ => {}
-        }
+            _ => return,
+        };
+        glide.go_to(value, SETTING_UPDATES);
     }
 
     pub(crate) fn set_level(&mut self, level: f32) {

@@ -41,9 +41,7 @@ export const MASTER = [
  * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
  * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
  * with no `ends`, the words at each end of its scale, gets a small knob.
- * `switchStyle` is the look of its on/off switch, whichever suits the sound: a `lever`,
- * a `rocker`, a `latch`, a `chain`, a `breaker`, a `vane`, a `float`,
- * a `spigot` or a `burner`.
+ * `switchStyle` is the look of its on/off switch, one of its own that suits it, in style.css.
  */
 export const SOUNDS = [
   {

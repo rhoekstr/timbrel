@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { SOUNDS } from "../sounds.js";
+import { SOUNDS, placeSettings } from "../sounds.js";
 
 /** An element that makes up its insides, one for each selector, as they are asked for. */
 class Part extends EventTarget {
@@ -110,17 +110,21 @@ function moveDial(layer, valueAsNumber) {
 }
 
 test("each sound has a box with its name, its own switch and its dials", () => {
-  const names = ["Rain", "White noise", "Tone", "Crickets", "Brown noise", "Wind", "Surf", "Stream", "Fire"];
+  const names = SOUNDS.map(({ label }) => label);
   assert.deepEqual(modules.map((module) => module.querySelector("h2").textContent), names);
   assert.deepEqual(switches.map((power) => power.attributes["aria-label"]), names);
   const styles = SOUNDS.map(({ switchStyle }) => switchStyle);
   assert.equal(new Set(styles).size, styles.length);
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  assert.deepEqual(styles.filter((style) => !css.includes(`\n.${style} {`)), [], "each has a look");
   assert.ok(styles.every((style, layer) => switches[layer].classList.contains(style)));
   for (const module of modules) {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
-  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 3, 3, 2, 2, 3]);
-  assert.deepEqual(modules.map((module) => module.querySelector(".mix").children.length), [2, 3, 3, 3, 3, 3, 3, 3, 3]);
+  for (const [layer, module] of modules.entries()) {
+    assert.equal(module.querySelector(".dials").children.length, SOUNDS[layer].settings.length);
+    assert.equal(module.querySelector(".mix").children.length, placeSettings(layer).length);
+  }
   assert.equal(page.querySelector("#master").children.length, 2);
 });
 

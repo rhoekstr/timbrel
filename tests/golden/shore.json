@@ -14,7 +14,7 @@
     { "at": 400000, "do": "start_surf", "layer": 1, "size": 0.8, "level": 1 }
   ],
   "blocks_to_sha256": {
-    "3750": "cd4053bdf82f56441c06887a8808eee517a5a3633fff31b6b6491444b3303290",
-    "675000": "98c496d126421379ac66d90e7a2d819a3b4580f119c7f25b4066f1ccc6fe5f5a"
+    "3750": "11e4c6fb570a66fe2daae14f3497faa1da6151d6a67fe0992eddb9f2d8a47def",
+    "675000": "264450375124bae1579ecb1ee2ebaa93ac16604851a45e8fddf3b992f8156d45"
   }
 }

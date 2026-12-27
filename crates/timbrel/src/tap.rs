@@ -4,7 +4,7 @@ use core::f32::consts::LOG2_E;
 
 use crate::SAMPLE_RATE;
 use crate::filter::Resonator;
-use crate::math::{QUARTER_TURN, cosine, exp2, sine};
+use crate::math::{exp2, share_between_ears};
 use crate::pool::ShortSound;
 use crate::random::Random;
 
@@ -34,15 +34,14 @@ impl Tap {
     /// `direction` runs from 0, all on the left, to 1, all on the right.
     pub(crate) fn new(shape: &TapShape, loudness: f32, direction: f32, noise: Random) -> Self {
         let TapShape { hertz, ring_seconds, splash, splash_seconds } = *shape;
-        // A turn from full left to full right keeps the loudness the same.
-        let direction = (direction * QUARTER_TURN as f32) as u32;
+        let (left, right) = share_between_ears(direction);
         let mut surface = Resonator::new(hertz, ring_seconds);
         surface.strike();
         Self {
             // After four fades about a fiftieth is left, well under everything else.
             frames_left: (4.0 * (ring_seconds + splash_seconds) * SAMPLE_RATE as f32) as u32,
-            left: loudness * cosine(direction),
-            right: loudness * sine(direction),
+            left: loudness * left,
+            right: loudness * right,
             surface,
             splash,
             splash_fade: exp2(-LOG2_E / (splash_seconds * SAMPLE_RATE as f32)),

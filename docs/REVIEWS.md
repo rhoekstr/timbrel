@@ -283,3 +283,53 @@ The engine takes 183 kilobytes of memory, most of it the echo. The web file grew
 | Let go of the limiter faster after extremes | Faster can be heard as pumping. The loudest mix the console can make takes about 5 seconds to recover |
 | Stop and then Play overlaps two engines for a moment, so together they can pass the ceiling | Only with everything at full, and it is older than the mixer |
 | Put the small knobs beside the faders, which makes each box a third shorter | There would be no room for stickers. This one is for Robert |
+
+## Wind, surf, stream and fire, December 26, 2026
+
+Seven reviewers this time. The new one compared each sound with published measurements of the real thing, because nobody here can hear.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| Wind, surf and fire each carried a steady hiss, as loud at 16,000 Hz as at 2,500. That is close to static | Highs fall off twice as fast, as measured outdoors. Surf now falls by 4.6 decibels an octave up there, where real surf falls by 5 to 6 |
+| The noise meant to be grainy, for leaves and foam, was as smooth as plain noise | Only the rarest 8 samples in 100 are kept, so single grains stand out |
+| The two ears shared nothing in the bass, which sounds like it is inside your head | They now share most of it, as they do outdoors |
+| Waves were too alike, and the sea between them too dull | Each wave falls between a thump and a long spill, and the far sea is brighter |
+| A crackle dial moved off 0 set off a loud pop at once | The wait for a pop stops while there is no crackle |
+| The stream leaned to the right by about 1 decibel | It spreads evenly now |
+| Of 19 mistakes planted in the new sounds, 15 got past `cargo test` | New tests catch all but five, and the fingerprints catch those |
+| The tests for loud peaks could not fail, because the limiter had already held the peaks back. A crash 3.5 times too loud got through | They now measure each sound before the limiter, over ten minutes |
+| No test filled every place for a wave, or knew all the new settings by name | Both are tested |
+| A sticker of a shark in a jacket looked like a hood and robe | Drawn again. So were a nun that could offend and a few that could not be read |
+| Surf's switch hardly showed the keyboard's focus, and the tap looked like a gun sight | Fixed. The tap has five spokes |
+| Several numbers in the docs were wrong, such as how long a gust takes and how often waves break | Measured, and corrected |
+| Each sound repeated the same wiring, about 40 lines for two settings | About 12. The whole change removed 191 lines and kept every sample |
+
+### Measured
+
+Microseconds for one block, on an Apple M4, as average, 99.9% and slowest. A block has 2,667. Taken before the sounds were tuned, which made them 3 to 7% slower.
+
+| | Native | WebAssembly in Node |
+| --- | --- | --- |
+| 16 winds | 27, 27, 28 | 34, 36, 114 |
+| 16 of the biggest surf | 35, 48, 48 | 40, 55, 97 |
+| 16 rushing streams | 98, 117, 118 | 130, 154, 194 |
+| 16 bonfires | 19, 27, 29 | 26, 35, 104 |
+| 16 rushing streams, placed and echoing | 114, 133, 136 | 149, 173, 212 |
+| All seven nature sounds, placed and echoing | 29, 35, 36 | 39, 46, 93 |
+
+Peaks before the limiter, at full level, over 63 simulated hours before the tuning: surf 1.33, fire 1.12, wind 0.90, stream 0.78. The console starts them at 0.7, and the limiter turns down what is left. After the tuning, 15 minutes at half level gave 0.60, 0.45, 0.51 and 0.43. A longer soak was stopped before it gave a result, so rarer peaks may be higher.
+
+In a new page the very first block can take up to 1,300, while the browser compiles the engine. It falls at the start of the fade-in.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Shorten the ring of each bubble, because one study found that people prefer it | The physics supports it as it is. Robert will judge |
+| A pool of short sounds without `Option` | It saves 6 kilobytes and hardly any time |
+| Give every setting its range by name again, so that the compiler asks for a new one | Nearly all are 0 to 1, and a test covers each |
+| Let a wave already rolling in follow the size dial | It would swell or shrink halfway. The docs say that it keeps its size |
+| Time streams, not crickets, in "Check this device" | In WebAssembly the two cost the same |
+| More than six box colors | One for Robert. Repeats are never side by side |

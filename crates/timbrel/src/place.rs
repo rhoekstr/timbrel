@@ -2,15 +2,15 @@
 
 use crate::filter::Smoother;
 use crate::glide::Glide;
-use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES};
-use crate::math::{QUARTER_TURN, cosine, exp2, sine};
+use crate::layer::{UPDATE_FRAMES, is_update_due};
+use crate::math::{exp2, share_between_ears};
 
 /// A layer starts close, in the middle and without echo, and is then passed on untouched.
 pub(crate) struct Place {
     /// From -1, left, to 1, right.
-    pan: Glide,
-    distance: Glide,
-    echo: Glide,
+    pub(crate) pan: Glide,
+    pub(crate) distance: Glide,
+    pub(crate) echo: Glide,
     frames_to_update: u32,
 
     /// How much stays in the ear that the sound moves away from, and how much moves over.
@@ -44,18 +44,6 @@ impl Place {
         }
     }
 
-    pub(crate) fn set_pan(&mut self, pan: f32) {
-        self.pan.go_to(pan, SETTING_UPDATES);
-    }
-
-    pub(crate) fn set_distance(&mut self, distance: f32) {
-        self.distance.go_to(distance, SETTING_UPDATES);
-    }
-
-    pub(crate) fn set_echo(&mut self, echo: f32) {
-        self.echo.go_to(echo, SETTING_UPDATES);
-    }
-
     /// Whether `next` would pass the sound on unchanged and send nothing to the echo.
     pub(crate) fn is_neutral(&self) -> bool {
         [&self.pan, &self.distance, &self.echo, &self.moves, &self.haze, &self.sent]
@@ -65,11 +53,9 @@ impl Place {
 
     /// Moves one frame to its place. Returns what is heard directly, and what the echo gets.
     pub(crate) fn next(&mut self, frame: [f32; 2]) -> ([f32; 2], [f32; 2]) {
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             self.update();
         }
-        self.frames_to_update -= 1;
 
         let haze = self.haze.next();
         let [left, right] = [0, 1].map(|ear| {
@@ -97,9 +83,9 @@ impl Place {
             self.is_right = pan > 0.0;
         }
         let toward = if self.is_right { pan } else { -pan };
-        let turn = (toward.max(0.0) * QUARTER_TURN as f32) as u32;
-        self.stays.go_to(cosine(turn), UPDATE_FRAMES);
-        self.moves.go_to(sine(turn), UPDATE_FRAMES);
+        let (stays, moves) = share_between_ears(toward.max(0.0));
+        self.stays.go_to(stays, UPDATE_FRAMES);
+        self.moves.go_to(moves, UPDATE_FRAMES);
 
         let distance = self.distance.next();
         // From 9,000 Hz down to 1,100.

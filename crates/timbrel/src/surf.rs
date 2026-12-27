@@ -7,27 +7,26 @@
 use crate::drift::Drift;
 use crate::filter::Band;
 use crate::glide::Glide;
-use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
+use crate::layer::{UPDATE_FRAMES, UPDATES_PER_SECOND, is_update_due};
 use crate::math::{ease, exp2};
-use crate::random::Random;
+use crate::random::{Random, brought_together, grains};
 
 /// Waves that can sound at once, from the one rolling in to the last of the foam.
 const MAX_WAVES: usize = 4;
 
-/// How long after a wave breaks its foam is too faint to hear, for the biggest waves.
-const FOAM_SECONDS: f32 = 15.0;
+/// How long after a wave breaks its foam has faded out, for the biggest waves.
+const FOAM_SECONDS: f32 = 20.0;
 
 pub(crate) struct Surf {
     random: Random,
-    size: Glide,
+    pub(crate) size: Glide,
     waves: [Option<Wave>; MAX_WAVES],
     updates_to_wave: u32,
-    /// Waves until the next set, or while one comes in, waves left in it as a minus.
-    waves_to_set: i32,
+    heights: Heights,
     swell: Drift,
     sea_noise: Random,
     /// The sea farther out, one for each ear.
-    sea: [Band; 2],
+    sea: [Band<2>; 2],
     sea_gain: Glide,
     frames_to_update: u32,
 }
@@ -38,8 +37,8 @@ impl Surf {
             size: Glide::at(size),
             waves: [const { None }; MAX_WAVES],
             updates_to_wave: 0,
-            waves_to_set: 3,
-            swell: Drift::new(random.split(), 9.0 * UPDATES_PER_SECOND as f32),
+            heights: Heights { waves_to_set: 3, waves_into_set: 0 },
+            swell: Drift::new(random.split(), 9.0),
             sea_noise: random.split(),
             sea: [const { Band::new() }; 2],
             // The layer fades in, so nobody hears where this starts.
@@ -49,19 +48,13 @@ impl Surf {
         }
     }
 
-    pub(crate) fn set_size(&mut self, size: f32) {
-        self.size.go_to(size, SETTING_UPDATES);
-    }
-
     /// The next left and right sample.
     pub(crate) fn next(&mut self) -> (f32, f32) {
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             self.update();
         }
-        self.frames_to_update -= 1;
 
-        let noise = self.sea_noise.next_pair();
+        let noise = brought_together(self.sea_noise.next_pair());
         let gain = self.sea_gain.next();
         let mut left = self.sea[0].next(noise.0) * gain;
         let mut right = self.sea[1].next(noise.1) * gain;
@@ -77,9 +70,9 @@ impl Surf {
         let size = self.size.next();
         let swell = self.swell.next();
         for band in &mut self.sea {
-            band.set(45.0, 260.0 + 60.0 * swell);
+            band.set(45.0, 1_300.0 + 250.0 * swell);
         }
-        self.sea_gain.go_to(0.42 * gain_for(size) * (1.0 + 0.25 * swell), UPDATE_FRAMES);
+        self.sea_gain.go_to(0.27 * gain_for(size) * (1.0 + 0.25 * swell), UPDATE_FRAMES);
 
         for slot in &mut self.waves {
             if let Some(wave) = slot {
@@ -93,29 +86,43 @@ impl Surf {
         if self.updates_to_wave == 0
             && let Some(slot) = self.waves.iter_mut().find(|slot| slot.is_none())
         {
-            let height = next_height(&mut self.waves_to_set, &mut self.random);
+            let height = self.heights.next(&mut self.random);
             *slot = Some(Wave::new(size, height, &mut self.random));
-            let seconds = self.random.between(8.0, 14.0) * pace_for(size);
+            let seconds = self.random.between(8.0, 14.0) * slowness_for(size);
             self.updates_to_wave = (seconds * UPDATES_PER_SECOND as f32) as u32;
         }
     }
 }
 
-/// How high the next wave is beside the biggest. Sets come after every four to eight waves.
-fn next_height(waves_to_set: &mut i32, random: &mut Random) -> f32 {
-    *waves_to_set -= 1;
-    if *waves_to_set >= 0 {
-        return random.between(0.35, 0.7);
-    }
-    let waves_in_set = if random.between(0.0, 1.0) < 0.5 { -2 } else { -3 };
-    if *waves_to_set <= waves_in_set {
-        *waves_to_set = random.between(4.0, 9.0) as i32;
-    }
-    random.between(0.85, 1.0)
+/// Decides how high each wave is. Four to eight usual ones come between two sets, so big
+/// surf has a set about every 90 seconds, and small surf every 50.
+struct Heights {
+    /// Usual waves left before the next set.
+    waves_to_set: u32,
+    /// Waves of this set that have come so far.
+    waves_into_set: u32,
 }
 
-/// Everything about a small wave is quicker. The biggest have a pace of 1.
-fn pace_for(size: f32) -> f32 {
+impl Heights {
+    /// The next height, beside that of the biggest wave.
+    fn next(&mut self, random: &mut Random) -> f32 {
+        if self.waves_to_set > 0 {
+            self.waves_to_set -= 1;
+            return random.between(0.35, 0.7);
+        }
+        self.waves_into_set += 1;
+        // Half of all sets end after the second wave, and the rest after the third.
+        let waves_in_set = if random.between(0.0, 1.0) < 0.5 { 2 } else { 3 };
+        if self.waves_into_set >= waves_in_set {
+            self.waves_into_set = 0;
+            self.waves_to_set = random.between(4.0, 9.0) as u32;
+        }
+        random.between(0.85, 1.0)
+    }
+}
+
+/// How long everything about a wave takes, beside the biggest. Small ones are quicker.
+fn slowness_for(size: f32) -> f32 {
     0.55 + 0.45 * size
 }
 
@@ -128,7 +135,7 @@ struct Wave {
     noise: Random,
     /// Seconds from the start until it breaks, at the middle of the shore.
     break_seconds: f32,
-    /// Seconds since the start, at the pace of the biggest waves.
+    /// Seconds since the start, for the biggest waves. It runs faster for small ones.
     clock: f32,
     clock_step: f32,
     height: f32,
@@ -142,14 +149,19 @@ impl Wave {
         let run = random.between(-0.7, 0.7);
         // And a little closer to one ear.
         let side = random.between(-0.25, 0.25);
+        // Some fall all at once, with a thump, and others spill and hiss on for longer.
+        let kind = random.between(0.0, 1.0);
         Self {
             noise: random.split(),
             break_seconds: random.between(2.6, 3.8),
             clock: 0.0,
-            clock_step: 1.0 / (pace_for(size) * UPDATES_PER_SECOND as f32),
+            clock_step: 1.0 / (slowness_for(size) * UPDATES_PER_SECOND as f32),
             height,
             size,
-            ears: [WaveEar::new(run, 1.0 - side, random), WaveEar::new(-run, 1.0 + side, random)],
+            ears: [
+                WaveEar::new(run, 1.0 - side, kind, random),
+                WaveEar::new(-run, 1.0 + side, kind, random),
+            ],
         }
     }
 
@@ -169,7 +181,8 @@ impl Wave {
 
     fn next(&mut self) -> (f32, f32) {
         let noise = self.noise.next_pair();
-        (self.ears[0].next(noise.0), self.ears[1].next(noise.1))
+        let deep = brought_together(noise);
+        (self.ears[0].next(deep.0, noise.0), self.ears[1].next(deep.1, noise.1))
     }
 }
 
@@ -178,33 +191,36 @@ struct WaveEar {
     /// Seconds it breaks later than at the middle of the shore.
     delay: f32,
     closeness: f32,
+    /// How hard it falls, where 1 is usual.
+    plunge: f32,
+    /// How long its white water and foam last, where 1 is usual.
+    linger: f32,
     /// White water churns, and is never even.
     churn: Drift,
     /// The deep sound of the water rolling in and falling.
-    rumble: Band,
+    rumble: Band<2>,
     rumble_gain: Glide,
     /// The crash, and the hiss of white water after it.
-    crash: Band,
+    crash: Band<2>,
     crash_gain: Glide,
     /// Bubbles bursting in the foam.
-    foam: Band,
+    foam: Band<2>,
     foam_gain: Glide,
 }
 
 impl WaveEar {
-    fn new(delay: f32, closeness: f32, random: &mut Random) -> Self {
-        let [mut rumble, mut foam] = [const { Band::new() }; 2];
-        rumble.set(35.0, 130.0);
-        foam.set(2_600.0, 9_000.0);
+    fn new(delay: f32, closeness: f32, kind: f32, random: &mut Random) -> Self {
         Self {
             delay,
             closeness,
-            churn: Drift::new(random.split(), 0.16 * UPDATES_PER_SECOND as f32),
-            rumble,
+            plunge: 1.3 - 0.6 * kind,
+            linger: 0.7 + 0.6 * kind,
+            churn: Drift::new(random.split(), 0.16),
+            rumble: Band::between(35.0, 130.0),
             rumble_gain: Glide::at(0.0),
             crash: Band::new(),
             crash_gain: Glide::at(0.0),
-            foam,
+            foam: Band::between(1_800.0, 5_000.0),
             foam_gain: Glide::at(0.0),
         }
     }
@@ -219,23 +235,69 @@ impl WaveEar {
 
         let rolling_in = (1.0 + since_break / break_seconds).clamp(0.0, 1.0);
         let rumble = rolling_in * rolling_in * rolling_in * exp2(-later / 1.4);
-        self.rumble_gain.go_to(4.2 * rumble * strength * (0.3 + 0.7 * size), UPDATE_FRAMES);
+        self.rumble_gain
+            .go_to(4.2 * rumble * self.plunge * strength * (0.3 + 0.7 * size), UPDATE_FRAMES);
 
         // The crash dies away fast, and the white water after it slowly.
-        let crash = falling * (0.6 * exp2(-later / 0.9) + 0.4 * exp2(-later / 2.4));
+        let crash = falling * (0.6 * exp2(-later / 0.9) + 0.4 * exp2(-later / (2.4 * self.linger)));
         // Bright as it falls, and duller as it runs up the sand.
-        let highest = (1_100.0 + 3_400.0 * falling * exp2(-later / 2.0)) * exp2(0.3 - 0.3 * size);
+        let highest = (1_000.0 + 2_600.0 * falling * exp2(-later / 2.0)) * exp2(0.3 - 0.3 * size);
         self.crash.set(180.0, highest);
-        self.crash_gain.go_to(0.85 * crash * churn * strength, UPDATE_FRAMES);
+        self.crash_gain.go_to(1.3 * crash * churn * self.plunge * strength, UPDATE_FRAMES);
 
-        let foam = spreading * exp2(-later / 2.5);
-        self.foam_gain.go_to(0.5 * foam * strength * (0.4 + 0.6 * size), UPDATE_FRAMES);
+        let foam = spreading * exp2(-later / (2.5 * self.linger));
+        self.foam_gain.go_to(1.8 * foam * strength * (0.4 + 0.6 * size), UPDATE_FRAMES);
     }
 
-    fn next(&mut self, noise: f32) -> f32 {
-        // Bubbles burst one at a time. The cube turns smooth noise into something more grainy.
-        self.rumble.next(noise) * self.rumble_gain.next()
+    fn next(&mut self, deep: f32, noise: f32) -> f32 {
+        // Bubbles burst one at a time.
+        self.rumble.next(deep) * self.rumble_gain.next()
             + self.crash.next(noise) * self.crash_gain.next()
-            + self.foam.next(noise * noise * noise) * self.foam_gain.next()
+            + self.foam.next(grains(noise)) * self.foam_gain.next()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Heights, MAX_WAVES, Surf};
+    use crate::layer::UPDATES_PER_SECOND;
+    use crate::random::Random;
+
+    #[test]
+    fn big_waves_come_in_sets_of_two_or_three() {
+        let mut random = Random::new(7);
+        let mut heights = Heights { waves_to_set: 3, waves_into_set: 0 };
+        let mut sets = [0; 4];
+        for _ in 0..1_000 {
+            let mut usual = 1;
+            while heights.next(&mut random) < 0.8 {
+                usual += 1;
+            }
+            let mut big = 1;
+            while heights.next(&mut random) > 0.8 {
+                big += 1;
+            }
+            // Each loop also takes the first wave of the next row.
+            assert!((4..=8).contains(&usual), "{usual}");
+            sets[big] += 1;
+        }
+        assert_eq!(sets[..2], [0, 0]);
+        assert!(sets[2] > 400 && sets[3] > 400);
+    }
+
+    #[test]
+    fn a_wave_with_no_room_waits_until_one_is_over() {
+        let mut surf = Surf::new(1.0, Random::new(7));
+        for _ in 0..=MAX_WAVES {
+            surf.updates_to_wave = 0;
+            surf.update();
+        }
+        assert!(surf.waves.iter().all(Option::is_some));
+        // The longest wave there is lasts 23.8 seconds, so by now all of these are new.
+        for _ in 0..25 * UPDATES_PER_SECOND {
+            surf.update();
+        }
+        assert!(surf.waves.iter().flatten().count() > 0);
+        assert!(surf.waves.iter().flatten().all(|wave| wave.clock < 24.0));
     }
 }

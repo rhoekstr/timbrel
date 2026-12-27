@@ -40,8 +40,7 @@ pub enum Sound {
         /// From 0, steady, to 1, waves that break every 7 to 13 seconds.
         swell: f32,
     },
-    /// Wind, with gusts that never come at the same time twice. Both settings run from 0
-    /// to 1.
+    /// Wind, with gusts that come unevenly. Both settings run from 0 to 1.
     Wind {
         /// From a breeze to a gale: louder, brighter, and howling at the top.
         strength: f32,
@@ -50,21 +49,48 @@ pub enum Sound {
     },
     /// Waves breaking on a shore, one at a time, with a few bigger ones now and then.
     Surf {
-        /// From small waves every 4 to 8 seconds, to big ones every 8 to 14.
+        /// From small waves that break every 4 to 8 seconds, to big ones every 7 to 15.
         size: f32,
     },
     /// Water running over stones.
     Stream {
-        /// From a trickle, about 40 bubbles a second, to a rush, about 400 and deeper.
+        /// From a trickle, about 40 bubbles a second, to a rush, about 400 and bigger.
         flow: f32,
     },
     /// A wood fire. Both settings run from 0 to 1.
     Fire {
-        /// From a few flames to a bonfire: louder and deeper.
+        /// From embers to a bonfire: louder and deeper.
         size: f32,
         /// From flames alone to wood that never stops snapping.
         crackle: f32,
     },
+}
+
+impl Sound {
+    /// Each setting it starts with, and its value.
+    pub(crate) fn settings(self) -> impl Iterator<Item = (Setting, f32)> {
+        use Setting::*;
+        let settings = match self {
+            Self::Noise => [None, None],
+            Self::Tone { hertz } => [Some((Hertz, hertz)), None],
+            Self::Rain { intensity, distance } => {
+                [Some((Intensity, intensity)), Some((Distance, distance))]
+            }
+            Self::Crickets { count, temperature } => {
+                [Some((Count, count)), Some((Temperature, temperature))]
+            }
+            Self::BrownNoise { brightness, swell } => {
+                [Some((Brightness, brightness)), Some((Swell, swell))]
+            }
+            Self::Wind { strength, gustiness } => {
+                [Some((Strength, strength)), Some((Gustiness, gustiness))]
+            }
+            Self::Surf { size } => [Some((Size, size)), None],
+            Self::Stream { flow } => [Some((Flow, flow)), None],
+            Self::Fire { size, crackle } => [Some((Size, size)), Some((Crackle, crackle))],
+        };
+        settings.into_iter().flatten()
+    }
 }
 
 /// Something about a sound that can change while it plays.
@@ -133,7 +159,9 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second, except that each cricket takes up a new temperature at its next chirp.
+    /// second, with two exceptions. Each cricket takes up a new temperature at its next
+    /// chirp. Waves already rolling in keep their size, so in big surf the next wave of a
+    /// new size can take 14 seconds to start.
     /// Does nothing to a silent layer, or if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
@@ -213,32 +241,7 @@ impl Command {
         match *self {
             Self::Start { sound, level, .. } => {
                 check(level, CommandError::LevelOutOfRange)?;
-                match sound {
-                    Sound::Tone { hertz } => Setting::Hertz.check(hertz),
-                    Sound::Noise => Ok(()),
-                    Sound::Rain { intensity, distance } => {
-                        Setting::Intensity.check(intensity)?;
-                        Setting::Distance.check(distance)
-                    }
-                    Sound::Crickets { count, temperature } => {
-                        Setting::Count.check(count)?;
-                        Setting::Temperature.check(temperature)
-                    }
-                    Sound::BrownNoise { brightness, swell } => {
-                        Setting::Brightness.check(brightness)?;
-                        Setting::Swell.check(swell)
-                    }
-                    Sound::Wind { strength, gustiness } => {
-                        Setting::Strength.check(strength)?;
-                        Setting::Gustiness.check(gustiness)
-                    }
-                    Sound::Surf { size } => Setting::Size.check(size),
-                    Sound::Stream { flow } => Setting::Flow.check(flow),
-                    Sound::Fire { size, crackle } => {
-                        Setting::Size.check(size)?;
-                        Setting::Crackle.check(crackle)
-                    }
-                }
+                sound.settings().try_for_each(|(setting, value)| setting.check(value))
             }
             Self::SetLevel { level, .. } => check(level, CommandError::LevelOutOfRange),
             Self::SetVolume { volume } => check(volume, CommandError::VolumeOutOfRange),

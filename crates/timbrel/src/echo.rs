@@ -8,7 +8,7 @@
 
 use crate::SAMPLE_RATE;
 use crate::glide::Glide;
-use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES};
+use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, is_update_due};
 use crate::math::exp2;
 
 const LINES: usize = 16;
@@ -78,11 +78,9 @@ impl Echo {
 
     /// Takes one frame in, and returns the echo of those before it.
     pub(crate) fn next(&mut self, frame: [f32; 2]) -> [f32; 2] {
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             self.update();
         }
-        self.frames_to_update -= 1;
 
         let gain = self.input_gain.next();
         let input = [0, 1].map(|ear| {

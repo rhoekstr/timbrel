@@ -1,6 +1,6 @@
 use timbrel::{Command, Engine, Setting, Sound};
 
-use crate::{SECOND, brightness, listen, loudness, peak, start};
+use crate::{SECOND, brightness, listen, loudness, peak, raw_peak, start};
 
 fn rain(intensity: f32, distance: f32, seconds: usize) -> (Engine, Vec<[f32; 2]>) {
     start(Sound::Rain { intensity, distance }, seconds)
@@ -63,11 +63,11 @@ fn starting_rain_again_moves_it_to_the_new_settings() {
 
 #[test]
 fn rain_never_reaches_the_ceiling_or_wanders_off() {
-    // The engine cuts anything past 1, so rain must stay below it by itself.
+    // Without the limiter, rain must stay below full level by itself.
+    assert!(raw_peak(Sound::Rain { intensity: 1.0, distance: 0.0 }, 600) < 1.0);
     let (mut engine, _) = rain(1.0, 0.0, 0);
     let minutes: Vec<_> = (0..10).map(|_| listen(&mut engine, 60)).collect();
     for minute in &minutes {
-        assert!(peak(minute) < 1.0);
         assert!((loudness(minute) + 22.5).abs() < 3.0, "{}", loudness(minute));
     }
 }

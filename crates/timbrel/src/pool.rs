@@ -20,13 +20,10 @@ impl<S: ShortSound, const ROOM: usize> Pool<S, ROOM> {
         Self { sounds: [const { None }; ROOM], count: 0 }
     }
 
-    pub(crate) fn has_room(&self) -> bool {
-        self.count < ROOM
-    }
-
-    pub(crate) fn add(&mut self, sound: S) {
+    /// Makes a sound and adds it, if there is room.
+    pub(crate) fn add(&mut self, make: impl FnOnce() -> S) {
         if let Some(slot) = self.sounds.get_mut(self.count) {
-            *slot = Some(sound);
+            *slot = Some(make());
             self.count += 1;
         }
     }

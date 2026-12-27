@@ -54,61 +54,27 @@ extern "C" fn reset(seed: f64) {
     with_module(|module| module.engine = Engine::new(seed as u64));
 }
 
-#[unsafe(no_mangle)]
-extern "C" fn start_tone(at: f64, layer: usize, hertz: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Tone { hertz }, level })
+/// Makes a function that starts each sound. It takes the sound's settings in this order,
+/// between the layer and the level.
+macro_rules! starts {
+    ($($start:ident: $sound:ident { $($setting:ident),* })*) => {$(
+        #[unsafe(no_mangle)]
+        extern "C" fn $start(at: f64, layer: usize, $($setting: f32,)* level: f32) -> u32 {
+            schedule(at, Command::Start { layer, sound: Sound::$sound { $($setting),* }, level })
+        }
+    )*};
 }
 
-#[unsafe(no_mangle)]
-extern "C" fn start_noise(at: f64, layer: usize, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Noise, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_rain(at: f64, layer: usize, intensity: f32, distance: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Rain { intensity, distance }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_crickets(
-    at: f64,
-    layer: usize,
-    count: f32,
-    temperature: f32,
-    level: f32,
-) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Crickets { count, temperature }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_brown_noise(
-    at: f64,
-    layer: usize,
-    brightness: f32,
-    swell: f32,
-    level: f32,
-) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness, swell }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_wind(at: f64, layer: usize, strength: f32, gustiness: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Wind { strength, gustiness }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_surf(at: f64, layer: usize, size: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_stream(at: f64, layer: usize, flow: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Stream { flow }, level })
-}
-
-#[unsafe(no_mangle)]
-extern "C" fn start_fire(at: f64, layer: usize, size: f32, crackle: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::Fire { size, crackle }, level })
+starts! {
+    start_tone: Tone { hertz }
+    start_noise: Noise {}
+    start_rain: Rain { intensity, distance }
+    start_crickets: Crickets { count, temperature }
+    start_brown_noise: BrownNoise { brightness, swell }
+    start_wind: Wind { strength, gustiness }
+    start_surf: Surf { size }
+    start_stream: Stream { flow }
+    start_fire: Fire { size, crackle }
 }
 
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.

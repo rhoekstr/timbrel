@@ -11,8 +11,8 @@ use crate::SAMPLE_RATE;
 use crate::drift::Drift;
 use crate::filter::Resonator;
 use crate::glide::Glide;
-use crate::layer::{SETTING_FRAMES, UPDATE_FRAMES, UPDATES_PER_SECOND};
-use crate::math::{QUARTER_TURN, TURN, cosine, exp2, sine};
+use crate::layer::{SETTING_FRAMES, UPDATE_FRAMES, is_update_due};
+use crate::math::{TURN, exp2, share_between_ears, sine};
 use crate::random::Random;
 
 /// The most crickets there can be. `Setting::Count` has the same limit.
@@ -43,7 +43,7 @@ impl Crickets {
             shimmer: [4_100.0, 4_300.0].map(|hertz| Resonator::new(hertz, 0.0006)),
             shimmer_noise: random.split(),
             shimmer_gain: Glide::at(shimmer_for(count)),
-            shimmer_drift: Drift::new(random.split(), 0.6 * UPDATES_PER_SECOND as f32),
+            shimmer_drift: Drift::new(random.split(), 0.6),
             frames_to_update: 0,
         }
     }
@@ -59,12 +59,10 @@ impl Crickets {
     /// The next left and right sample.
     pub(crate) fn next(&mut self) -> (f32, f32) {
         let count = self.count.next();
-        if self.frames_to_update == 0 {
-            self.frames_to_update = UPDATE_FRAMES;
+        if is_update_due(&mut self.frames_to_update) {
             let gain = shimmer_for(count) * (1.0 + 0.4 * self.shimmer_drift.next());
             self.shimmer_gain.go_to(gain, UPDATE_FRAMES);
         }
-        self.frames_to_update -= 1;
 
         let noise = self.shimmer_noise.next_pair();
         let gain = self.shimmer_gain.next();
@@ -137,15 +135,14 @@ impl Cricket {
         let is_triller = index % 5 == 3;
         let loudness =
             0.2 * nearness * random.between(0.7, 1.0) * if is_triller { 0.5 } else { 1.0 };
-        // A turn from full left to full right keeps the loudness the same.
-        let direction = (random.between(0.05, 0.95) * QUARTER_TURN as f32) as u32;
+        let (left, right) = share_between_ears(random.between(0.05, 0.95));
         let usual_pulses = random.between(2.5, 8.0);
         // The more pulses in its chirp, the lower it sings: field crickets above, tree
         // crickets below.
         let hertz = (5_100.0 - 280.0 * usual_pulses) * random.between(0.93, 1.07);
         Self {
-            left: loudness * cosine(direction),
-            right: loudness * sine(direction),
+            left: loudness * left,
+            right: loudness * right,
             hertz,
             slowness: random.between(0.85, 1.25),
             usual_pulses,

@@ -1,6 +1,6 @@
 use timbrel::{Command, Setting, Sound};
 
-use crate::{SECOND, listen, loudness, peak, start, step_loudness};
+use crate::{SECOND, listen, loudness, raw_peak, start, step_loudness};
 
 /// How many crackles start in each second: moments when the highs jump far above usual.
 fn crackles(heard: &[[f32; 2]]) -> Vec<usize> {
@@ -24,12 +24,14 @@ fn a_bigger_fire_is_louder() {
 #[test]
 fn it_crackles_in_clusters() {
     let [none, some, lots] = [0.0, 0.5, 1.0].map(|crackle| {
-        let heard = start(Sound::Fire { size: 0.5, crackle }, 60).1;
-        assert!(peak(&heard) < 1.0);
-        crackles(&heard)
+        let fire = Sound::Fire { size: 0.5, crackle };
+        assert!(raw_peak(fire, 600) < 1.2);
+        crackles(&start(fire, 60).1)
     });
     let total = |seconds: &[usize]| seconds.iter().sum::<usize>();
     assert_eq!(total(&none), 0, "{none:?}");
+    // Nor a single pop, which is too deep to count as a crackle.
+    assert!(raw_peak(Sound::Fire { size: 0.5, crackle: 0.0 }, 120) < 0.15);
     assert!(total(&some) > 60 && total(&lots) > 2 * total(&some), "{some:?} {lots:?}");
     // If each came by itself, a second would vary by about the square root of the average.
     let average = total(&some) as f32 / some.len() as f32;
@@ -39,11 +41,11 @@ fn it_crackles_in_clusters() {
 }
 
 #[test]
-fn a_change_of_size_is_smooth() {
-    let (mut engine, _) = start(Sound::Fire { size: 0.0, crackle: 0.0 }, 5);
-    let bigger = Command::Set { layer: 0, setting: Setting::Size, value: 1.0 };
-    engine.schedule(0, bigger).unwrap();
-    let during = listen(&mut engine, 1);
-    let after = listen(&mut engine, 5);
-    assert!(step_loudness(&during, 1) < step_loudness(&after, 1) + 2.0);
+fn quiet_wood_can_start_to_crackle() {
+    let (mut engine, before) = start(Sound::Fire { size: 0.5, crackle: 0.0 }, 10);
+    let more = Command::Set { layer: 0, setting: Setting::Crackle, value: 1.0 };
+    engine.schedule(0, more).unwrap();
+    let after = listen(&mut engine, 10);
+    assert_eq!(crackles(&before).iter().sum::<usize>(), 0);
+    assert!(crackles(&after).iter().sum::<usize>() > 20);
 }

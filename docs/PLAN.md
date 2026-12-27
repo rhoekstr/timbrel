@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer, a tone, white and brown noise, rain, crickets, wind, surf, a stream and a fire need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer and the sounds so far need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -111,16 +111,16 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks come with the sounds that need them.
 
-**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers every sound there is. This also helps the file format: ten sounds say more about what it needs than three. Until then each sound is plain Rust.
+**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until the format exists, each sound is plain Rust.
 
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
 | 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
 | 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
-| 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. The first four are |
+| 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Wind, surf, the stream and the fire are done. The fan, the drone and the chimes are still to come |
 | **Listen 1** | **Robert says keep, change or drop for each** |
-| 1.4 File format and reader | The sounds move to files with their fingerprints unchanged. Broken files give a clear message |
+| 1.4 File format and reader | All ten sounds move to files with their fingerprints unchanged. Broken files give a clear message |
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
