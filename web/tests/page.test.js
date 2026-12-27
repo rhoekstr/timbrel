@@ -398,6 +398,22 @@ test("Save scene and Open scene reach the files", async (t) => {
   assert.ok(hasAsked);
 });
 
+test("other sites find a name, an icon, and a picture of the size it says", () => {
+  const html = readFileSync(new URL("../dist/index.html", import.meta.url), "utf8");
+  const tag = (name) => html.match(new RegExp(`<meta property="og:${name}" content="([^"]+)"`))[1];
+  assert.ok(tag("image").startsWith(tag("url")));
+  const picture = readFileSync(new URL(`../dist/${tag("image").slice(tag("url").length)}`, import.meta.url));
+  // Where a JPEG keeps its height and width: after the mark that starts its frame.
+  const frame = picture.indexOf(Buffer.from([0xff, 0xc0]));
+  assert.deepEqual([picture.readUInt16BE(frame + 7), picture.readUInt16BE(frame + 5)], [1200, 630]);
+  assert.deepEqual([tag("image:width"), tag("image:height")], ["1200", "630"]);
+  for (const [, icon] of html.matchAll(/rel="[a-z-]*icon" href="([^"]+)"/g)) {
+    readFileSync(new URL(`../dist/${icon}`, import.meta.url));
+  }
+  const [, facts] = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+  assert.equal(JSON.parse(facts).url, tag("url"));
+});
+
 test("the page has every part the console looks for", () => {
   const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
   const html = read("index.html");

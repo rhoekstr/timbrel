@@ -30,6 +30,9 @@ const find = (selector) => document.querySelector(selector);
 const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find("#seed")];
 
 const state = stateFromLink(location.hash);
+// It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
+// takes this address in place of the real one, and the mix would be lost: webkit.org/b/250317.
+if (location.hash) find("link[rel=canonical]").remove();
 /** What is playing now, as a promise, because the speakers take a moment to open. */
 let playing;
 /** What the screens show. It outlasts `playing`, so they follow the fade. */

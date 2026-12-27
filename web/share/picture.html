@@ -1,0 +1,144 @@
+<!doctype html>
+<!--
+  The picture that other sites show beside a link to the console. scripts/take-pictures.sh takes
+  it. This page is not published itself.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Timbrel</title>
+    <link rel="stylesheet" href="../dist/style.css" />
+    <style>
+      body {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 0.5rem;
+        width: 1200px;
+        height: 630px;
+        padding: 0.5rem;
+        overflow: hidden;
+      }
+
+      /* Not where the console puts them */
+      body > * {
+        grid-area: auto;
+      }
+
+      /* In the middle, because some sites cut a square from it */
+      header.panel {
+        flex-direction: column;
+        gap: 0.9rem;
+        padding: 1.25rem 1.7rem 1rem;
+      }
+
+      h1 svg {
+        width: 29rem;
+      }
+
+      header p {
+        flex: none;
+        font-size: 2.4rem;
+        line-height: 1.12;
+      }
+
+      .screens {
+        display: block;
+        min-height: 0;
+        padding: 0.7rem;
+      }
+
+      canvas {
+        height: 100%;
+      }
+
+      .strips {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 0.5rem;
+      }
+
+      .module {
+        display: grid;
+        gap: 1.3rem;
+        justify-items: center;
+        padding: 1rem 0.5rem 1.6rem;
+      }
+
+      h2 {
+        justify-self: center;
+        padding-inline: 0.4rem;
+        font-size: 1.75rem;
+        line-height: 1.3;
+        letter-spacing: 0.03em;
+      }
+
+      .slot {
+        position: relative;
+        width: 5.4rem;
+        height: 0.45rem;
+        border-radius: 0.2rem;
+        background: var(--black);
+      }
+
+      .slot i {
+        position: absolute;
+        top: -0.75rem;
+        left: calc(var(--at) * 1% - 0.6rem);
+        width: 1.2rem;
+        height: 1.95rem;
+        border: 2px solid var(--edge);
+        border-radius: 0.15rem;
+        background: linear-gradient(90deg, #0000 44%, var(--cream) 0 56%, #0000 0), var(--cap);
+        box-shadow: 0 0.2rem 0.3rem #000000a0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="panel">
+      <h1></h1>
+      <p>Rain, wind and crickets, made from code</p>
+    </header>
+    <section class="panel screens"><canvas width="2300" height="490"></canvas></section>
+    <div class="strips"></div>
+    <script type="module">
+      import { Engine } from "../dist/engine.js";
+      import { fetchBytes } from "../dist/timbrel.js";
+
+      const find = (selector) => document.querySelector(selector);
+      const consolePage = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+      find("h1").append(consolePage.querySelector("h1 svg"));
+
+      // Each has its own color, the one it has on the console.
+      const strips = { Rain: 45, Stream: 70, Fire: 30, Crickets: 55, Drone: 80, Wind: 62 };
+      for (const [name, at] of Object.entries(strips)) {
+        const strip = document.createElement("section");
+        strip.className = "panel module";
+        strip.innerHTML = `<h2>${name}</h2><div class="slot" style="--at: ${at}"><i></i></div>`;
+        find(".strips").append(strip);
+      }
+
+      // A real sound, not a drawing of one: 43 thousandths of a second of
+      // the strings, as the engine made them, stretched to fill the screen.
+      const engine = new Engine(await fetchBytes("../dist/timbrel.wasm"), 7);
+      engine.send({ do: "start_strings", layer: 0, tune: 0, tempo: 84, melody: 0.3, touch: 0.5, timing: 0.5, level: 1 });
+      const wave = [];
+      for (let block = 0; block < 1_516; block++) {
+        engine.render();
+        if (block >= 1_500) wave.push(...engine.left);
+      }
+      const { width, height } = find("canvas");
+      const pen = find("canvas").getContext("2d");
+      pen.fillStyle = "#0b1a12";
+      pen.fillRect(0, 0, width, height);
+      pen.strokeStyle = "#5dff8f22";
+      pen.lineWidth = 2;
+      for (let x = width / 12; x < width; x += width / 12) pen.strokeRect(x, -2, 0, height + 4);
+      for (let y = height / 4; y < height; y += height / 4) pen.strokeRect(-2, y, width + 4, 0);
+      const [lowest, highest] = [Math.min(...wave), Math.max(...wave)];
+      Object.assign(pen, { strokeStyle: "#7dffa6", lineWidth: 9, lineJoin: "round", shadowColor: "#5dff8f", shadowBlur: 24 });
+      pen.beginPath();
+      wave.forEach((sample, index) => pen.lineTo((index / wave.length) * width, height * (0.9 - (0.8 * (sample - lowest)) / (highest - lowest))));
+      pen.stroke();
+    </script>
+  </body>
+</html>

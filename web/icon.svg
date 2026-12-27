@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <!-- The first letter of the sign on the console, and the bolts that hold it up. -->
+  <rect width="180" height="180" fill="#d8c48c" />
+  <path d="M0 0H180V180H0ZM9 9V171H171V9Z" fill="#7a3512" fill-rule="evenodd" />
+  <path d="M42 36H138V69H106.5V144H73.5V69H42Z" fill="#7c1d16" />
+  <g fill="#8d897e" stroke="#2a1a10" stroke-width="3">
+    <circle cx="25" cy="25" r="6" />
+    <circle cx="155" cy="25" r="6" />
+    <circle cx="25" cy="155" r="6" />
+    <circle cx="155" cy="155" r="6" />
+  </g>
+</svg>
