@@ -2,10 +2,10 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-**Early days.** Ten sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone and chimes. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
+**Early days.** Eleven sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
-- **Nothing loops.** Sound is made fresh as it plays.
+- **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone can also loop, with the same samples each time before any echo. And the strings can play a tune the same way every time or a little differently, like a person.
 - **Private by design.** No server, no tracking, no recordings.
 
 ## Try it
@@ -28,6 +28,7 @@ engine.set(1, "pan", 0.4)
 engine.set(1, "echo", 0.5)
 engine.start_surf(2, size=0.6, level=0.5)
 engine.set(2, "distance", 0.3)
+engine.set(2, "loop", 45)
 engine.render(seconds=60).save("night.wav")
 ```
 

@@ -12,9 +12,9 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - Stickers fill leftover room. They never touch words or controls, and make way when there are more sounds. No sticker appears twice on the page.
 - Dense, like real equipment. Space is there to group things, not to fill the page.
 - One style of control for each kind of action. The list is at the top of `web/style.css`.
-- On a wide screen there are two sides. The left has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the first two screens stay in view. The history and the needles scroll with the Python.
-- In each box the small knobs, such as Pan and Echo, sit beside the faders in two rows. Robert asked for that on December 26, 2026, to keep the boxes short, and accepts fewer stickers for it. Only a box narrower than 35rem puts them below.
-- A phone, or any window under 992 pixels wide, gets its own layout: two small screens pinned at the top, the other two further down, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
+- On a wide screen there are two sides. The left has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the first two screens stay in view. The history and the needles scroll with the Python.
+- In each box the small knobs, such as Pan and Echo, sit beside the faders in two rows. Robert asked for that on December 26, 2026, to keep the boxes short, and accepts fewer stickers for it. Only a box narrower than 35rem puts them below. The strings have six small knobs and four faders, so their box is taller, with three rows of knobs and the stickers under the switch, and puts the knobs below when it is narrower than 40rem.
+- A phone, or any window under 1024 pixels wide, gets its own layout: two small screens pinned at the top, the other two further down, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
 
 ## How to look
 

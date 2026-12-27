@@ -390,3 +390,55 @@ With the new screens the page needs 0.6 milliseconds of script a frame, up from 
 A small bedtime mixer was built, reviewed and published here overnight. Robert decided the next morning that it is a separate project with its own style and goals. This repository keeps only the library and the console that tests it.
 
 The console went back to the exact files that the review above covers, so nothing in it is new. A fresh reviewer checked the removal and asked for clearer wording in the plan. It also found that two tests of the console had gone with the mixer: that Play can try again when the speakers do not open, and that the screens stay with a new sound while the one before it closes. Both are back. The mixer and its review are in the history, up to commit `9036d2a`. One thing is worth knowing for the next page that works offline: a browser that has opened such a page may keep showing it after the page is deleted, until the site's data is cleared.
+
+## Strings, loops and one key for the whole mix, December 27, 2026
+
+Six separate reviewers. None found a panic, a NaN, an overflow or a loud noise, in 337 runs of random commands and 1,824 hostile links. No sample went above 0.891.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| "Check this device" said it compared eight test pieces and compared seven. The one it skipped was the new one | It uses one list, and a test holds that list to the files in `tests/golden` |
+| A setting changed while a loop blends two rounds took up to 2 seconds, because the fading round kept the old value | Both rounds take it |
+| A looped tone nearly vanished at each join, or swelled | A tone has no loop. It repeats already |
+| The help promised the very same samples each time round, which is not true of the echo that sounds share | It says so, and what else a loop does: where it starts over, and that the first round differs |
+| The key of C was 1,046.5 hertz for strings and 1,050 for chimes, a twentieth of a half step apart | One number for all three sounds. This changed the fingerprints of `porch` and `tunes`, the two pieces with chimes or strings |
+| Tempo could not be set to 60 or 100 beats a minute, and it took many presses of a key to reach the next tune | Knobs for whole numbers move by whole numbers |
+| A link could set a key between two notes while the knob showed one | Rounded |
+| Below 1024 pixels, the six small knobs of the strings bunched on the left, and the panel for the whole mix was twice as wide as it needed | Both fill their row |
+| The cassette sticker's tape was cut off, a tuning fork ran into its words, and the peg sat a pixel off its post | Redrawn |
+| 13 of 17 mistakes planted in the engine got past `cargo test`. Fingerprints caught 7 of them | New tests for the worst: a loop of exactly one second, a sound started again, a new key in later rounds, and a setting changed during a blend |
+| The help for `Engine` did not list strings, loops, key or scale, and nobody said that G to B are below C for chimes and strings | It does now |
+| One function in `layer.rs` timed rounds, started them and blended them. The push of a finger, the highest pitch and the strength of a beat were each worked out twice | Split, and shared |
+
+About 100 lines went as well: a fast path that did what the slow one did, setters that only set, and two Python tests of things the engine's tests and the fingerprints cover.
+
+### Measured
+
+Microseconds for one block of 16 layers, on an Apple M4, as average, 99.9% and slowest. A block has 2,667. Each figure is the fastest of 3 to 8 identical runs, and a second set of runs agreed within 1%, but for the slowest WebAssembly blocks.
+
+| | Native | WebAssembly in Node |
+| --- | --- | --- |
+| 16 sets of strings | 82, 92, 93 | 247, 275, 309 |
+| The same with 4-second loops, so two rounds play half the time | 97, 170, 170 | 283, 520, 522 |
+| 16 drones | 99, 100, 100 | 144, 145, 170 |
+| 16 sets of the biggest bowls | 83, 115, 115 | 86, 117, 117 |
+| 16 fields of 24 crickets | 69, 92, 93 | 95, 123, 131 |
+| 16 brown noises | 9, 9, 10 | 11, 11, 25 |
+
+The review found that brown noise had become 70% slower and that the compiler worked out strings one resonator at a time. Three changes to how the code is laid out fixed both: strings went from 156 to 82 without a loop, and brown noise from 13.6 to 8.9. The samples stayed the same to the last bit. "Check this device" now times looping strings, the heaviest sound.
+
+The engine grew from 189 to 277 kilobytes, because each layer has room for a second round. The WebAssembly file is 27.5 kilobytes compressed, up from 26.3. All thirteen eight-hour checks pass, and so do a thousand rounds of a loop and of a tune.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Give `Strings::new` five numbers and not an array | The linter allows seven arguments, and it already has three others that matter more |
+| Ban loops under two seconds for strings, whose first note comes after one | They do no harm, and the help says how long a round of a tune is |
+| A looped drone swells by up to 4 decibels where two rounds meet, because both hold the same notes | The help says so. Whether it bothers anyone is for Robert to hear |
+| Move the loop knob to the same corner of every box | Taste, for Robert. Knobs fill by column |
+| Show all six stickers of the strings | Its box has room for one or two |
+| Let WebAssembly use SIMD, which takes strings from 247 to about 96 | The page would no longer open on older devices, such as an iPhone before iOS 16.4. Robert's choice. An ordinary mix does not need it |
+| A test for an old key that lingers in a round that is fading out | It lasts two seconds at most, and the fix is one line beside one that has a test |

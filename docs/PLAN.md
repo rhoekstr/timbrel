@@ -126,25 +126,33 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 
-**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
+**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
 
-**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the volume and space of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
+**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
 
 **Gate:** the PRD's phase 1 table, with the changes above.
 
-## Next: phase 1b, loop or vary
+## Phase 1b: loop or vary
+
+Robert asked on December 27 to go on with the library, before his verdicts on the ten sounds. So this phase came ahead of step 1.4, which waits for them.
 
 | Step | Done when |
 | --- | --- |
-| Patterns, shared key and chord, one plucked string | A pattern plays on a steady beat |
-| Exact loop | Passes 2 to 1,000 are identical on the layer, with no gap or click |
-| Three controls: melody, sound, timing | Each at 0 changes nothing. Changed notes always fit the chord |
-| Connected timing wiggle | The link between neighboring notes is measured. The beat holds for an hour |
+| Patterns, shared key and chord, one plucked string | A pattern plays on a steady beat. Done: four short tunes, for eight strings and two bass strings |
+| Exact loop | Passes 2 to 1,000 are identical on the layer, with no gap or click. Done for every sound that never repeats by itself |
+| Three controls: melody, touch, timing | Each at 0 changes nothing. Changed notes always fit the chord. Done |
+| Connected timing wiggle | The link between neighboring notes is measured. The beat holds for an hour. Done: a note is about 0.67 like the one before it, and none is more than 30 ms from its beat |
 | **Listen 3** | **Robert compares no wiggle, unconnected and connected without knowing which is which** |
 
-The first pass of a loop is recorded as it plays, so nothing has to be worked out in advance. That takes about 23 MB for each minute of stereo loop, so loops need a length limit. I suggest 60 seconds.
+**A loop is not a recording.** The first plan was to record each loop as it played, at about 23 MB a minute. Instead a sound that loops starts over from the same seed each time round, and the end of one round fades into the start of the next over two seconds. The seed decides every sample, so the rounds are the same to the last bit, and nothing is stored. A loop lasts from 1 to 600 seconds, and while two rounds blend, that sound takes twice the work.
+
+**Key and scale belong to the whole mix.** The drone used to have a key and the chimes a scale. Now `set_key` moves everything that plays notes, and `set_scale` picks the notes of the chimes and the strings, so they always agree. Links made before this still open with their key and scale.
+
+**Timing** wanders the way a person's does. Six slow wanderings add up, the quickest new at each note and the slowest new every 32 notes, so a late note is mostly followed by late ones. The beat underneath never moves.
+
+Left for later: several sets of strings that share a tempo and wander together, and tunes of your own. Tunes of your own need the file format.
 
 ## Later: a realism round
 
@@ -159,7 +167,7 @@ Only the tuned numbers ship, never the net. The engine stays small, and the same
 
 ## Later phases
 
-Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version have no phase yet, and wait until Robert needs them. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
+Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
 
 ## Main risks
 
@@ -181,5 +189,5 @@ Each has a default, so none holds up the work.
 
 | Question | Default | Needed by |
 | --- | --- | --- |
-| Swap the fan for katydids? | Keep the fan, since steady noise is what many people sleep to. Katydids would be a cheap eleventh, close to crickets | Listen 1 |
+| Swap the fan for katydids? | Keep the fan, since steady noise is what many people sleep to. Katydids would be a cheap extra, close to crickets | Listen 1 |
 | Who takes the listening test? | Five people with headphones, about 15 minutes each | Step 1.7 |
