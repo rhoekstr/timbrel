@@ -49,7 +49,8 @@ export class Engine {
    * @param {{do: "start_tone" | "start_noise" | "start_rain" | "start_crickets" |
    *   "start_brown_noise" | "set" | "set_level" | "stop", layer: number, at?: number,
    *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
-   *   temperature?: number, brightness?: number, swell?: number, setting?: string, value?: number}} command
+   *   temperature?: number, brightness?: number, swell?: number, setting?: string,
+   *   value?: number}} command `setting` is one of `SETTINGS`.
    */
   send({ do: action, layer, at = 0, ...settings }) {
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.

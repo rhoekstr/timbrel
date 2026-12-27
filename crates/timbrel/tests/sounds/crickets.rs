@@ -1,13 +1,13 @@
 use timbrel::{Command, Setting, Sound};
 
-use crate::{SECOND, listen, loudness, peak, start, steps};
+use crate::{SECOND, listen, loudness, peak, start};
 
 fn crickets(count: f32, temperature: f32, seconds: usize) -> Vec<[f32; 2]> {
     start(Sound::Crickets { count, temperature }, seconds).1
 }
 
-/// Each stretch from the start of one chirp to the start of the next. A chirp is a loud
-/// moment that follows at least a sixth of a second of quiet.
+/// Each chirp of a lone cricket and the silence after it. A chirp starts at a loud moment
+/// that follows at least a sixth of a second of quiet.
 fn chirps(heard: &[[f32; 2]]) -> Vec<&[[f32; 2]]> {
     let threshold = peak(heard) / 5.0;
     let (mut starts, mut quiet) = (Vec::new(), SECOND);
@@ -63,22 +63,42 @@ fn more_crickets_are_louder_but_stay_under_the_ceiling() {
 #[test]
 fn each_cricket_has_a_place() {
     let heard = crickets(12.0, 20.0, 20);
-    let loud = peak(&heard) / 4.0;
-    let leans = |a: f32, b: f32| a.abs() > loud && b.abs() < a.abs() / 2.0;
-    assert!(heard.iter().any(|&[left, right]| leans(left, right)));
-    assert!(heard.iter().any(|&[left, right]| leans(right, left)));
+    // Over a whole moment, so that the shimmer, which differs in each ear, cannot pass for
+    // a cricket on one side.
+    let leans: Vec<_> = heard
+        .chunks(SECOND / 50)
+        .filter(|moment| loudness(moment) > loudness(&heard))
+        .map(|moment| {
+            let ear = |ear: usize| moment.iter().map(|frame| frame[ear].powi(2)).sum::<f32>();
+            ear(0) / ear(1)
+        })
+        .collect();
+    assert!(leans.iter().any(|&lean| lean > 2.0) && leans.iter().any(|&lean| lean < 0.5));
 }
 
 #[test]
-fn settings_change_without_a_click() {
+fn a_change_never_jumps() {
+    let sound = Sound::Crickets { count: 24.0, temperature: 35.0 };
+    for (setting, value) in [(Setting::Count, 1.0), (Setting::Temperature, 10.0)] {
+        let [(mut changed, before), (mut same, _)] = [start(sound, 1), start(sound, 1)];
+        changed.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();
+        let [changed, same] = [&mut changed, &mut same].map(|engine| listen(engine, 1));
+        // For the first thousandth of a second, nobody could tell the two apart.
+        let mut moment = changed.iter().zip(&same).take(SECOND / 1_000);
+        let limit = peak(&before) / 50.0;
+        assert!(moment.all(|(a, b)| (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) < limit));
+        assert_ne!(changed, same);
+    }
+}
+
+#[test]
+fn a_change_ends_up_where_it_was_sent() {
     let (mut engine, before) = start(Sound::Crickets { count: 24.0, temperature: 35.0 }, 10);
-    // A click is a step far bigger than any the crickets take by themselves.
-    let biggest_step = |heard: &[[f32; 2]]| peak(&steps(heard, 1));
-    let usual = biggest_step(&before);
     for (setting, value) in [(Setting::Count, 1.0), (Setting::Temperature, 10.0)] {
         engine.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();
-        assert!(biggest_step(&listen(&mut engine, 2)) <= usual * 1.1);
     }
-    // One cricket is left, and it is a cold night.
-    assert!(seconds_per_chirp(&listen(&mut engine, 30)) > 1.2);
+    listen(&mut engine, 2);
+    let after = listen(&mut engine, 30);
+    assert!(loudness(&after) + 2.0 < loudness(&before));
+    assert!(seconds_per_chirp(&after) > 1.2);
 }
