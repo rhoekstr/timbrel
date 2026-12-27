@@ -150,6 +150,17 @@ A C interface, a Swift wrapper and a small mixer app. It passes on a real iPhone
 
 The first pass of a loop is recorded as it plays, so nothing has to be worked out in advance. That takes about 23 MB for each minute of stereo loop, so loops need a length limit. I suggest 60 seconds.
 
+## Later: a realism round
+
+Robert asked for this on December 26: collect real recordings of some of the sounds, and use something like an adversarial neural net to bring ours closer to them. It fits after phase 1, when sounds are files whose numbers a program can change.
+
+1. **Collect recordings.** Public domain or CC0 only, matched for loudness, and from several places and microphones. They stay out of the repository, with a list of sources and licenses in it.
+2. **Train a judge** to tell short clips of ours from real ones. Some recordings are held back, to show whether it learned the sound or only the microphone.
+3. **Tune each sound against the judge.** A search changes the numbers in the sound's file, the judge is trained again on the result, and the two take turns. Where that stops helping, what the judge still hears says which part of the sound needs new code.
+4. **Listen.** Robert compares before and after without knowing which is which. A net can be fooled in ways people are not, so his ears decide.
+
+Only the tuned numbers ship, never the net. The engine stays small, and the same seed still gives the same bits.
+
 ## Later phases
 
 Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.

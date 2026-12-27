@@ -36,9 +36,13 @@ fn peak(heard: &[[f32; 2]]) -> f32 {
     heard.iter().flatten().fold(0.0, |peak, sample| peak.max(sample.abs()))
 }
 
+/// How far each ear moves between one frame and the frame `apart` later.
+fn steps(heard: &[[f32; 2]], apart: usize) -> Vec<[f32; 2]> {
+    let ends = heard.iter().zip(&heard[apart..]);
+    ends.map(|(from, to)| [to[0] - from[0], to[1] - from[1]]).collect()
+}
+
 /// How much of the sound is high, from the size of its steps against its own size.
 fn brightness(heard: &[[f32; 2]]) -> f32 {
-    let steps: Vec<_> =
-        heard.windows(2).map(|pair| [pair[1][0] - pair[0][0], pair[1][1] - pair[0][1]]).collect();
-    loudness(&steps) - loudness(heard)
+    loudness(&steps(heard, 1)) - loudness(heard)
 }

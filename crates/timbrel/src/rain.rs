@@ -9,16 +9,9 @@ use crate::SAMPLE_RATE;
 use crate::drift::Drift;
 use crate::filter::{Resonator, Smoother};
 use crate::glide::Glide;
-use crate::layer::SETTING_FRAMES;
+use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
 use crate::math::{QUARTER_TURN, cosine, exp2, sine};
 use crate::random::Random;
-
-/// How many frames pass between updates of the slow parts.
-const UPDATE_FRAMES: u32 = 64;
-const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
-
-/// How long a setting takes to reach a new value.
-const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
 /// Drops that can sound at once. A downpour averages about 11, and reached 37 in 60 hours.
 const MAX_DROPS: usize = 48;

@@ -18,6 +18,13 @@ pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
 /// How long a change of level takes.
 const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
 
+/// How many frames pass between updates of the slow parts of a sound.
+pub(crate) const UPDATE_FRAMES: u32 = 64;
+pub(crate) const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
+
+/// How long a change of a setting takes, for one that moves once an update.
+pub(crate) const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
+
 #[expect(clippy::large_enum_variant, reason = "all memory is claimed at the start")]
 enum Voice {
     Tone(Tone),
