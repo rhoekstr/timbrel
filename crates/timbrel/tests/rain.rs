@@ -52,7 +52,9 @@ fn harder_rain_is_louder_and_closes_the_gaps_between_drops() {
     assert!(loudness(&light) + 6.0 < loudness(&medium));
     assert!(loudness(&medium) + 6.0 < loudness(&heavy));
     assert!(spikiness(&light) > 24.0);
-    assert!(spikiness(&light) > spikiness(&heavy) + 6.0);
+    assert!(spikiness(&light) > spikiness(&heavy) + 4.0);
+    // Without close drops of its own, a downpour is just static.
+    assert!(spikiness(&heavy) > 16.0);
 }
 
 #[test]
@@ -75,7 +77,8 @@ fn a_setting_changes_gently_and_ends_up_where_it_was_sent() {
     assert!((loudness(&after) - loudness(&rain(1.0, 1.0, 10).1)).abs() < 1.0);
     engine.schedule(0, set(Setting::Distance, 0.0)).unwrap();
     listen(&mut engine, 1);
-    assert!(brightness(&after) + 6.0 < brightness(&listen(&mut engine, 10)));
+    // Even close by, a downpour has a dull roar behind it.
+    assert!(brightness(&after) + 4.0 < brightness(&listen(&mut engine, 10)));
 }
 
 #[test]
@@ -97,7 +100,7 @@ fn rain_never_reaches_the_ceiling_or_wanders_off() {
     let minutes: Vec<_> = (0..10).map(|_| listen(&mut engine, 60)).collect();
     for minute in &minutes {
         assert!(peak(minute) < 1.0);
-        assert!((loudness(minute) + 18.5).abs() < 3.0, "{}", loudness(minute));
+        assert!((loudness(minute) + 22.5).abs() < 3.0, "{}", loudness(minute));
     }
 }
 

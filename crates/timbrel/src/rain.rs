@@ -1,4 +1,9 @@
-//! Rain: a wash of drops too many to count, and closer ones heard one by one.
+//! Rain in three depths: a far wash of drops too many to count, a patter of drops
+//! that blur together in the middle, and close ones heard one by one.
+//!
+//! Up to medium rain, the wash and the close drops are enough. Harder rain would drown
+//! its drops in that wash and turn into static. So the wash moves back and darkens, the
+//! patter fills the middle, and fewer but larger drops land close by.
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
@@ -15,8 +20,8 @@ const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 /// How long a setting takes to reach a new value.
 const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
-/// Drops that can sound at once. A downpour averages about 21.
-const MAX_DROPS: usize = 64;
+/// Drops that can sound at once. A downpour averages about 10, and reached 29 in 24 minutes.
+const MAX_DROPS: usize = 48;
 
 pub(crate) struct Rain {
     intensity: Glide,
@@ -30,6 +35,10 @@ pub(crate) struct Rain {
     wash: [Wash; 2],
     wash_gain: f32,
     wash_noise: Random,
+
+    /// One for each ear.
+    patter: [Patter; 2],
+    patter_gain: f32,
 
     /// The first `drop_count` are sounding.
     drops: [Raindrop; MAX_DROPS],
@@ -60,6 +69,8 @@ impl Rain {
             drop_chance: 0.0,
             drop_timing: random.split(),
             drop_seeds: random.split(),
+            patter: [Patter::new(random.split()), Patter::new(random.split())],
+            patter_gain: 0.0,
         }
     }
 
@@ -86,6 +97,10 @@ impl Rain {
         let noise = self.wash_noise.next_pair();
         let mut left = self.wash[0].next(noise.0) * self.wash_gain;
         let mut right = self.wash[1].next(noise.1) * self.wash_gain;
+        if self.patter_gain > 0.0 {
+            left += self.patter[0].next() * self.patter_gain;
+            right += self.patter[1].next() * self.patter_gain;
+        }
         let mut index = 0;
         while index < self.drop_count {
             let drop = &mut self.drops[index];
@@ -108,17 +123,23 @@ impl Rain {
         let intensity = (self.intensity.next() + wander).clamp(0.0, 1.0);
         let distance = self.distance.next();
         let nearness = 1.0 - distance;
+        // From 0 in medium rain to 1 in a downpour, starting gently.
+        let excess = (2.0 * intensity - 1.0).max(0.0);
+        let heaviness = excess * excess;
 
-        // Every number here and in `Raindrop::new` was tuned by measuring, and waits for
-        // people to judge it by ear. Adding 1 inside `exp2` doubles the result, or adds
-        // 6 dB. From 25 drops a second in a drizzle to 1,600 in a downpour:
-        let drops_per_second = 25.0 * exp2(6.0 * intensity);
+        // Every number here and in the layers below was tuned by measuring, and people
+        // judge it by ear. Adding 1 inside `exp2` doubles the result, or adds 6 dB.
+        // From 25 drops a second in a drizzle to 650 in a downpour:
+        let drops_per_second = 25.0 * exp2(6.0 * intensity - 1.3 * heaviness);
         self.drop_chance = drops_per_second / SAMPLE_RATE as f32;
-        // Together these two keep a full downpour under the ceiling.
-        self.drop_gain = 0.28 * nearness * nearness;
-        self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance);
+        // Together these three keep a full downpour under the ceiling.
+        self.drop_gain = 0.28 * nearness * nearness * (1.0 + 0.4 * heaviness);
+        self.patter_gain = 0.2 * nearness * heaviness;
+        self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance - 0.2 * heaviness);
+        // The harder it rains, the farther off the wash seems.
+        let dullness = distance + 0.6 * nearness * heaviness;
         for wash in &mut self.wash {
-            wash.set_color(intensity, distance);
+            wash.set_color(intensity, dullness);
         }
     }
 
@@ -133,7 +154,7 @@ impl Rain {
     }
 }
 
-/// One ear's share of all the drops that are too far or too many to pick out.
+/// One ear's share of all the drops that are too far to pick out.
 struct Wash {
     rumble: Smoother,
     body: Smoother,
@@ -145,11 +166,11 @@ impl Wash {
         Self { rumble: Smoother::new(), body: Smoother::new(), hiss: Smoother::new() }
     }
 
-    fn set_color(&mut self, intensity: f32, distance: f32) {
+    fn set_color(&mut self, intensity: f32, dullness: f32) {
         // Heavier rain sounds deeper. Air and leaves dull rain that is far away.
         self.rumble.set_cutoff(400.0 - 250.0 * intensity);
-        self.body.set_cutoff(1_200.0 * exp2(-distance));
-        self.hiss.set_cutoff(8_000.0 * exp2(-3.0 * distance));
+        self.body.set_cutoff(1_200.0 * exp2(-dullness));
+        self.hiss.set_cutoff(8_000.0 * exp2(-3.0 * dullness));
     }
 
     fn next(&mut self, noise: f32) -> f32 {
@@ -157,6 +178,41 @@ impl Wash {
         let sum = 0.35 * hiss + self.body.next(hiss);
         // Taking the lows away leaves the rest.
         sum - self.rumble.next(sum)
+    }
+}
+
+/// One ear's share of the drops in the middle: tiny bursts of noise at random moments,
+/// most of them faint. As uneven as real drops, and far cheaper than making each one.
+struct Patter {
+    random: Random,
+    burst: f32,
+    hiss: Smoother,
+    rumble: Smoother,
+}
+
+impl Patter {
+    fn new(random: Random) -> Self {
+        let [mut hiss, mut rumble] = [Smoother::new(), Smoother::new()];
+        hiss.set_cutoff(6_000.0);
+        rumble.set_cutoff(1_200.0);
+        Self { random, burst: 0.0, hiss, rumble }
+    }
+
+    fn next(&mut self) -> f32 {
+        /// The chance of a burst on any one frame, for 500 a second.
+        const CHANCE: f32 = 500.0 / SAMPLE_RATE as f32;
+
+        let (noise, luck) = self.random.next_pair();
+        // A burst is gone in a few thousandths of a second.
+        self.burst *= 0.985;
+        // Below 1 for a burst, and then evenly spread.
+        let away = luck.abs() / CHANCE;
+        if away < 1.0 {
+            // A few land close, and most farther off.
+            self.burst += 0.1 / (0.1 + away);
+        }
+        let hiss = self.hiss.next(noise * self.burst);
+        hiss - self.rumble.next(hiss)
     }
 }
 
@@ -234,6 +290,7 @@ mod tests {
         }
         assert_eq!(rain.drop_count, MAX_DROPS);
     }
+
     #[test]
     fn rain_far_away_has_no_single_drops() {
         let mut rain = Rain::new(1.0, 1.0, Random::new(7));

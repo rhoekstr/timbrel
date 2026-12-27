@@ -13,7 +13,7 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start. It is about 64 kilobytes, so mind small stacks.
+/// All of its memory is inside it from the start. It is about 50 kilobytes, so mind small stacks.
 pub struct Engine {
     seed: u64,
     position: u64,
