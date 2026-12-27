@@ -23,6 +23,13 @@ const SHOWN = 1024;
 /** The most a quiet sound is magnified. */
 const MAX_ZOOM = 12;
 
+/** The quietest peak that counts as a sound, about 60 decibels below full. */
+const SOUNDING = 0.001;
+/** Peaks above this are close to the limit of 1, where a sound starts to break up. */
+const HOT = 0.85;
+/** How long a lamp stays lit after a peak, in milliseconds, so nobody misses it. */
+const LAMP_TIME = 700;
+
 /** Listens to an audio node on behalf of the screens. */
 export function createAnalyser(output) {
   const analyser = new AnalyserNode(output.context, {
@@ -55,14 +62,16 @@ export function findTrigger(wave, latest) {
 
 /**
  * Draws both screens until the page closes. `getView` gives the analyser to listen
- * to, or none for a silent radio, and how the two switches under the screens are set.
+ * to, or none if all is silent, and how the two switches under the screens are set.
+ * `showLamps` hears whether there is a sound and whether it is close to the limit.
  */
-export function runMeters(scope, spectrum, getView) {
+export function runMeters(scope, spectrum, getView, showLamps) {
   const wave = new Float32Array(2048);
   const slices = new Float32Array(SLICES);
   const heights = new Float32Array(BANDS);
   const peaks = new Float32Array(BANDS);
   let zoom = 1;
+  let [lastSound, lastHot] = [-Infinity, -Infinity];
   let wasStill = false;
   let before = performance.now();
   // Fewer updates for people who ask for less movement.
@@ -76,7 +85,7 @@ export function runMeters(scope, spectrum, getView) {
 
     const { analyser, holdWave, showPeaks } = getView();
     // Once everything has faded, the picture stays as it is, which saves battery.
-    const isStill = !analyser && !holdWave && peaks.every((peak) => peak === 0);
+    const isStill = !analyser && !holdWave && peaks.every((peak) => peak === 0) && now - lastSound > LAMP_TIME;
     if (isStill && wasStill && fits(scope) && fits(spectrum)) return;
     wasStill = isStill;
     if (analyser) {
@@ -87,6 +96,9 @@ export function runMeters(scope, spectrum, getView) {
       slices.fill(-Infinity);
     }
     const loudest = wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+    if (loudest > SOUNDING) lastSound = now;
+    if (loudest > HOT) lastHot = now;
+    showLamps({ isSounding: now - lastSound < LAMP_TIME, isHot: now - lastHot < LAMP_TIME });
     // Quiet sounds are magnified, slowly enough that single drops still stand out.
     zoom += (Math.min(0.8 / Math.max(loudest, 1e-6), MAX_ZOOM) - zoom) * Math.min(1, seconds * 1.5);
     if (!holdWave) drawScope(scope, wave, Math.min(zoom, 0.95 / Math.max(loudest, 1e-6)));

@@ -7,7 +7,8 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 
 ## What the page should be
 
-- A rugged field radio from the Vietnam era: olive-drab steel, stenciled labels, chrome and black bakelite. Worn, never cute. No wood.
+- The battered mixing desk of a punk studio: chipped enamel in many colors, names on label tape, stickers, and TIMBREL on a dingy placard. Worn and loud, never cute. No wood grain, and nothing military: no olive, stencils or camouflage.
+- A sound has the same color on its stick and on its dials. Every lamp reports something true, and none is only a decoration.
 - Dense, like real equipment. Space is there to group things, not to fill the page.
 - One style of control for each kind of action. The list is at the top of `web/style.css`.
 - On a wide screen there are two sides. The left has Play and Stop, the screens, the on/off sticks, the Python and the links. The right has the seed and the dials. The two sides scroll separately, so the screens stay in view.

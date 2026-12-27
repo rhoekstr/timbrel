@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Every sound in Timbrel, with a dial for every setting and the Python to match." />
-    <meta name="theme-color" content="#1d1f17" />
+    <meta name="theme-color" content="#14110f" />
     <title>Timbrel console</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="console.js"></script>
@@ -13,7 +13,7 @@
     <main class="set">
       <header class="panel">
         <h1>
-          <svg viewBox="0 0 476 100" role="img" aria-label="Timbrel"><path d="M0 0L26 0L26 20L0 20ZM34 0L60 0L60 20L34 20ZM20 26L40 26L40 100L20 100ZM74 0L94 0L94 100L74 100ZM108 0L126 0L126 100L108 100ZM170 0L188 0L188 100L170 100ZM132 0L145 34L145 72L132 38ZM164 0L151 34L151 72L164 38ZM202 0L222 0L222 100L202 100ZM228 0L250 0L260 10L260 40L252 47L240 47L240 20L228 20ZM240 53L252 53L262 60L262 90L252 100L228 100L228 80L240 80ZM276 0L296 0L296 100L276 100ZM302 0L326 0L336 10L336 48L326 58L302 58L302 38L316 38L316 20L302 20ZM304 64L324 64L338 100L318 100ZM352 0L372 0L372 100L352 100ZM378 0L408 0L408 20L378 20ZM378 40L402 40L402 60L378 60ZM378 80L408 80L408 100L378 100ZM422 0L442 0L442 100L422 100ZM448 80L476 80L476 100L448 100Z" /></svg>
+          <svg viewBox="0 0 474 100" role="img" aria-label="Timbrel"><path fill-rule="evenodd" d="M0 0H64V22H43V100H21V22H0ZM76 0H98V100H76ZM112 100V0H136L154 48L172 0H196V100H175V50L161 88H147L133 50V100ZM210 0H258L270 12V40L262 49L272 58V88L260 100H210ZM232 20V40H248V20ZM232 59V80H250V59ZM286 0H336L348 12V48L336 60L352 100H328L314 62H308V100H286ZM308 20V42H326V20ZM364 0H414V21H386V39H408V60H386V79H414V100H364ZM426 0H448V79H474V100H426Z" /></svg>
         </h1>
         <a class="home" href="https://www.awrylabs.com" aria-label="awryLabs home page"><i>awry</i><b>Labs</b></a>
         <p>Sound made from code, in your browser. No recordings, and nothing is sent anywhere. Turn your volume down, then press Play to hear rain.</p>
@@ -21,7 +21,11 @@
 
       <div class="watch">
         <section class="panel transport" aria-label="Playback">
-          <span class="lamp" aria-hidden="true"></span>
+          <p class="lamps" aria-hidden="true">
+            <span class="lamp" id="power">On</span>
+            <span class="lamp" id="signal">Signal</span>
+            <span class="lamp" id="hot">Hot</span>
+          </p>
           <div class="flipper">
             <button type="button" id="play" aria-pressed="false">Play</button>
             <button type="button" id="stop" aria-pressed="true">Stop</button>
@@ -53,13 +57,14 @@
 
         <section class="panel readout" aria-labelledby="python-title">
           <h2 id="python-title">The same sound in Python</h2>
+          <p class="lamp" id="match" role="status"></p>
           <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
           <p class="buttons">
             <button type="button" id="copy-code">Copy code</button>
             <button type="button" id="copy-link">Copy link to this sound</button>
             <span id="copied" role="status"></span>
           </p>
-          <p>This code makes the sound you hear after pressing Play, sample for sample. If you change a control while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different.</p>
+          <p>This code makes the sound you hear after pressing Play, sample for sample. If you change something while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different.</p>
         </section>
 
         <details class="panel">
@@ -89,13 +94,13 @@
         <span aria-hidden="true">On</span>
         <input type="checkbox" role="switch" />
         <span aria-hidden="true">Off</span>
-        <span class="name"></span>
+        <span class="name lamp"></span>
       </label>
     </template>
 
     <template id="module">
       <section class="panel module">
-        <h2></h2>
+        <h2 class="lamp"></h2>
         <div class="dials"></div>
       </section>
     </template>

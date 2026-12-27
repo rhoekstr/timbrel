@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- Four screws for the corners of a panel, used as a border image. No two sit the same way. -->
+  <radialGradient id="head" cx="0.35" cy="0.3"><stop stop-color="#d0ccc0" /><stop offset="0.6" stop-color="#7d796f" /><stop offset="1" stop-color="#3a3731" /></radialGradient>
+  <g id="screw"><circle cx="16" cy="16" r="8.5" fill="#100d0a" /><circle cx="16" cy="16" r="7.5" fill="url(#head)" /></g>
+  <use href="#screw" x="64" /><use href="#screw" y="64" /><use href="#screw" x="64" y="64" />
+  <path d="M11 11L21 21M75 18L85 14M17 74L15 86M75 76L85 84" stroke="#1a1612" stroke-width="2.4" />
+</svg>

@@ -26,6 +26,8 @@ const state = stateFromLink(location.hash);
 let playing;
 /** What the screens show. It outlasts `playing`, so they follow the fade. */
 let analyser;
+/** The Python on the page. */
+let python;
 
 function showProblem(message) {
   find("#problem").textContent = message;
@@ -94,11 +96,25 @@ function showPlaying() {
   playButton.setAttribute("aria-pressed", String(Boolean(playing)));
   stopButton.setAttribute("aria-pressed", String(!playing));
   document.body.classList.toggle("playing", Boolean(playing));
+  // Play starts from exactly what the Python says.
+  showMatch(true);
+}
+
+/** Says whether the Python still makes the sound that is playing. */
+function showMatch(matches) {
+  find("#match").classList.toggle("lit", Boolean(playing) && matches);
+  find("#match").textContent = !playing
+    ? "Ready to play"
+    : matches ? "Matches what you hear" : "Changed since you pressed Play";
 }
 
 function showPython() {
+  const before = python;
+  python = pythonFor(state);
+  if (python === before) return;
+  if (playing) showMatch(false);
   // A line too long for the page wraps with an indent, so each line is its own block.
-  const lines = pythonFor(state).split("\n").map((line) => {
+  const lines = python.split("\n").map((line) => {
     const block = document.createElement("span");
     block.textContent = `${line}\n`;
     return block;
@@ -204,6 +220,7 @@ function showResults(rows) {
 
 SOUNDS.forEach(addSound);
 showPython();
+showPlaying();
 seedInput.value = state.seed;
 playButton.addEventListener("click", play);
 stopButton.addEventListener("click", stop);
@@ -211,7 +228,7 @@ seedInput.addEventListener("change", () => {
   if (seedInput.reportValidity()) state.seed = seedInput.valueAsNumber;
   showPython();
 });
-find("#copy-code").addEventListener("click", () => copy(pythonFor(state), "Code copied"));
+find("#copy-code").addEventListener("click", () => copy(python, "Code copied"));
 find("#copy-link").addEventListener("click", () => {
   copy(new URL(linkFor(state), location.href).href, "Link copied");
 });
@@ -222,4 +239,7 @@ runMeters(find("#scope"), find("#spectrum"), () => ({
   analyser,
   holdWave: find("#hold").checked,
   showPeaks: find("#peaks").checked,
-}));
+}), ({ isSounding, isHot }) => {
+  find("#signal").classList.toggle("lit", isSounding);
+  find("#hot").classList.toggle("lit", isHot);
+});

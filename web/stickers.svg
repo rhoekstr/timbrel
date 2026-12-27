@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 90" width="230" height="90">
+  <!-- Three stickers, slapped on by three different bands. -->
+  <g stroke-linejoin="round">
+    <g transform="rotate(-9 45 45)">
+      <path d="M8 26H92V66H8Z" fill="#efe8d8" />
+      <path d="M12 30H22V40H12ZM32 30H42V40H32ZM52 30H62V40H52ZM72 30H82V40H72ZM22 40H32V51H22ZM42 40H52V51H42ZM62 40H72V51H62ZM82 40H88V51H82ZM12 51H22V62H12ZM32 51H42V62H32ZM52 51H62V62H52ZM72 51H82V62H72Z" fill="#1b1511" />
+      <path d="M92 26V38L82 26Z" fill="#a89f8c" />
+    </g>
+    <g transform="rotate(8 128 45)">
+      <circle cx="128" cy="45" r="33" fill="#efe8d8" /><circle cx="128" cy="45" r="29" fill="#e0407f" />
+      <path d="M136 17L111 50H126L119 74L146 40H130Z" fill="#ffe34d" stroke="#1b1511" stroke-width="3" />
+    </g>
+    <path d="M192 12L201 33L223 32L207 48L216 69L195 58L177 73L180 51L161 39L184 34Z" fill="#7be0c4" stroke="#efe8d8" stroke-width="6" />
+    <path d="M192 12L201 33L223 32L207 48L216 69L195 58L177 73L180 51L161 39L184 34Z" fill="#35b8a0" stroke="#1b1511" stroke-width="2" />
+  </g>
+</svg>
