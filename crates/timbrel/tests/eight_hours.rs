@@ -1,0 +1,140 @@
+//! Leaves each of the ten sounds on for a night, and checks that the last hour is as good as
+//! the first. The test tone and the plain noise are left out.
+//!
+//! This takes minutes, so it runs every night and not on every push. To run it yourself:
+//! `cargo test --package timbrel --test eight_hours -- --ignored`
+
+use std::collections::HashSet;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Sound};
+
+const HOURS: usize = 8;
+const SECONDS: usize = HOURS * 3_600;
+const BLOCKS_PER_SECOND: usize = SAMPLE_RATE as usize / BLOCK_FRAMES;
+
+/// What one ear keeps of a night: enough to tell whether anything went wrong in it.
+#[derive(Default)]
+struct Ear {
+    /// The average power in each second.
+    power: Vec<f64>,
+    /// The sharpest bend in each hour. A click is a sharp bend.
+    sharpest: [f32; HOURS],
+    peak: f32,
+    blocks_heard: HashSet<u64>,
+    /// The last two samples.
+    before: [f32; 2],
+}
+
+impl Ear {
+    /// Takes in one block, and returns its power.
+    fn hear(&mut self, block: &[f32; BLOCK_FRAMES], hour: usize) -> f64 {
+        let mut power = 0.0;
+        let mut hasher = DefaultHasher::new();
+        for &sample in block {
+            assert!(sample.is_finite());
+            sample.to_bits().hash(&mut hasher);
+            self.peak = self.peak.max(sample.abs());
+            let bend = (sample - 2.0 * self.before[1] + self.before[0]).abs();
+            self.sharpest[hour] = self.sharpest[hour].max(bend);
+            self.before = [self.before[1], sample];
+            power += f64::from(sample).powi(2);
+        }
+        // Silence between chimes may repeat.
+        let is_silent = block.iter().all(|sample| sample.abs() <= 1e-5);
+        assert!(is_silent || self.blocks_heard.insert(hasher.finish()), "hour {hour} repeats");
+        power
+    }
+}
+
+fn listen_all_night(sound: Sound) -> [Ear; 2] {
+    let mut engine = Engine::new(7);
+    engine.schedule(0, Command::Start { layer: 0, sound, level: 0.5 }).unwrap();
+    let mut blocks = [[0.0_f32; BLOCK_FRAMES]; 2];
+    let mut ears = [Ear::default(), Ear::default()];
+
+    for second in 0..SECONDS {
+        let mut power = [0.0; 2];
+        for _ in 0..BLOCKS_PER_SECOND {
+            let [left, right] = &mut blocks;
+            engine.render(left, right);
+            for ((ear, block), power) in ears.iter_mut().zip(&blocks).zip(&mut power) {
+                *power += ear.hear(block, second / 3_600);
+            }
+        }
+        for (ear, power) in ears.iter_mut().zip(power) {
+            ear.power.push(power / f64::from(SAMPLE_RATE));
+        }
+    }
+    assert_eq!(engine.broken_layers(), 0);
+    ears
+}
+
+fn decibels(power: &[f64]) -> f64 {
+    10.0 * (power.iter().sum::<f64>() / power.len() as f64).log10()
+}
+
+/// How much a night looks like itself, moved by `seconds`: 1 if it is the
+/// same, and near 0 if it has nothing to do with it.
+fn likeness(changes: &[f64], seconds: usize) -> f64 {
+    let average = changes.iter().sum::<f64>() / changes.len() as f64;
+    let spread: f64 = changes.iter().map(|one| (one - average).powi(2)).sum();
+    let pairs = changes.iter().zip(&changes[seconds..]);
+    pairs.map(|(one, other)| (one - average) * (other - average)).sum::<f64>() / spread
+}
+
+/// `wander` is how many decibels one hour may differ from the whole night.
+fn check(sound: Sound, wander: f64) {
+    for ear in listen_all_night(sound) {
+        check_ear(&ear, wander);
+    }
+}
+
+fn check_ear(night: &Ear, wander: f64) {
+    let steady = &night.power[2..];
+    let usual = decibels(steady);
+    for hour in steady.chunks(3_600) {
+        let hour = decibels(hour);
+        assert!((hour - usual).abs() < wander, "{hour} decibels, and {usual} usually");
+    }
+
+    // Against the smoothest hour, so that a click in the first hour shows too.
+    let [smoothest, sharpest] =
+        [f32::min, f32::max].map(|pick| night.sharpest.into_iter().reduce(pick).unwrap());
+    assert!(sharpest < 2.0 * smoothest, "a click? {:?}", night.sharpest);
+    assert!(night.peak < 0.89, "{}", night.peak);
+
+    let loudness: Vec<_> = steady.iter().map(|power| (power + 1e-9).log10()).collect();
+    // From each second to the next, because slow weather is like itself for many minutes.
+    let changes: Vec<_> = loudness.windows(2).map(|pair| pair[1] - pair[0]).collect();
+    let (alike, seconds) = (120..SECONDS / 2)
+        .map(|seconds| (likeness(&changes, seconds), seconds))
+        .max_by(|one, other| one.0.total_cmp(&other.0))
+        .unwrap();
+    assert!(alike < 0.2, "it repeats after {seconds} seconds: {alike}");
+}
+
+macro_rules! nights {
+    ($($name:ident: $sound:expr, $wander:expr;)*) => {
+        $(
+            #[test]
+            #[ignore = "takes minutes"]
+            fn $name() {
+                check($sound, $wander);
+            }
+        )*
+    };
+}
+
+nights! {
+    rain: Sound::Rain { intensity: 0.5, distance: 0.1 }, 1.5;
+    crickets: Sound::Crickets { count: 12.0, temperature: 22.0 }, 0.5;
+    brown_noise: Sound::BrownNoise { brightness: 0.3, swell: 1.0 }, 0.5;
+    wind: Sound::Wind { strength: 0.5, gustiness: 0.5 }, 1.0;
+    surf: Sound::Surf { size: 0.6 }, 1.0;
+    stream: Sound::Stream { flow: 0.5 }, 0.5;
+    fire: Sound::Fire { size: 0.5, crackle: 0.5 }, 1.0;
+    fan: Sound::Fan { speed: 0.5 }, 0.5;
+    drone: Sound::Drone { key: 2.0, warmth: 0.4, movement: 0.5 }, 1.0;
+    chimes: Sound::Chimes { pace: 0.5, size: 0.2, scale: 2.0 }, 2.0;
+}
