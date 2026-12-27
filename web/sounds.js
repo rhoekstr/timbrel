@@ -39,7 +39,7 @@ export const SOUNDS = [
         value: 224,
         isTuned: true,
         range: [20, 20_000],
-        show: (hertz) => `${hertz} Hz`,
+        show: (hertz) => `${Math.round(hertz)} Hz`,
         // Each octave gets the same width, as it does to the ear.
         toValue: (dial) => Math.round(20 * 1000 ** dial),
         toDial: (hertz) => Math.log(hertz / 20) / Math.log(1000),
@@ -119,7 +119,7 @@ export function stateFromLink(link) {
   const words = new URLSearchParams(link.slice(1));
   if (!words.has("v")) return state;
 
-  const seed = Number(words.get("seed") ?? NaN);
+  const seed = Number(words.get("seed")?.trim() || NaN);
   if (Number.isSafeInteger(seed) && seed >= 0) state.seed = seed;
   for (const [layer, sound] of state.sounds.entries()) {
     sound.on = false;

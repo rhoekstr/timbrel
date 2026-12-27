@@ -8,13 +8,16 @@ import { SAMPLE_RATE } from "./engine.js";
  * later. See `Engine.send` for what a command can hold. `resume` wakes the sound after
  * a phone call or a locked screen, also from a tap. `close` ends it at once, so send
  * each layer a `stop` and let it fade first. `output` is the audio node, for a meter.
+ * `onProblem` hears what went wrong, and `onEnd` is called if the engine stopped for good.
  *
- * @param {{seed?: number, commands?: object[], onProblem?: (message: string) => void}} [options]
+ * @param {{seed?: number, commands?: object[], onProblem?: (message: string) => void,
+ *   onEnd?: () => void}} [options]
  */
 export async function startTimbrel({
   seed = Date.now(),
   commands = [],
   onProblem = console.error,
+  onEnd = () => {},
 } = {}) {
   const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "playback" });
   try {
@@ -31,7 +34,10 @@ export async function startTimbrel({
       processorOptions: { bytes, seed, commands },
     });
     node.port.onmessage = ({ data }) => onProblem(data);
-    node.onprocessorerror = () => onProblem("the sound engine stopped unexpectedly");
+    node.onprocessorerror = () => {
+      onProblem("the sound engine stopped unexpectedly");
+      onEnd();
+    };
     node.connect(context.destination);
     return {
       send: (command) => node.port.postMessage(command),

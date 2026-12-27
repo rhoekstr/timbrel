@@ -18,8 +18,13 @@ const PEAK_FALL = 7;
 /** How far a bar falls each second, in lights. */
 const BAR_FALL = 40;
 
-/** How many of the latest samples the scope and the lamps look at. */
+/** How many of the latest samples the scope looks at. */
 const WAVE = 2048;
+/**
+ * How many the lamps look at, a third of a second. The page looks four times a second for
+ * people who ask for less movement, and no peak may slip through in between.
+ */
+const EAR = 16_384;
 /** How many samples cross the scope. */
 const SHOWN = 1024;
 /** The most a quiet sound is magnified. */
@@ -29,10 +34,7 @@ const MAX_ZOOM = 12;
 const SOUNDING = 0.001;
 /** A peak above this, in either ear, is close to the limit of 1, where sound breaks up. */
 const HOT = 0.85;
-/**
- * How long a lamp stays lit after a peak, in milliseconds, so that it can be seen. For
- * people who ask for less movement the page looks less often, and can miss a short one.
- */
+/** How long a lamp stays lit after a peak, in milliseconds, so that it can be seen. */
 const LAMP_TIME = 700;
 
 /**
@@ -46,16 +48,16 @@ export function createAnalysers(output) {
   const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
   output.connect(splitter);
   const ears = [0, 1].map((ear) => {
-    const analyser = new AnalyserNode(context, { fftSize: WAVE });
+    const analyser = new AnalyserNode(context, { fftSize: EAR });
     splitter.connect(analyser, ear);
     return analyser;
   });
   return { both, ears };
 }
 
-/** The furthest the wave gets from zero. */
+/** The furthest the wave gets from zero. A sample that is not a number counts as silence. */
 export function peakOf(wave) {
-  return wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  return wave.reduce((most, sample) => Math.max(most, Math.abs(sample) || 0), 0);
 }
 
 /** The loudness of each band in decibels. Each one is an equal step for the ear. */
@@ -85,6 +87,7 @@ export function findTrigger(wave, latest) {
  */
 export function runMeters(scope, spectrum, getView, showLamps) {
   const wave = new Float32Array(WAVE);
+  const heard = new Float32Array(EAR);
   const slices = new Float32Array(SLICES);
   const heights = new Float32Array(BANDS);
   const peaks = new Float32Array(BANDS);
@@ -109,8 +112,8 @@ export function runMeters(scope, spectrum, getView, showLamps) {
     let loudestEar = 0;
     if (analysers) {
       for (const ear of analysers.ears) {
-        ear.getFloatTimeDomainData(wave);
-        loudestEar = Math.max(loudestEar, peakOf(wave));
+        ear.getFloatTimeDomainData(heard);
+        loudestEar = Math.max(loudestEar, peakOf(heard));
       }
       analysers.both.getFloatTimeDomainData(wave);
       analysers.both.getFloatFrequencyData(slices);

@@ -120,6 +120,7 @@ test("a hostile link cannot leave the allowed ranges", () => {
     for (const command of startCommands(state)) engine.send(command);
     new Engine(bytes, state.seed);
   }
+  for (const blank of ["", "+", "x"]) assert.equal(stateFromLink(`#v=1&seed=${blank}`).seed, 7);
   assert.equal(stateFromLink("#v=1&rain.level=7").sounds[0].settings.level, 1);
 });
 
