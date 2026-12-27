@@ -3,36 +3,86 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Timbrel test page</title>
+    <meta name="description" content="Every sound in Timbrel, with a dial for every setting and the Python to match." />
+    <meta name="theme-color" content="#1d1f17" />
+    <title>Timbrel console</title>
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="page.js"></script>
+    <script type="module" src="console.js"></script>
   </head>
   <body>
-    <main>
-      <h1>Timbrel</h1>
-      <p>A test page. Every sample is made in your browser, and nothing is sent anywhere.</p>
+    <main class="set">
+      <header class="panel">
+        <h1>
+          <svg viewBox="0 0 476 100" role="img" aria-label="Timbrel"><path d="M0 0L26 0L26 20L0 20ZM34 0L60 0L60 20L34 20ZM20 26L40 26L40 100L20 100ZM74 0L94 0L94 100L74 100ZM108 0L126 0L126 100L108 100ZM170 0L188 0L188 100L170 100ZM132 0L145 34L145 72L132 38ZM164 0L151 34L151 72L164 38ZM202 0L222 0L222 100L202 100ZM228 0L250 0L260 10L260 40L252 47L240 47L240 20L228 20ZM240 53L252 53L262 60L262 90L252 100L228 100L228 80L240 80ZM276 0L296 0L296 100L276 100ZM302 0L326 0L336 10L336 48L326 58L302 58L302 38L316 38L316 20L302 20ZM304 64L324 64L338 100L318 100ZM352 0L372 0L372 100L352 100ZM378 0L408 0L408 20L378 20ZM378 40L402 40L402 60L378 60ZM378 80L408 80L408 100L378 100ZM422 0L442 0L442 100L422 100ZM448 80L476 80L476 100L448 100Z" /></svg>
+        </h1>
+        <a class="home" href="https://www.awrylabs.com" aria-label="awryLabs home page"><i>awry</i><b>Labs</b></a>
+        <p>Sound made from code, in your browser. No recordings, and nothing is sent anywhere.</p>
+      </header>
 
-      <section aria-labelledby="play">
-        <h2 id="play">Play</h2>
-        <p>Start with your volume low.</p>
-        <div class="sound">
-          <button type="button" aria-pressed="false" data-sound="tone">Tone</button>
-          <label>Level <input type="range" min="0" max="1" step="0.01" value="0.2" /></label>
-        </div>
-        <div class="sound">
-          <button type="button" aria-pressed="false" data-sound="noise">Noise</button>
-          <label>Level <input type="range" min="0" max="1" step="0.01" value="0.1" /></label>
-        </div>
-        <p id="problem" role="alert"></p>
+      <section class="panel screens" aria-label="Screens">
+        <figure>
+          <canvas id="scope" role="img" aria-label="Waveform of the sound that is playing"></canvas>
+          <figcaption>Oscilloscope</figcaption>
+        </figure>
+        <figure>
+          <canvas id="spectrum" role="img" aria-label="Loudness of each pitch, low on the left to high on the right"></canvas>
+          <figcaption><span>40 Hz</span> Spectrum <span>18 kHz</span></figcaption>
+        </figure>
       </section>
 
-      <section aria-labelledby="check">
-        <h2 id="check">Check this device</h2>
-        <p>Compares the first ten seconds made here with the ones on file, then times a minute of noise.</p>
+      <section class="panel transport" aria-label="Playback">
+        <span class="lamp" aria-hidden="true"></span>
+        <button type="button" id="play" aria-pressed="false">Play</button>
+        <button type="button" id="stop">Stop</button>
+        <label class="seed">
+          Seed
+          <input id="seed" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" value="7" required />
+        </label>
+      </section>
+      <p id="problem" role="alert"></p>
+
+      <div id="modules"></div>
+
+      <section class="panel readout" aria-labelledby="python-title">
+        <h2 id="python-title">The same sound in Python</h2>
+        <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
+        <p>
+          <button type="button" id="copy">Copy code</button>
+          <span id="copied" role="status"></span>
+        </p>
+        <p class="note">It gives the sound you hear from pressing Play, sample for sample, until you move a dial. A new seed takes effect the next time you press Play.</p>
+      </section>
+
+      <details class="panel">
+        <summary>Check this device</summary>
+        <p>Compares two sounds made here with the ones on file, then times a minute of eight downpours at once. It takes a few seconds.</p>
         <button type="button" id="run">Run the check</button>
         <dl id="results" aria-live="polite"></dl>
-      </section>
+      </details>
+
+      <footer class="panel"><a href="https://github.com/rhoekstr/timbrel">Source and plans on GitHub</a></footer>
     </main>
+
+    <template id="module">
+      <section class="panel module">
+        <h2></h2>
+        <label class="power">
+          <input type="checkbox" role="switch" />
+          <span aria-hidden="true">On</span>
+          <span aria-hidden="true">Off</span>
+        </label>
+        <div class="dials"></div>
+      </section>
+    </template>
+
+    <template id="dial">
+      <label class="dial">
+        <span class="name"></span>
+        <span class="knob"><input type="range" min="0" max="1" step="0.01" /></span>
+        <output></output>
+        <span class="from"></span>
+        <span class="to"></span>
+      </label>
+    </template>
   </body>
 </html>

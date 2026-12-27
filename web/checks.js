@@ -1,4 +1,4 @@
-// Two checks for the test page: is the sound identical here, and is it fast enough?
+// Two checks for the console: is the sound identical here, and is it fast enough?
 import { BLOCK_FRAMES, Engine, MAX_LAYERS, SAMPLE_RATE } from "./engine.js";
 
 /** Plays the golden commands. Yields each block as bytes, stored the way Python stores them. */
@@ -26,7 +26,7 @@ export async function matchesGolden(bytes, golden) {
 }
 
 /**
- * Times every block of a minute of eight noises, in milliseconds. A block has 2.67.
+ * Times every block of a minute of eight downpours, the most work there is, in milliseconds. A block has 2.67.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
  * is given as the time it stayed under. This runs on the page's own thread, all
@@ -34,7 +34,9 @@ export async function matchesGolden(bytes, golden) {
  */
 export function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
-  for (let layer = 0; layer < MAX_LAYERS; layer++) engine.send({ do: "start_noise", layer, level: 0.1 });
+  for (let layer = 0; layer < MAX_LAYERS; layer++) {
+    engine.send({ do: "start_rain", layer, intensity: 1, distance: 0, level: 0.1 });
+  }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;
   let slowest = 0;
   const began = performance.now();

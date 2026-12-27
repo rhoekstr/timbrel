@@ -25,7 +25,7 @@ function play(processor, frames) {
 }
 
 test("each speaker gets its own channel, whatever size the browser asks for", () => {
-  const processor = new Processor({ processorOptions: { bytes, seed: 7 } });
+  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [] } });
   processor.port.onmessage({ data: noise });
   const [left, right] = play(processor, 256);
   assert.notEqual(left[0], 0, "a command without a frame applies at once");
@@ -40,7 +40,7 @@ test("each speaker gets its own channel, whatever size the browser asks for", ()
 });
 
 test("problems reach the page, once each", () => {
-  const processor = new Processor({ processorOptions: { bytes, seed: 7 } });
+  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [] } });
   processor.port.onmessage({ data: { do: "stop", layer: 99 } });
   processor.port.onmessage({ data: noise });
   processor.port.onmessage({ data: { do: "start_tone", layer: 0, hertz: 220, level: 0.5 } });
@@ -50,4 +50,12 @@ test("problems reach the page, once each", () => {
     "layer must be from 0 to 7",
     "that layer is busy with another sound, so stop it first",
   ]);
+});
+
+test("the first commands sound from the first frame", () => {
+  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [noise] } });
+  const engine = new Engine(bytes, 7);
+  engine.send(noise);
+  engine.render();
+  assert.deepEqual(play(processor, 128)[0], engine.left);
 });

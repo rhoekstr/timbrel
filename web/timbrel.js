@@ -4,12 +4,18 @@ import { SAMPLE_RATE } from "./engine.js";
 /**
  * Opens the speakers. Browsers only allow this from a tap or a key press.
  *
- * `send` passes a command to the engine. See `Engine.send` for what it can hold.
- * `resume` wakes the sound after a phone call or a locked screen, also from a tap.
+ * `commands` apply from the very first frame. `send` passes one more to the engine
+ * later. See `Engine.send` for what a command can hold. `resume` wakes the sound after
+ * a phone call or a locked screen, also from a tap. `close` ends it at once, so send
+ * each layer a `stop` and let it fade first. `output` is the audio node, for a meter.
  *
- * @param {{seed?: number, onProblem?: (message: string) => void}} [options]
+ * @param {{seed?: number, commands?: object[], onProblem?: (message: string) => void}} [options]
  */
-export async function startTimbrel({ seed = Date.now(), onProblem = console.error } = {}) {
+export async function startTimbrel({
+  seed = Date.now(),
+  commands = [],
+  onProblem = console.error,
+} = {}) {
   const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "playback" });
   try {
     // Safari only counts the tap if this comes before anything is awaited.
@@ -22,7 +28,7 @@ export async function startTimbrel({ seed = Date.now(), onProblem = console.erro
     const node = new AudioWorkletNode(context, "timbrel", {
       numberOfInputs: 0,
       outputChannelCount: [2],
-      processorOptions: { bytes, seed },
+      processorOptions: { bytes, seed, commands },
     });
     node.port.onmessage = ({ data }) => onProblem(data);
     node.onprocessorerror = () => onProblem("the sound engine stopped unexpectedly");
@@ -30,6 +36,8 @@ export async function startTimbrel({ seed = Date.now(), onProblem = console.erro
     return {
       send: (command) => node.port.postMessage(command),
       resume: () => context.resume(),
+      close: () => context.close(),
+      output: node,
     };
   } catch (error) {
     await context.close();

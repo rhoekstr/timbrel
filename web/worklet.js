@@ -5,16 +5,19 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   #engine;
   #refusedStarts = 0;
 
-  constructor({ processorOptions: { bytes, seed } }) {
+  constructor({ processorOptions: { bytes, seed, commands } }) {
     super();
     this.#engine = new Engine(bytes, seed);
-    this.port.onmessage = ({ data }) => {
-      try {
-        this.#engine.send(data);
-      } catch (error) {
-        this.port.postMessage(error.message);
-      }
-    };
+    for (const command of commands) this.#send(command);
+    this.port.onmessage = ({ data }) => this.#send(data);
+  }
+
+  #send(command) {
+    try {
+      this.#engine.send(command);
+    } catch (error) {
+      this.port.postMessage(error.message);
+    }
   }
 
   process(_inputs, [[left, right]]) {
