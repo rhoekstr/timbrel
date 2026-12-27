@@ -10,7 +10,7 @@ Timbrel is a Rust library that makes sound from code instead of playing recordin
 
 **1. Move the iPhone mixer up, straight after phase 1.** This is the biggest change. The mixer's own plan calls sleep an essential use, sleep needs a locked phone, and the PRD puts the locked phone behind notes, recordings, live control and pictures. It needs none of them. It needs a small C interface, a Swift wrapper and an app. Phase 1b would follow it. The cost is that the composer starts later.
 
-**2. Make the sounds before the file format.** The PRD wants both in phase 1. A format designed before three sounds exist will be a guess. So rain, crickets and brown noise are written in plain Rust first. Once Robert is happy with them, the format is drawn out of what they turned out to need, and the other seven are written as files.
+**2. Make the sounds before the file format.** The PRD wants both in phase 1. A format designed before three sounds exist will be a guess. So the sounds are written in plain Rust first. Once Robert is happy with them, the format is drawn out of what they turned out to need.
 
 **3. Settle "five of ten" against "all of them".** The PRD's requirement says at least five sounds are described entirely by a file. Its file section says every built-in sound is. The plan: all ten load from files, and at least five need no building block made only for them.
 
@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer, a tone, white and brown noise, rain and crickets need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer, a tone, white and brown noise, rain, crickets, wind, surf, a stream and a fire need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -109,16 +109,18 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 ## Phase 1: ten sounds and the mixer
 
-Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed, and Robert is listening to them now. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. It is ready for Robert to hear too. The other building blocks come with the sounds that need them.
+Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks come with the sounds that need them.
+
+**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers every sound there is. This also helps the file format: ten sounds say more about what it needs than three. Until then each sound is plain Rust.
 
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
 | 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
 | 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
-| **Listen 1** | **Robert says keep, change or drop for each. Nothing else starts until then** |
-| 1.4 File format and reader | The three sounds move to files with their fingerprints unchanged. Broken files give a clear message |
-| 1.5 Wind, surf, fan, stream, fire, drone, chimes | All ten load from files |
+| 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. The first four are |
+| **Listen 1** | **Robert says keep, change or drop for each** |
+| 1.4 File format and reader | The sounds move to files with their fingerprints unchanged. Broken files give a clear message |
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
@@ -169,7 +171,7 @@ Notes and MusicXML, recordings, live control, pictures and data, one voice, seve
 
 | Risk | What this plan does about it |
 | --- | --- |
-| A sound works on paper and sounds fake | Three first, then a listening stop. Drop a sound rather than ship a bad one |
+| A sound works on paper and sounds fake | Robert listens to every sound before it becomes a file. Drop a sound rather than ship a bad one |
 | It grows for a year and nothing ships | The mixer ships on the web, then on the phone, before the composer starts |
 | Claude writes the sounds but cannot hear them | Spectra, statistics and clicks are measured. Realism is not, so the three listening stops are real gates |
 | Phones drop out | Measure the slowest block on a real phone in phase 0, before any sound depends on it |

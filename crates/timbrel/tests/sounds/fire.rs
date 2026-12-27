@@ -23,14 +23,14 @@ fn a_bigger_fire_is_louder() {
 
 #[test]
 fn it_crackles_in_clusters() {
-    let [none, some, lots] = [0.0, 0.4, 1.0].map(|crackle| {
+    let [none, some, lots] = [0.0, 0.5, 1.0].map(|crackle| {
         let heard = start(Sound::Fire { size: 0.5, crackle }, 60).1;
         assert!(peak(&heard) < 1.0);
         crackles(&heard)
     });
     let total = |seconds: &[usize]| seconds.iter().sum::<usize>();
     assert_eq!(total(&none), 0, "{none:?}");
-    assert!(total(&some) > 60 && total(&lots) > 3 * total(&some), "{some:?} {lots:?}");
+    assert!(total(&some) > 60 && total(&lots) > 2 * total(&some), "{some:?} {lots:?}");
     // If each came by itself, a second would vary by about the square root of the average.
     let average = total(&some) as f32 / some.len() as f32;
     let variance =

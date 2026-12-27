@@ -8,7 +8,7 @@ use crate::drift::Drift;
 use crate::filter::Band;
 use crate::glide::Glide;
 use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
-use crate::math::exp2;
+use crate::math::{ease, exp2};
 use crate::random::Random;
 
 /// Waves that can sound at once, from the one rolling in to the last of the foam.
@@ -238,10 +238,4 @@ impl WaveEar {
             + self.crash.next(noise) * self.crash_gain.next()
             + self.foam.next(noise * noise * noise) * self.foam_gain.next()
     }
-}
-
-/// From 0 to 1 as `along` goes from 0 to 1, starting and ending gently.
-fn ease(along: f32) -> f32 {
-    let along = along.clamp(0.0, 1.0);
-    along * along * (3.0 - 2.0 * along)
 }

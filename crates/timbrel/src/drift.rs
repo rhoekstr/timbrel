@@ -1,5 +1,6 @@
 //! Slow change that never strays far.
 
+use crate::math::ease;
 use crate::random::Random;
 
 /// Wanders between -1 and 1, and keeps coming back to the middle.
@@ -31,10 +32,7 @@ impl Drift {
             self.progress = 0.0;
         }
         self.progress += self.step;
-        let along = self.progress.min(1.0);
-        // Starts and ends each move gently.
-        let eased = along * along * (3.0 - 2.0 * along);
-        self.from + (self.to - self.from) * eased
+        self.from + (self.to - self.from) * ease(self.progress)
     }
 }
 

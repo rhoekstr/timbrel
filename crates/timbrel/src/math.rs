@@ -45,6 +45,12 @@ pub(crate) fn exp2(x: f32) -> f32 {
     sum * f32::from_bits(((whole + 127) as u32) << 23)
 }
 
+/// From 0 to 1 as `along` goes from 0 to 1, starting and ending gently.
+pub(crate) fn ease(along: f32) -> f32 {
+    let along = along.clamp(0.0, 1.0);
+    along * along * (3.0 - 2.0 * along)
+}
+
 #[cfg(test)]
 mod tests {
     extern crate std;

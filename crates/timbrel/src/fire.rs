@@ -105,7 +105,7 @@ impl Fire {
             }
             self.unrest = 1.0;
         }
-        let per_second = crackle * (12.0 + 25.0 * crackle + 260.0 * self.unrest * self.unrest);
+        let per_second = crackle * (5.0 + 14.0 * crackle + 400.0 * self.unrest * self.unrest);
         self.crackle_chance = per_second / SAMPLE_RATE as f32;
     }
 }
