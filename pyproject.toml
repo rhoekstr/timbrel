@@ -21,7 +21,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/rhoekstr/timbrel"
+Homepage = "https://awrylabs.com/timbrel.html"
+Console = "https://timbrel.awrylabs.com/"
+Repository = "https://github.com/rhoekstr/timbrel"
+Documentation = "https://github.com/rhoekstr/timbrel/tree/main/docs"
 Issues = "https://github.com/rhoekstr/timbrel/issues"
 
 [dependency-groups]

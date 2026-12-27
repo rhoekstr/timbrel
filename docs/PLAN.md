@@ -58,6 +58,7 @@ It rejects bad sounds well and says little about middling ones. A perfect set of
 | Does fusing a multiply and an add really break it? | Yes. The same code with fusing on gave different output |
 | Can the compiler enforce the "own math only" rule? | Yes. Built without the standard library, Rust rejects `sin`, `exp`, `powf`, `sqrt` and `mul_add` on plain numbers. No discipline needed |
 | Is the name free? | No package called `timbrel` on crates.io, PyPI or npm. Nothing is reserved yet |
+| What does the first release on PyPI need? | Full addresses for the links in the README, because PyPI does not know where `docs/` is |
 
 The first row covers a gap the PRD names, that nobody had compared an Apple chip.
 
