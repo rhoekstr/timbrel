@@ -9,6 +9,8 @@ class Part extends EventTarget {
   children = [];
   attributes = {};
   style = { setProperty() {} };
+  clientWidth = 1;
+  clientHeight = 1;
   #parts = new Map();
   #classes = new Set();
   classList = {
@@ -32,7 +34,16 @@ class Part extends EventTarget {
   setAttribute(name, value) {
     this.attributes[name] = value;
   }
+  /** A pen that takes every stroke and draws nothing. */
+  getContext() {
+    return new Proxy({}, { get: () => () => {} });
+  }
 }
+
+/** The peak in each ear, how to draw the screens' next frame, and the engine's audio node. */
+let peaks = [0, 0];
+let drawFrame;
+let engineNode;
 
 const page = Object.assign(new Part(), { createElement: () => new Part(), body: new Part() });
 Object.assign(globalThis, {
@@ -40,13 +51,58 @@ Object.assign(globalThis, {
   location: { hash: "", href: "http://localhost/" },
   addEventListener() {},
   matchMedia: () => ({ matches: false }),
-  requestAnimationFrame() {},
+  requestAnimationFrame: (draw) => (drawFrame = draw),
+  getComputedStyle: () => ({ getPropertyValue() {} }),
+  devicePixelRatio: 1,
+  fetch: async () => ({ ok: true, arrayBuffer() {} }),
+  AudioContext: class {
+    state = "running";
+    audioWorklet = { addModule() {} };
+    async resume() {}
+    async close() {}
+  },
+  AudioWorkletNode: class {
+    port = { postMessage() {} };
+    constructor(context) {
+      this.context = context;
+      engineNode = this;
+    }
+    connect() {}
+  },
+  ChannelSplitterNode: class {
+    connect(analyser, ear) {
+      analyser.hears = () => peaks[ear];
+    }
+  },
+  AnalyserNode: class {
+    constructor(context) {
+      this.context = context;
+    }
+    hears = () => (peaks[0] + peaks[1]) / 2;
+    getFloatTimeDomainData = (wave) => wave.fill(-this.hears());
+    getFloatFrequencyData = (slices) => slices.fill(-Infinity);
+  },
 });
 await import("../console.js");
 
 const modules = page.querySelector("#modules").children;
 const switches = modules.map((module) => module.querySelector("input"));
 const python = () => page.querySelector("#python").children.map((line) => line.textContent).join("");
+const isLit = (selector) => page.querySelector(selector).classList.contains("lit");
+
+async function press(selector) {
+  page.querySelector(selector).dispatchEvent(new Event("click"));
+  await new Promise(setImmediate);
+}
+
+function flip(layer, checked) {
+  Object.assign(switches[layer], { checked }).dispatchEvent(new Event("change"));
+}
+
+function moveDial(layer, valueAsNumber) {
+  const input = modules[layer].querySelector(".dials").children[0].querySelector("input");
+  Object.assign(input, { valueAsNumber }).dispatchEvent(new Event("input"));
+}
 
 test("each sound has a box with its name, its own switch and its dials", () => {
   const names = ["Rain", "Noise", "Tone"];
@@ -75,12 +131,58 @@ test("a switch lights its own box and changes the Python", () => {
   const lit = () => modules.map((module) => module.classList.contains("on"));
   assert.deepEqual(lit(), [true, false, false]);
   assert.match(python(), /\nengine\.start_rain\(.*\n/);
-  for (const [power, checked] of [[switches[0], false], [switches[1], true]]) {
-    power.checked = checked;
-    power.dispatchEvent(new Event("change"));
-  }
+  flip(0, false);
+  flip(1, true);
   assert.deepEqual(lit(), [false, true, false]);
   assert.match(python(), /\nengine\.start_noise\(.*\n/);
+});
+
+test("a lamp says whether the Python still makes the sound that is playing", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const says = () => [page.querySelector("#match").textContent, isLit("#match"), isLit("#power")];
+  flip(1, true);
+  flip(2, false);
+  assert.deepEqual(says(), ["Ready to play", false, false]);
+  await press("#play");
+  assert.deepEqual(says(), ["Unchanged since you pressed Play", true, true]);
+  moveDial(2, 0.9);
+  assert.deepEqual(says(), ["Unchanged since you pressed Play", true, true], "a sound that is off");
+  moveDial(1, 0.9);
+  assert.deepEqual(says(), ["Changed since you pressed Play", false, true]);
+  await press("#play");
+  assert.deepEqual(says(), ["Changed since you pressed Play", false, true], "Play does not start again");
+  await press("#stop");
+  assert.deepEqual(says(), ["Ready to play", false, false]);
+  await press("#play");
+  assert.deepEqual(says(), ["Unchanged since you pressed Play", true, true]);
+  engineNode.onprocessorerror();
+  assert.deepEqual(says(), ["Ready to play", false, false], "the engine stopped by itself");
+});
+
+test("Signal and Hot light with either ear, and go out soon after it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const start = performance.now();
+  const lampsAt = (time, left, right) => {
+    peaks = [left, right];
+    drawFrame(start + time);
+    return [isLit("#signal"), isLit("#hot")];
+  };
+  await press("#play");
+  assert.deepEqual(lampsAt(0, 0.0005, 0.0005), [false, false]);
+  assert.deepEqual(lampsAt(100, 0.0015, 0), [true, false]);
+  assert.deepEqual(lampsAt(200, 0.8, 0.8), [true, false]);
+  assert.deepEqual(lampsAt(300, 0.9, 0), [true, true], "the left ear alone");
+  assert.deepEqual(lampsAt(900, 0, 0.8), [true, true], "long enough to notice");
+  assert.deepEqual(lampsAt(1_100, 0, 0.8), [true, false]);
+  assert.deepEqual(lampsAt(1_200, 0, 0.9), [true, true], "the right ear alone");
+  engineNode.context.state = "suspended";
+  assert.deepEqual(lampsAt(2_000, 0, 0.9), [false, false], "a phone call pauses the sound");
+  engineNode.context.state = "running";
+  assert.deepEqual(lampsAt(2_100, 0, 0.9), [true, true]);
+  await press("#stop");
+  t.mock.timers.tick(2_000);
+  assert.deepEqual(lampsAt(2_200, 0, 0), [true, true]);
+  assert.deepEqual(lampsAt(3_000, 0, 0), [false, false], "not left lit once the screens rest");
 });
 
 test("the page has every part the console looks for", () => {

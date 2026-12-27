@@ -56,7 +56,7 @@ export function createAnalysers(output) {
 }
 
 /** The furthest the wave gets from zero. A sample that is not a number counts as silence. */
-export function peakOf(wave) {
+function peakOf(wave) {
   return wave.reduce((most, sample) => Math.max(most, Math.abs(sample) || 0), 0);
 }
 

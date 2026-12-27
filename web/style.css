@@ -55,7 +55,6 @@ pre {
   min-height: 36rem;
   margin: 0 auto;
   padding: var(--gap);
-  background: var(--black);
 }
 
 .set > *,
@@ -129,7 +128,7 @@ summary {
   position: relative;
   /* Keeps the chips and screws below behind the words, and in front of the paint. */
   isolation: isolate;
-  min-width: 0;
+  padding: 0.75rem 1.75rem;
   border-radius: 0.3rem;
   background:
     linear-gradient(170deg, #ffffff1f, #0000 30% 65%, #00000038),
@@ -143,10 +142,6 @@ summary {
     /* Dirt gathers at the rim. */
     inset 0 0 1.1rem #1f120899;
   color: var(--ink);
-}
-
-.panel {
-  padding: 0.75rem 1.75rem;
 }
 
 .transport,
@@ -334,7 +329,6 @@ header .stickers {
   align-content: start;
   justify-content: end;
   align-self: center;
-  min-width: 0;
   height: var(--size);
   overflow: hidden;
 }
@@ -495,6 +489,7 @@ details.panel {
   min-height: 3rem;
   border: 0;
   padding: 0;
+  box-shadow: none;
   font-size: 1.125rem;
   translate: 0;
 }
@@ -503,18 +498,15 @@ details.panel {
 #play {
   border-radius: 0.2rem 0 0 0.2rem;
   background: linear-gradient(90deg, #7fc88f 0 0.3rem, #2f7a4b 0.3rem, #1d5434);
-  box-shadow: none;
 }
 
 #stop {
   border-radius: 0 0.2rem 0.2rem 0;
   background: linear-gradient(270deg, #f08a76 0 0.3rem, #b3322a 0.3rem, #84211d);
-  box-shadow: none;
 }
 
 #play[aria-pressed="true"],
 #stop[aria-pressed="true"] {
-  background: linear-gradient(#0c1a11, #17402a);
   box-shadow: inset 0 0.2rem 0.5rem #000;
 }
 
@@ -523,6 +515,7 @@ details.panel {
 }
 
 #play[aria-pressed="true"] {
+  background: linear-gradient(#0c1a11, #17402a);
   color: var(--amber);
 }
 
@@ -641,7 +634,6 @@ details.panel {
 
 /* In front of the glow of a lit button */
 .switch span:not(.lamp) {
-  position: relative;
   z-index: 1;
 }
 
@@ -703,6 +695,7 @@ details.panel {
 
 /* A rocker, like the one on the back of an amplifier. The half that was pressed lights up. */
 .rocker {
+  --face: linear-gradient(#7a1812, #a3231b 48%, #e2513f 52%, #c5382b 88%, #ff9a86);
   width: 2.5rem;
   height: 4rem;
   border: 0.25rem solid #0f0d0b;
@@ -710,22 +703,18 @@ details.panel {
   background:
     linear-gradient(#fff, #fff) center 22% / 0.18rem 0.7rem no-repeat,
     radial-gradient(circle, #0000 0.25rem, #fff 0.27rem 0.4rem, #0000 0.43rem) center 0.85rem / 100% 100% no-repeat,
-    linear-gradient(#7a1812, #a3231b 48%, #e2513f 52%, #c5382b 88%, #ff9a86);
+    var(--face);
   box-shadow: 0 1px 0 #ffffff50;
 }
 
 .rocker:checked {
-  background:
-    linear-gradient(#fff, #fff) center 22% / 0.18rem 0.7rem no-repeat,
-    radial-gradient(circle, #0000 0.25rem, #fff 0.27rem 0.4rem, #0000 0.43rem) center 0.85rem / 100% 100% no-repeat,
-    linear-gradient(#ffb09c, #ff6a4d 12%, #ff5338 48%, #c02a1c 52%, #8d1d14);
+  --face: linear-gradient(#ffb09c, #ff6a4d 12%, #ff5338 48%, #c02a1c 52%, #8d1d14);
 }
 
 /* A latch: a round button that stays in, and lights up, until it is pressed again. */
 .latch {
   width: 3.25rem;
   height: 3.25rem;
-  margin-block: 0.25rem;
   border: 0.35rem solid #8d897e;
   border-radius: 50%;
   background: radial-gradient(circle at 40% 30%, #a89f86, #7d745b 55%, #554e3d);
@@ -804,8 +793,8 @@ details.panel {
   flex-direction: column;
 }
 
-/* With many sounds, two boxes share a row if both fit. */
-.modules:has(> :nth-child(5)) .module {
+/* With many sounds, two boxes share a row if both fit. `:where` lets the phone rule win. */
+.modules:where(:has(> :nth-child(5))) .module {
   flex-basis: auto;
 }
 
@@ -837,7 +826,6 @@ details.panel {
 .general {
   display: grid;
   gap: 0.35rem;
-  align-content: center;
 }
 
 .transport,
@@ -1107,7 +1095,6 @@ footer .stickers {
 }
 
 footer a {
-  display: inline-block;
   padding-block: 0.8rem;
 }
 
@@ -1172,7 +1159,6 @@ footer a {
   header {
     flex-wrap: wrap;
     gap: 0 1rem;
-    justify-content: space-between;
   }
 
   h1 {
@@ -1193,16 +1179,13 @@ footer a {
   }
 
   header .stickers,
+  .heading .stickers,
   .controls > .stickers {
     display: none;
   }
 
   .heading {
     grid-template: "title" auto "match" auto / auto;
-  }
-
-  .heading .stickers {
-    display: none;
   }
 
   .screens {

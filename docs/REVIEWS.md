@@ -162,3 +162,29 @@ Robert found the army radio too harsh, and asked for the mixing desk of a punk s
 | Dials and lamps sat at different places in each box | They line up |
 | With 14 sounds, half of every box was stickers | Two boxes share a row where both fit |
 | On a phone on its side, paint chips were drawn around the whole window | They stay on their panel |
+| The chipped paint was worked out again at every resize, which stuttered | It is drawn as plain shapes |
+| 18 deliberate bugs in the lamps got past every test | Two new tests press Play on a stand-in for the speakers, and catch all 18 |
+| With five or more sounds, a narrow window would put two boxes in a row | One box to a row there, whatever the number |
+
+### Measured
+
+In Chromium on an Apple M4, with 14 sounds on a 1440 by 900 page at double resolution:
+
+| | Before the new look | New look, first try | Now |
+| --- | --- | --- | --- |
+| One step of a resize | 17 ms | 80 ms | 17 ms |
+| One frame while playing | 16.7 ms, slowest 16.8 | the same | not measured again |
+| The whole page, compressed | 26.5 KB | 34.8 KB | about 37 KB |
+
+In WebKit, Safari's engine, one redraw of the whole page went from 13 ms to about 210, nearly all of it for the worn paint and grime. That was measured with snapshots, which may not match Safari on a screen. A picture of the worn paint would fix it, but at 140 KB or more, so it waits until someone sees Safari struggle.
+
+The trimmed styles were compared with the old ones at seven sizes, with every sound on and every sound off. No part of the page moved or changed color. No phone, Safari or Firefox has been tried.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Darken the rocker's lit half, because it is the one pressed in | A lit half reads as chosen. The note in the code was wrong, not the switch |
+| Turn the worn paint and grime into pictures now | Four times the size of the page, for a problem nobody has seen yet |
+
+Also removed: colors that repeated the usual one, styles that never took effect, and a second set of sticker rules.
