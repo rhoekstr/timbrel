@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import math
+import os
+from pathlib import Path
+from typing import Self
 
 from timbrel import _engine
-from timbrel._engine import BLOCK_FRAMES, SAMPLE_RATE
+from timbrel._engine import BLOCK_FRAMES, MAX_SCENE_BYTES, SAMPLE_RATE
 from timbrel.audio import Audio
 
 _SECONDS_PER_DAY = 86_400
@@ -35,12 +38,28 @@ class Engine(_engine.Engine):
     Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
 
+    ``open`` plays a scene file, and ``from_scene`` the bytes of one. docs/FORMAT.md in the
+    repository describes them.
+
     >>> from timbrel import SAMPLE_RATE, Engine
     >>> engine = Engine(seed=7)
     >>> engine.start_rain(0, intensity=0.4, distance=0.2, level=0.8)
     >>> engine.start_tone(1, hertz=220, level=0.2, at=SAMPLE_RATE)
     >>> engine.render(seconds=2).save("two-seconds.wav")
     """
+
+    @classmethod
+    def open(cls, path: str | os.PathLike[str]) -> Self:
+        """Open a scene file and play it from the start.
+
+        A scene file is JSON that says which sounds play together. The console writes them
+        too. Raises ``ValueError``, naming the line, if anything in it is wrong.
+
+        >>> Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
+        """
+        with Path(path).open("rb") as file:
+            # One byte too many is enough for the engine to see that a file is too big.
+            return cls.from_scene(file.read(MAX_SCENE_BYTES + 1))
 
     def render(self, seconds: float) -> Audio:
         """Render what comes next, carrying on from the last call.

@@ -1,10 +1,13 @@
-from typing import Literal
+from typing import Literal, Self
 
 SAMPLE_RATE: int
 BLOCK_FRAMES: int
+MAX_SCENE_BYTES: int
 
 class Engine:
-    def __new__(cls, seed: int) -> Engine: ...
+    def __new__(cls, seed: int) -> Self: ...
+    @classmethod
+    def from_scene(cls, contents: bytes) -> Self: ...
     @property
     def position(self) -> int: ...
     @property

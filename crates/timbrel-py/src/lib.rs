@@ -2,8 +2,8 @@
 
 use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
-use timbrel::{BLOCK_FRAMES, Command, SAMPLE_RATE, Setting, Sound};
+use pyo3::types::{PyBytes, PyType};
+use timbrel::{BLOCK_FRAMES, Command, MAX_SCENE_BYTES, SAMPLE_RATE, Setting, Sound};
 
 /// Left and right, four bytes each.
 const BYTES_PER_FRAME: usize = 8;
@@ -32,6 +32,18 @@ impl Engine {
     #[new]
     fn new(seed: u64) -> Self {
         Self(timbrel::Engine::new(seed))
+    }
+
+    /// An engine that plays a scene from the start. `contents` is what a scene file holds, as
+    /// bytes and not text. Raises `ValueError`, naming the line, if anything in it is wrong.
+    #[classmethod]
+    fn from_scene<'py>(cls: &Bound<'py, PyType>, contents: &[u8]) -> PyResult<Bound<'py, PyAny>> {
+        let opened = timbrel::Engine::from_scene(contents)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        // Any seed will do, because the engine that has it is replaced.
+        let engine = cls.call1((0,))?;
+        engine.cast::<Self>()?.borrow_mut().0 = opened;
+        Ok(engine)
     }
 
     /// How many frames have been rendered.
@@ -333,5 +345,6 @@ fn render_into(engine: &mut timbrel::Engine, bytes: &mut [u8]) {
 fn _engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("SAMPLE_RATE", SAMPLE_RATE)?;
     module.add("BLOCK_FRAMES", BLOCK_FRAMES)?;
+    module.add("MAX_SCENE_BYTES", MAX_SCENE_BYTES)?;
     module.add_class::<Engine>()
 }
