@@ -18,3 +18,7 @@ undocumented_unsafe_blocks = "deny"
 
 [profile.release]
 lto = true
+
+# Tests render minutes of sound. They still check for overflow.
+[profile.dev.package.timbrel]
+opt-level = 2
