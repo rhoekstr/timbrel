@@ -141,3 +141,24 @@ The old downpour took 74 native and 102 in WebAssembly. The engine shrank from 6
 | Two ways to speed up the rain | Measured, no gain |
 
 Also removed: styles for buttons and phones that never took effect.
+
+## The punk mixing desk, December 26, 2026
+
+Robert found the army radio too harsh, and asked for the mixing desk of a punk studio, with chipped paint, more colors, lamps and band stickers. Then he asked for each sound's switch to sit in the same box as its dials, in a style that suits the sound, and for no sticker ever to appear twice. Six reviewers looked at it. Five of them also checked the later version.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| The Hot lamp listened to the average of both ears, so one loud ear could hide | It listens to each ear |
+| During a phone call, Signal and Hot stayed lit in silence | They go out when the sound is paused |
+| If the engine died, the page still said it was playing, and Play did nothing | The lamps go out, the message stays, and Play starts again |
+| For people who ask for less movement, Hot missed most short peaks. It was lit 15% of the time instead of 55% | The lamps look at the last third of a second |
+| "Matches what you hear" showed when nothing could be heard | It says "Unchanged since you pressed Play" |
+| A screen reader could hear the same words at every step of a dial | They are written once |
+| A blank seed in a link meant 0, and a long pitch in one covered the next dial | It means the usual seed, and the window shows whole numbers |
+| Worn paint and new colors left some words too faint, and wear ran through others | Darker teal and crimson, fainter wear, none of it across a word |
+| The ring around the chosen control could not be seen on yellow, or on the round button | It matches the lettering, and sits clear of the button |
+| Dials and lamps sat at different places in each box | They line up |
+| With 14 sounds, half of every box was stickers | Two boxes share a row where both fit |
+| On a phone on its side, paint chips were drawn around the whole window | They stay on their panel |
