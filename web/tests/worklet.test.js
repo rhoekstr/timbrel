@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Engine } from "../engine.js";
+import { startTimbrel } from "../timbrel.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 const noise = { do: "start_noise", layer: 0, level: 0.5 };
@@ -58,4 +59,37 @@ test("the first commands sound from the first frame", () => {
   engine.send(noise);
   engine.render();
   assert.deepEqual(play(processor, 128)[0], engine.left);
+});
+
+test("a scene plays on the audio thread, and a wrong one is refused before it gets there", async () => {
+  const scene = readFileSync(new URL("../../scenes/night.json", import.meta.url), "utf8");
+  let context;
+  Object.assign(globalThis, {
+    fetch: async () => ({ ok: true, arrayBuffer: async () => bytes }),
+    AudioContext: class {
+      audioWorklet = { addModule() {} };
+      constructor() {
+        context = this;
+      }
+      async resume() {}
+      async close() {
+        this.isClosed = true;
+      }
+    },
+    AudioWorkletNode: class {
+      port = {};
+      constructor(_context, _name, options) {
+        this.processor = new Processor(options);
+      }
+      connect() {}
+    },
+  });
+  const { output } = await startTimbrel({ scene });
+  const engine = Engine.fromScene(bytes, new TextEncoder().encode(scene));
+  engine.render();
+  assert.deepEqual(play(output.processor, 128)[0], engine.left);
+  assert.ok(engine.left.some((sample) => sample !== 0));
+
+  await assert.rejects(startTimbrel({ scene: scene.replace("rain", "rian") }), /^RangeError: line 6: /);
+  assert.ok(context.isClosed);
 });

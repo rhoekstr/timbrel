@@ -326,6 +326,53 @@ export function linkFor({ seed, master, sounds }) {
   return `#${words}`;
 }
 
+/** The one format that the engine reads. docs/FORMAT.md describes it. */
+const SCENE_FORMAT = "timbrel-scene/0.1";
+
+/**
+ * The text of a scene file with the same sound, sample for sample. It has every setting, so
+ * that a new default never changes a scene that someone saved.
+ */
+export function sceneFor({ seed, master, sounds }) {
+  const scene = {
+    format: SCENE_FORMAT,
+    seed,
+    mix: master,
+    sounds: sounds.flatMap(({ name, on, settings, place }, layer) =>
+      on ? [{ sound: name, layer, ...settings, ...place }] : [],
+    ),
+  };
+  return `${JSON.stringify(scene, null, 2)}\n`;
+}
+
+/**
+ * The link that sets the console to a scene file, which the engine has already accepted, and
+ * whether the console then plays exactly what the file says. Throws if it has no way to show it.
+ */
+export function linkForScene(text) {
+  const { seed, mix = {}, sounds: written } = JSON.parse(text);
+  // Under a second means never. The dial would round it up to every second.
+  const sounds = written.map((sound) => (sound.loop < 1 ? { ...sound, loop: 0 } : sound));
+  const words = new URLSearchParams({ v: LINK_VERSION, seed, ...mix });
+  for (const { sound, layer: _, ...values } of sounds) {
+    if (words.has(`${sound}.level`)) {
+      throw new Error("it has the same sound twice, and this page has one box for each");
+    }
+    for (const [setting, value] of Object.entries(values)) words.set(`${sound}.${setting}`, value);
+  }
+  const link = `#${words}`;
+
+  const state = stateFromLink(link);
+  const isShown = (values, shown) => Object.entries(values).every(([name, value]) => shown[name] === value);
+  const isExact =
+    isShown(mix, state.master) &&
+    sounds.every(({ sound, layer, ...values }, index) => {
+      const shown = state.sounds[layer ?? index];
+      return shown?.name === sound && isShown(values, { ...shown.settings, ...shown.place });
+    });
+  return { link, isExact };
+}
+
 /** Fills in `values` from the words of a link. Says whether the link had any of them. */
 function readSettings(words, prefix, settings, values) {
   let hasAny = false;

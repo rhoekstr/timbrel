@@ -6,8 +6,9 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 use core::cell::UnsafeCell;
+use core::fmt::{self, Write};
 
-use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_SCENE_BYTES, Setting, Sound};
 
 #[cfg(target_feature = "atomics")]
 compile_error!("the engine is not shared safely between threads, so build without them");
@@ -18,13 +19,18 @@ struct Module {
     right: [f32; BLOCK_FRAMES],
 }
 
-struct SingleThreaded(UnsafeCell<Module>);
+struct SingleThreaded<T>(UnsafeCell<T>);
 
 // SAFETY: this module is built without threads or shared memory, so only one
 // thread can ever reach it.
-unsafe impl Sync for SingleThreaded {}
+unsafe impl<T> Sync for SingleThreaded<T> {}
 
-static MODULE: SingleThreaded = SingleThreaded(UnsafeCell::new(Module {
+/// Holds a scene file on its way in, or the reason it was refused on its way out. A file that
+/// is one byte too big still fits, so that the engine can say so.
+static LETTERS: SingleThreaded<[u8; MAX_SCENE_BYTES + 1]> =
+    SingleThreaded(UnsafeCell::new([0; MAX_SCENE_BYTES + 1]));
+
+static MODULE: SingleThreaded<Module> = SingleThreaded(UnsafeCell::new(Module {
     engine: Engine::new(0),
     left: [0.0; BLOCK_FRAMES],
     right: [0.0; BLOCK_FRAMES],
@@ -54,6 +60,48 @@ fn schedule(at: f64, command: Command) -> u32 {
 #[unsafe(no_mangle)]
 extern "C" fn reset(seed: f64) {
     with_module(|module| module.engine = Engine::new(seed as u64));
+}
+
+/// Where to put a scene file before calling `open_scene`, and where to find its answer.
+#[unsafe(no_mangle)]
+extern "C" fn letters() -> *mut u8 {
+    LETTERS.0.get().cast()
+}
+
+/// Starts over with an engine that plays the scene file in `letters`, which is `length` bytes
+/// long. Returns 0, or if it refuses the file, how many letters of plain ASCII say why.
+#[unsafe(no_mangle)]
+extern "C" fn open_scene(length: usize) -> usize {
+    // SAFETY: there is one thread, and no exported function calls another, so
+    // this is the only reference while it lasts.
+    let letters = unsafe { &mut *LETTERS.0.get() };
+    let file = &letters[..length.min(letters.len())];
+    match Engine::from_scene(file) {
+        Ok(engine) => {
+            with_module(|module| module.engine = engine);
+            0
+        }
+        Err(error) => {
+            let mut answer = Answer { letters, length: 0 };
+            // An answer that ran out of room would still say something.
+            let _ = write!(answer, "{error}");
+            answer.length
+        }
+    }
+}
+
+struct Answer<'a> {
+    letters: &'a mut [u8],
+    length: usize,
+}
+
+impl Write for Answer<'_> {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        let room = self.letters.get_mut(self.length..).unwrap_or_default();
+        room.get_mut(..text.len()).ok_or(fmt::Error)?.copy_from_slice(text.as_bytes());
+        self.length += text.len();
+        Ok(())
+    }
 }
 
 /// Makes a function that starts each sound. It takes the sound's settings in this order,

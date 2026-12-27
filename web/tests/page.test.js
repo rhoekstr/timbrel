@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { MASTER, SOUNDS, placeSettings } from "../sounds.js";
+import { MASTER, SOUNDS, firstState, placeSettings, sceneFor } from "../sounds.js";
 
 /** An element that makes up its insides, one for each selector, as they are asked for. */
 class Part extends EventTarget {
@@ -37,6 +37,13 @@ class Part extends EventTarget {
   getContext() {
     return pen;
   }
+  click() {
+    this.dispatchEvent(new Event("click"));
+  }
+  focus() {
+    focused = this;
+  }
+  scrollIntoView() {}
 }
 
 /** Takes every stroke and draws nothing. */
@@ -51,10 +58,14 @@ const PEN = {
   createLinearGradient: () => ({ addColorStop() {} }),
 };
 
+/** The part that has the keyboard. */
+let focused;
 /** The peak in each ear, how to draw the screens' next frame, and the engine's audio node. */
 let peaks = [0, 0];
 let drawFrame;
 let engineNode;
+/** What the page does when someone changes its address. */
+let changeAddress;
 /** What the page told the engine since it was opened, and at last that it closed it. */
 let told;
 
@@ -62,7 +73,8 @@ const page = Object.assign(new Part(), { createElement: () => new Part(), body: 
 Object.assign(globalThis, {
   document: page,
   location: { hash: "", href: "http://localhost/" },
-  addEventListener() {},
+  addEventListener: (_, run) => (changeAddress = run),
+  history: { state: { note: "Opened night.json" } },
   matchMedia: () => ({ matches: false }),
   requestAnimationFrame: (draw) => (drawFrame = draw),
   getComputedStyle: () => ({ getPropertyValue: () => "" }),
@@ -119,6 +131,20 @@ function moveDial(layer, valueAsNumber) {
   const input = modules[layer].querySelector(".dials").children[0].querySelector("input");
   Object.assign(input, { valueAsNumber }).dispatchEvent(new Event("input"));
 }
+
+/** Lets time pass on the stand-in clock, and lets the page act on it as it goes. */
+async function pass(t, milliseconds) {
+  await new Promise(setImmediate);
+  for (let left = milliseconds; left > 0; left -= 50) {
+    t.mock.timers.tick(Math.min(left, 50));
+    await new Promise(setImmediate);
+  }
+}
+
+test("the page says what it opened, and goes back to the button that did it", () => {
+  assert.equal(page.querySelector("#copied").textContent, "Opened night.json");
+  assert.equal(focused, page.querySelector("#open-scene"));
+});
 
 test("each sound has a box with its name, its own switch and its dials", () => {
   const names = SOUNDS.map(({ label }) => label);
@@ -188,9 +214,11 @@ test("a lamp says whether the Python still makes the sound that is playing", asy
   assert.deepEqual(says(), ["Unchanged since you pressed Play", true, true]);
   engineNode.onprocessorerror();
   assert.deepEqual(says(), ["Ready to play", false, false], "the engine stopped by itself");
+  await pass(t, 1_650);
 });
 
 test("if the speakers do not open it says why, and Play can try again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { fetch } = globalThis;
   t.after(() => Object.assign(globalThis, { fetch }));
   globalThis.fetch = async () => ({ ok: false, status: 503 });
@@ -201,9 +229,11 @@ test("if the speakers do not open it says why, and Play can try again", async (t
   await press("#play");
   assert.deepEqual([isLit("#power"), page.querySelector("#problem").textContent], [true, ""]);
   await press("#stop");
+  await pass(t, 1_650);
 });
 
-test("the mixer's dials reach the engine", async () => {
+test("the mixer's dials reach the engine", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const turn = async (dial, valueAsNumber) => {
     Object.assign(dial.querySelector("input"), { valueAsNumber }).dispatchEvent(new Event("input"));
     await new Promise(setImmediate);
@@ -218,6 +248,7 @@ test("the mixer's dials reach the engine", async () => {
     { do: "set", layer: 1, setting: "pan", value: 1 },
   ]);
   await press("#stop");
+  await pass(t, 1_650);
 });
 
 test("Signal and Hot light with either ear, and go out soon after it", async (t) => {
@@ -241,7 +272,7 @@ test("Signal and Hot light with either ear, and go out soon after it", async (t)
   engineNode.context.state = "running";
   assert.deepEqual(lampsAt(2_100, 0, 0.9), [true, true]);
   await press("#stop");
-  t.mock.timers.tick(2_000);
+  await pass(t, 2_000);
   assert.deepEqual(lampsAt(2_200, 0, 0), [true, true]);
   assert.deepEqual(lampsAt(3_000, 0, 0), [false, false], "not left lit once the screens rest");
 });
@@ -251,14 +282,12 @@ test("the screens stay with a new sound while the one before it closes", async (
   await press("#play");
   await press("#stop");
   await press("#play");
-  t.mock.timers.tick(1_500);
-  t.mock.timers.tick(150);
+  await pass(t, 1_650);
   peaks = [0.5, 0.5];
   drawFrame(performance.now() + 10_000);
   assert.ok(isLit("#signal"));
   await press("#stop");
-  t.mock.timers.tick(1_500);
-  t.mock.timers.tick(150);
+  await pass(t, 1_650);
   drawFrame(performance.now() + 20_000);
   assert.equal(isLit("#signal"), false);
 });
@@ -277,6 +306,98 @@ test("the history starts afresh when its switch moves, even while nothing plays"
   engineNode.context.state = "running";
 });
 
+test("a scene file sets the controls once the sound has faded, and a wrong one changes nothing", async (t) => {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  const wasm = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => wasm });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let steps = [];
+  history.pushState = (state, _, link) => steps.push(state.note, link);
+  location.reload = () => steps.push("reload");
+  const input = page.querySelector("#scene-file");
+  const open = async (text, name) => {
+    Object.assign(input, { files: [new File([text], name)], value: name });
+    input.dispatchEvent(new Event("change"));
+    for (let turn = 0; turn < 20; turn++) await new Promise(setImmediate);
+    assert.equal(input.value, "", "or the same file could not be opened twice");
+  };
+
+  await press("#play");
+  const scene = sceneFor(firstState());
+  await open(scene.replace("0.45", "45"), "loud.json");
+  const problem = page.querySelector("#problem");
+  assert.match(problem.textContent, /^Could not open loud\.json: line \d+: intensity must be/);
+  assert.deepEqual([steps, isLit("#power")], [[], true]);
+
+  await open(scene, "usual.json");
+  assert.deepEqual([steps, isLit("#power")], [[], false], "still fading");
+  await pass(t, 1_600);
+  assert.deepEqual(steps, [], "the echo is still fading");
+  await pass(t, 50);
+  assert.equal(steps[0], "Opened usual.json");
+  assert.match(steps[1], /^#v=1&seed=7&.*&rain\.intensity=0\.45&/);
+  assert.equal(steps[2], "reload");
+
+  steps = [];
+  await open(scene.replace('"layer": 0', '"layer": 5'), "moved.json");
+  assert.match(steps[0], /will sound a little different here/);
+  await open("{", `\u202ex\n${"y".repeat(90)}`);
+  assert.match(problem.textContent, /^Could not open xy{59}…: line 1: /, "a hostile name");
+
+  steps = [];
+  await press("#play");
+  await open(scene, "first.json");
+  await pass(t, 1_000);
+  await open(scene, "second.json");
+  await pass(t, 600);
+  assert.deepEqual(steps, [], "the fade goes on");
+  await pass(t, 50);
+  assert.deepEqual([steps[0], steps.length], ["Opened second.json", 3], "only the last one chosen");
+
+  steps = [];
+  await press("#play");
+  await press("#stop");
+  await pass(t, 100);
+  await open(scene, "after-stop.json");
+  await pass(t, 500);
+  await press("#play");
+  await pass(t, 1_050);
+  assert.deepEqual(steps, [], "Play was pressed while it waited, and that has to fade too");
+  await pass(t, 1_650);
+  assert.deepEqual([steps[0], steps.length], ["Opened after-stop.json", 3]);
+
+  steps = [];
+  await press("#play");
+  changeAddress();
+  await pass(t, 1_600);
+  assert.deepEqual(steps, [], "a link pasted over the page lets the sound fade");
+  await pass(t, 50);
+  assert.deepEqual(steps, ["reload"]);
+
+  // Someone may close the window that asks for a file.
+  steps = [];
+  input.files = [];
+  input.dispatchEvent(new Event("change"));
+  await new Promise(setImmediate);
+  assert.deepEqual(steps, []);
+});
+
+test("Save scene and Open scene reach the files", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let saved;
+  URL.createObjectURL = (file) => ((saved = file), "blob:");
+  URL.revokeObjectURL = () => {};
+  await press("#save-scene");
+  const { seed, sounds } = JSON.parse(await saved.text());
+  assert.deepEqual([seed, sounds.map(({ sound }) => sound)], [7, ["noise"]]);
+
+  let hasAsked = false;
+  page.querySelector("#scene-file").addEventListener("click", () => (hasAsked = true));
+  await press("#open-scene");
+  assert.ok(hasAsked);
+});
+
 test("the page has every part the console looks for", () => {
   const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
   const html = read("index.html");
@@ -291,10 +412,10 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   await press("#stop");
   assert.deepEqual(told, [...SOUNDS.keys()].map((layer) => ({ do: "stop", layer })));
   told = [];
-  t.mock.timers.tick(1_499);
+  await pass(t, 1_499);
   assert.deepEqual(told, []);
-  t.mock.timers.tick(100);
+  await pass(t, 100);
   assert.deepEqual(told, [{ do: "set_volume", volume: 0 }]);
-  t.mock.timers.tick(200);
+  await pass(t, 200);
   assert.equal(told.at(-1), "close");
 });

@@ -85,11 +85,18 @@
           </div>
           <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
           <p class="buttons">
-            <button type="button" id="copy-code">Copy code</button>
-            <button type="button" id="copy-link">Copy link to this sound</button>
+            <span class="pair">
+              <button type="button" id="copy-code">Copy code</button>
+              <button type="button" id="copy-link">Copy link</button>
+            </span>
+            <span class="pair">
+              <button type="button" id="save-scene">Save scene</button>
+              <button type="button" id="open-scene">Open scene</button>
+            </span>
+            <input type="file" id="scene-file" accept=".json,application/json" hidden />
             <span id="copied" role="status"></span>
           </p>
-          <p>This code makes the sound you hear after pressing Play, sample for sample. The same seed always makes the same sound. If you change something while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different.</p>
+          <p>This code makes the sound you hear after pressing Play, sample for sample. The same seed always makes the same sound. If you change something while it plays, press Stop and then Play to match it again. The link opens this page with the same settings, though a later version of Timbrel may sound a little different. A saved scene is a small file with those settings too, which <code>Engine.open</code> plays in Python. Open scene sets the dials from one.</p>
         </section>
 
         <details class="panel">

@@ -1,5 +1,6 @@
 // The console: switches and dials in, sound, pictures and Python out.
 import { GOLDENS, measureSpeed, matchesGolden } from "./checks.js";
+import { Engine, MAX_SCENE_BYTES } from "./engine.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
 import {
@@ -7,9 +8,11 @@ import {
   SOUNDS,
   changeCommand,
   linkFor,
+  linkForScene,
   masterCommand,
   placeSettings,
   pythonFor,
+  sceneFor,
   soundCommands,
   startCommands,
   stateFromLink,
@@ -33,6 +36,10 @@ let playing;
 let analysers;
 /** The Python on the page. */
 let python;
+/** Settles once everything that was stopped has faded out. */
+let ending = Promise.resolve();
+/** The scene file that was chosen last. */
+let chosenFile;
 
 function showProblem(message) {
   find("#problem").textContent = message;
@@ -84,22 +91,34 @@ function sayWhy(error) {
   showProblem(`Could not start the sound: ${error.message}`);
 }
 
-async function stop() {
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+function stop() {
   // Off at once, even if the speakers are still opening, so Play can always start afresh.
-  const opening = playing;
+  if (playing) ending = Promise.all([ending, fadeOut(playing)]);
   playing = undefined;
   showPlaying();
-  const timbrel = await opening?.catch(() => undefined);
+}
+
+async function fadeOut(opening) {
+  const timbrel = await opening.catch(() => undefined);
   if (!timbrel) return;
   for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
-  setTimeout(() => {
-    timbrel.send(masterCommand("volume", 0));
-    // Counted from here. If a busy page runs late, the echo still gets its whole fade.
-    setTimeout(() => {
-      timbrel.close();
-      if (analysers === timbrel.analysers) analysers = undefined;
-    }, ECHO_FADE_TIME);
-  }, FADE_TIME);
+  await wait(FADE_TIME);
+  timbrel.send(masterCommand("volume", 0));
+  // Counted from here. If a busy page runs late, the echo still gets its whole fade.
+  await wait(ECHO_FADE_TIME);
+  timbrel.close();
+  if (analysers === timbrel.analysers) analysers = undefined;
+}
+
+/** Stops the sound and lets it fade, because leaving the page would cut it off. */
+async function fallSilent() {
+  do {
+    stop();
+    // Speakers that never open would never end either.
+    await Promise.race([ending, wait(SLOW_START + FADE_TIME + ECHO_FADE_TIME)]);
+  } while (playing);
 }
 
 function showPlaying() {
@@ -218,6 +237,51 @@ async function copy(text, done) {
   }
 }
 
+function saveScene() {
+  showProblem("");
+  const url = URL.createObjectURL(new Blob([sceneFor(state)], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: "timbrel-scene.json" }).click();
+  // Some browsers have not read it yet when `click` returns.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  find("#copied").textContent = "Scene saved";
+}
+
+/** Sets the controls to a scene file and waits for Play. */
+/** The name of a file, short enough to show, without marks that turn the text around it. */
+function shownName({ name }) {
+  const letters = [...name.replace(/[\p{Cc}\p{Cf}]/gu, "")];
+  return letters.length > 60 ? `${letters.slice(0, 60).join("")}…` : letters.join("");
+}
+
+async function openScene({ target }) {
+  const [file] = target.files;
+  // So that choosing the same file again counts as a change.
+  target.value = "";
+  if (!file) return;
+  chosenFile = file;
+  const name = shownName(file);
+  showProblem("");
+  find("#copied").textContent = "";
+  try {
+    // One byte too many is enough for the engine to say that it is too big.
+    const contents = new Uint8Array(await file.slice(0, MAX_SCENE_BYTES + 1).arrayBuffer());
+    Engine.fromScene(await fetchBytes("timbrel.wasm"), contents);
+    const { link, isExact } = linkForScene(new TextDecoder().decode(contents));
+    const note = isExact
+      ? `Opened ${name}`
+      : `Opened ${name}. It will sound a little different here: this page has its own random numbers for each sound, loops of 60 seconds at most, and some dials that move in whole steps.`;
+    await fallSilent();
+    if (file !== chosenFile) return;
+    // The page reads the link and the note as it starts afresh.
+    history.pushState({ note }, "", link);
+    // Or the browser scrolls back to where the page was, and away from the note.
+    history.scrollRestoration = "manual";
+    location.reload();
+  } catch (error) {
+    if (file === chosenFile) showProblem(`Could not open ${name}: ${error.message}`);
+  }
+}
+
 async function runCheck({ currentTarget: button }) {
   button.disabled = true;
   try {
@@ -271,8 +335,20 @@ find("#copy-code").addEventListener("click", () => copy(python, "Code copied"));
 find("#copy-link").addEventListener("click", () => {
   copy(new URL(linkFor(state), location.href).href, "Link copied");
 });
+find("#save-scene").addEventListener("click", saveScene);
+find("#open-scene").addEventListener("click", () => find("#scene-file").click());
+find("#scene-file").addEventListener("change", openScene);
+if (history.state?.note) {
+  find("#copied").textContent = history.state.note;
+  // The page has started afresh, so go back to where Open scene was pressed.
+  find("#open-scene").focus({ preventScroll: true });
+  find("#copied").scrollIntoView({ block: "center" });
+}
 // A link pasted over this page sets the controls afresh, and waits for Play.
-addEventListener("hashchange", () => location.reload());
+addEventListener("hashchange", async () => {
+  await fallSilent();
+  location.reload();
+});
 find("#run").addEventListener("click", runCheck);
 find("#minute").addEventListener("change", ({ target }) => {
   find("#history-start").textContent = target.checked ? "A minute ago" : "10 seconds ago";

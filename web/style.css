@@ -640,6 +640,12 @@ details.panel {
   display: none;
 }
 
+/* Both can hold the name of a file, which may be long and have no spaces. */
+#problem,
+#copied {
+  overflow-wrap: anywhere;
+}
+
 #problem:empty {
   display: none;
 }
@@ -1624,7 +1630,8 @@ details.panel {
 
 /* Typed, photocopied, and taped to the desk */
 
-.buttons {
+.buttons,
+.pair {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
@@ -1854,7 +1861,8 @@ footer a {
     align-items: center;
     bottom: 0;
     z-index: 1;
-    order: 3;
+    /* After a problem, which would cover it at the end of the page. */
+    order: 4;
     margin-top: auto;
   }
 

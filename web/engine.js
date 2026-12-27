@@ -4,6 +4,8 @@
 export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
 export const MAX_LAYERS = 16;
+/** The most bytes a scene file can have. */
+export const MAX_SCENE_BYTES = 65_536;
 
 /** What `set` can change, in the order the engine lists them, and the range of each. */
 const SETTINGS = {
@@ -89,6 +91,24 @@ export class Engine {
     const { buffer } = this.#wasm.memory;
     this.left = new Float32Array(buffer, this.#wasm.left(), BLOCK_FRAMES);
     this.right = new Float32Array(buffer, this.#wasm.right(), BLOCK_FRAMES);
+  }
+
+  /**
+   * An engine that plays a scene file from the start. Throws a `RangeError` that names the line
+   * if anything in the file is wrong. See docs/FORMAT.md.
+   * @param {BufferSource} bytes The contents of timbrel.wasm.
+   * @param {Uint8Array} file The contents of the scene file.
+   */
+  static fromScene(bytes, file) {
+    const engine = new Engine(bytes, 0);
+    const wasm = engine.#wasm;
+    // One byte too many is enough for the engine to see that a file is too big.
+    const letters = new Uint8Array(wasm.memory.buffer, wasm.letters(), MAX_SCENE_BYTES + 1);
+    letters.set(file.subarray(0, letters.length));
+    const answer = letters.subarray(0, wasm.open_scene(Math.min(file.length, letters.length)));
+    // The audio thread has no TextDecoder. The answer is plain ASCII.
+    if (answer.length > 0) throw new RangeError(String.fromCharCode(...answer));
+    return engine;
   }
 
   /**
