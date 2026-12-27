@@ -1,14 +1,14 @@
 use timbrel::{Command, Setting, Sound};
 
-use crate::{SECOND, listen, loudness, peak, start};
+use crate::{SECOND, listen, loudness, peak, start, steps};
 
 fn crickets(count: f32, temperature: f32, seconds: usize) -> Vec<[f32; 2]> {
     start(Sound::Crickets { count, temperature }, seconds).1
 }
 
-/// The usual number of seconds from the start of one chirp to the next. A chirp is a loud
+/// Each stretch from the start of one chirp to the start of the next. A chirp is a loud
 /// moment that follows at least a sixth of a second of quiet.
-fn seconds_per_chirp(heard: &[[f32; 2]]) -> f32 {
+fn chirps(heard: &[[f32; 2]]) -> Vec<&[[f32; 2]]> {
     let threshold = peak(heard) / 5.0;
     let (mut starts, mut quiet) = (Vec::new(), SECOND);
     for (frame, [left, right]) in heard.iter().enumerate() {
@@ -21,9 +21,14 @@ fn seconds_per_chirp(heard: &[[f32; 2]]) -> f32 {
             quiet += 1;
         }
     }
-    let mut gaps: Vec<_> = starts.windows(2).map(|pair| pair[1] - pair[0]).collect();
-    gaps.sort_unstable();
-    gaps[gaps.len() / 2] as f32 / SECOND as f32
+    starts.windows(2).map(|pair| &heard[pair[0]..pair[1]]).collect()
+}
+
+/// The usual number of seconds from the start of one chirp to the next.
+fn seconds_per_chirp(heard: &[[f32; 2]]) -> f32 {
+    let mut lengths: Vec<_> = chirps(heard).iter().map(|chirp| chirp.len()).collect();
+    lengths.sort_unstable();
+    lengths[lengths.len() / 2] as f32 / SECOND as f32
 }
 
 #[test]
@@ -39,10 +44,12 @@ fn chirps_follow_the_temperature() {
 #[test]
 fn chirps_do_not_repeat_like_a_machine() {
     let heard = crickets(1.0, 20.0, 60);
-    let loud = heard.chunks(SECOND / 10).map(peak).filter(|&height| height > peak(&heard) / 4.0);
-    let (softest, loudest) =
-        loud.fold((1.0_f32, 0.0_f32), |(low, high), height| (low.min(height), high.max(height)));
-    assert!(softest < loudest * 0.7);
+    let mut chirps = chirps(&heard);
+    let count = chirps.len();
+    chirps.sort_by(|a, b| peak(a).total_cmp(&peak(b)));
+    assert!(peak(chirps[count / 4]) < 0.85 * peak(chirps[count * 3 / 4]));
+    chirps.sort_by_key(|chirp| chirp.len());
+    assert!((chirps[count / 4].len() as f32) < 0.95 * chirps[count * 3 / 4].len() as f32);
 }
 
 #[test]
@@ -66,9 +73,7 @@ fn each_cricket_has_a_place() {
 fn settings_change_without_a_click() {
     let (mut engine, before) = start(Sound::Crickets { count: 24.0, temperature: 35.0 }, 10);
     // A click is a step far bigger than any the crickets take by themselves.
-    let biggest_step = |heard: &[[f32; 2]]| {
-        heard.windows(2).fold(0.0_f32, |most, pair| most.max((pair[1][0] - pair[0][0]).abs()))
-    };
+    let biggest_step = |heard: &[[f32; 2]]| peak(&steps(heard, 1));
     let usual = biggest_step(&before);
     for (setting, value) in [(Setting::Count, 1.0), (Setting::Temperature, 10.0)] {
         engine.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();

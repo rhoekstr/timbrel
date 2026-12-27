@@ -1,5 +1,3 @@
-//! What rain promises. Whether it sounds like rain is for people to judge.
-
 use timbrel::{Command, Engine, Setting, Sound};
 
 use crate::{SECOND, brightness, listen, loudness, peak, start};

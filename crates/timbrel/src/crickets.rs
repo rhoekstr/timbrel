@@ -9,15 +9,12 @@ use crate::SAMPLE_RATE;
 use crate::drift::Drift;
 use crate::filter::Resonator;
 use crate::glide::Glide;
-use crate::layer::SETTING_FRAMES;
+use crate::layer::{SETTING_FRAMES, UPDATE_FRAMES, UPDATES_PER_SECOND};
 use crate::math::{QUARTER_TURN, cosine, exp2, sine};
 use crate::random::Random;
 
 /// The most crickets there can be. `Setting::Count` has the same limit.
 pub(crate) const MAX_CRICKETS: usize = 24;
-
-/// How many frames pass between updates of the shimmer.
-const UPDATE_FRAMES: u32 = 64;
 
 /// A whole turn, in the units of a phase.
 const TURN: f32 = 4_294_967_296.0;
@@ -40,11 +37,8 @@ pub(crate) struct Crickets {
 
 impl Crickets {
     pub(crate) fn new(count: f32, temperature: f32, mut random: Random) -> Self {
-        let mut index = 0;
-        let crickets = [(); MAX_CRICKETS].map(|()| {
-            index += 1;
-            Cricket::new(index - 1, temperature, random.split())
-        });
+        let crickets =
+            core::array::from_fn(|index| Cricket::new(index, temperature, random.split()));
         Self {
             count: Glide::at(count),
             temperature,
@@ -52,7 +46,7 @@ impl Crickets {
             shimmer: [4_100.0, 4_300.0].map(|hertz| Resonator::new(hertz, 0.0006)),
             shimmer_noise: random.split(),
             shimmer_gain: Glide::at(shimmer_for(count)),
-            swell: Drift::new(random.split(), 0.6 * SAMPLE_RATE as f32 / UPDATE_FRAMES as f32),
+            swell: Drift::new(random.split(), 0.6 * UPDATES_PER_SECOND as f32),
             frames_to_update: 0,
         }
     }

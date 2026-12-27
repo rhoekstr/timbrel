@@ -1,17 +1,10 @@
 //! Brown noise: the deep roar of a waterfall behind a hill, or of waves if it swells.
 
-use crate::SAMPLE_RATE;
 use crate::filter::Smoother;
 use crate::glide::Glide;
-use crate::layer::SETTING_FRAMES;
+use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES, UPDATES_PER_SECOND};
 use crate::math::exp2;
 use crate::random::Random;
-
-/// How many frames pass between updates of the color.
-const UPDATE_FRAMES: u32 = 64;
-
-/// How long a setting takes to reach a new value.
-const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
 /// Speakers cannot play what is lower than this, but it would use up their strength.
 const LOWEST_HERTZ: f32 = 20.0;
@@ -94,7 +87,7 @@ impl Waves {
         if self.progress >= 1.0 {
             let seconds = self.random.between(7.0, 13.0);
             self.progress = 0.0;
-            self.progress_step = UPDATE_FRAMES as f32 / (seconds * SAMPLE_RATE as f32);
+            self.progress_step = 1.0 / (seconds * UPDATES_PER_SECOND as f32);
             self.height = self.random.between(0.75, 1.1);
         }
         self.progress += self.progress_step;

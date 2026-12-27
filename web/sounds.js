@@ -3,6 +3,12 @@
 
 const percent = (value) => `${Math.round(value * 100)}%`;
 const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"], value, show: percent });
+/** A dial that stops at each whole number. */
+const wholeNumbers = (lowest, highest) => ({
+  range: [lowest, highest],
+  toValue: (dial) => Math.round(lowest + (highest - lowest) * dial),
+  toDial: (value) => (value - lowest) / (highest - lowest),
+});
 
 /**
  * Add new sounds at the end: a sound's place is its layer, and the layer is part of what
@@ -57,20 +63,16 @@ export const SOUNDS = [
         label: "How many",
         ends: ["1", "24"],
         value: 12,
-        range: [1, 24],
         show: (count) => `${Math.round(count)}`,
-        toValue: (dial) => Math.round(1 + 23 * dial),
-        toDial: (count) => (count - 1) / 23,
+        ...wholeNumbers(1, 24),
       },
       {
         name: "temperature",
         label: "Warmth",
         ends: ["Cool", "Hot"],
         value: 20,
-        range: [10, 35],
         show: (degrees) => `${Math.round(degrees)} °C`,
-        toValue: (dial) => Math.round(10 + 25 * dial),
-        toDial: (degrees) => (degrees - 10) / 25,
+        ...wholeNumbers(10, 35),
       },
       level(0.4),
     ],

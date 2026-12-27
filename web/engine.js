@@ -64,18 +64,17 @@ export class Engine {
   }
 
   #run(action, layer, at, { level, setting, value, ...sound }) {
-    const { hertz, intensity, distance, count, temperature, brightness, swell } = sound;
     switch (action) {
       case "start_tone":
-        return this.#wasm.start_tone(at, layer, hertz, level);
+        return this.#wasm.start_tone(at, layer, sound.hertz, level);
       case "start_noise":
         return this.#wasm.start_noise(at, layer, level);
       case "start_rain":
-        return this.#wasm.start_rain(at, layer, intensity, distance, level);
+        return this.#wasm.start_rain(at, layer, sound.intensity, sound.distance, level);
       case "start_crickets":
-        return this.#wasm.start_crickets(at, layer, count, temperature, level);
+        return this.#wasm.start_crickets(at, layer, sound.count, sound.temperature, level);
       case "start_brown_noise":
-        return this.#wasm.start_brown_noise(at, layer, brightness, swell, level);
+        return this.#wasm.start_brown_noise(at, layer, sound.brightness, sound.swell, level);
       case "set":
         if (!SETTINGS.includes(setting)) {
           throw new RangeError(`there is no setting called ${setting}`);
