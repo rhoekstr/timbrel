@@ -18,7 +18,7 @@ pub enum Sound {
     /// Rain that never repeats. It grows and eases by itself over minutes, by up to
     /// 0.16 either side of `intensity`. Both settings run from 0 to 1.
     Rain {
-        /// From about 25 drops a second to a downpour.
+        /// From a drizzle, about 25 close drops a second, to a downpour, about 650.
         intensity: f32,
         /// From all around you to far away: softer, duller, and no single drops.
         distance: f32,

@@ -10,16 +10,25 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - A rugged field radio from the Vietnam era: olive-drab steel, stenciled labels, chrome and black bakelite. Worn, never cute. No wood.
 - Dense, like real equipment. Space is there to group things, not to fill the page.
 - One style of control for each kind of action. The list is at the top of `web/style.css`.
-- On a wide screen there are two sides. The left has Play and Stop, the screens, the on/off sticks, the Python and the links. The right has the dials. They scroll separately, and the screens never leave the page.
-- A phone gets its own layout: small screens pinned at the top, Play and Stop at the bottom, faders that run sideways, and dials only for sounds that are on.
+- On a wide screen there are two sides. The left has Play and Stop, the screens, the on/off sticks, the Python and the links. The right has the seed and the dials. The two sides scroll separately, so the screens stay in view.
+- A phone, or any window under 896 pixels wide, gets its own layout: small screens pinned at the top, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
 
 ## How to look
 
 1. Build with `./scripts/build-web.sh` and serve `web/dist` on a free port.
-2. Take screenshots at 1024×768, 1440×900, 1920×1080, 768×1024, 375×812 and 812×375. Scroll each side to its end.
-3. Look at every state: silent, playing, every sound on, every sound off, a problem message showing, the longest values, keyboard focus, and the Check this device section open with results.
-4. Zoom in on each kind of control.
-5. Mute first. Before pressing Play, patch `AudioNode.prototype.connect` so nothing reaches the speakers. Close your tab and stop your server at the end.
+2. Mute the page before you press Play, and again after every reload. This blocks only the speakers, so the screens still work:
+
+   ```js
+   const connect = AudioNode.prototype.connect;
+   AudioNode.prototype.connect = function (to, ...rest) {
+     return to instanceof AudioDestinationNode ? to : connect.call(this, to, ...rest);
+   };
+   ```
+
+3. Take screenshots at 1024×768, 1440×900, 1920×1080, 768×1024, 375×812 and 812×375. Scroll each side to its end.
+4. Look at every state: silent, playing, every sound on, every sound off, a problem message showing, the longest values, keyboard focus, and the Check this device section open with results.
+5. Zoom in on each kind of control.
+6. Close your tab and stop your server.
 
 ## What to check
 

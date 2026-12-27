@@ -56,7 +56,7 @@ impl Engine {
         self.schedule(at, Command::Start { layer, sound: Sound::Noise, level })
     }
 
-    /// Fade in rain over 1.5 seconds. Intensity runs from a few drops at 0 to a
+    /// Fade in rain over 1.5 seconds. Intensity runs from a drizzle at 0 to a
     /// downpour at 1, and distance from all around you at 0 to far away at 1.
     /// The rain grows and eases a little by itself.
     #[pyo3(signature = (layer, *, intensity, distance, level, at = 0))]

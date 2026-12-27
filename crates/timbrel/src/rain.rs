@@ -1,9 +1,9 @@
 //! Rain in three depths: a far wash of drops too many to count, a patter of drops
 //! that blur together in the middle, and close ones heard one by one.
 //!
-//! Up to medium rain, the wash and the close drops are enough. Harder rain would drown
-//! its drops in that wash and turn into static. So the wash moves back and darkens, the
-//! patter fills the middle, and the close drops get louder, but never too many to tell apart.
+//! Up to medium rain, the wash and the close drops are enough. If harder rain only added
+//! more of both, it would turn into static. So the wash grows duller, as if farther off,
+//! the patter fills the middle, and the close drops land harder as well as more often.
 
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
@@ -20,7 +20,7 @@ const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 /// How long a setting takes to reach a new value.
 const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
-/// Drops that can sound at once. A downpour averages about 10, and reached 37 in 60 hours.
+/// Drops that can sound at once. A downpour averages about 11, and reached 37 in 60 hours.
 const MAX_DROPS: usize = 48;
 
 pub(crate) struct Rain {
@@ -133,8 +133,9 @@ impl Rain {
         // From 25 drops a second in a drizzle to 650 in a downpour:
         let drops_per_second = 25.0 * exp2(6.0 * intensity - 1.3 * heaviness);
         self.drop_chance = drops_per_second / SAMPLE_RATE as f32;
-        // Together these three keep a full downpour under the ceiling, but for a sample or
-        // two in 30 hours. The limiter that comes with the mixer will catch those.
+        // Together these three keep a full downpour under the ceiling, but only just. In
+        // 240 hours of sound, three moments went past it, each for a sample or two.
+        // The limiter that comes with the mixer will catch those.
         self.drop_gain = 0.28 * nearness * nearness * (1.0 + 0.4 * heaviness);
         self.patter_gain = 0.2 * nearness * heaviness;
         self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance - 0.2 * heaviness);
