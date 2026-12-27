@@ -6,7 +6,8 @@ const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"
 /**
  * `name` matches the command in web/engine.js and in Python, and so does the name of
  * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
- * two differ, and `toDial` turns it back.
+ * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
+ * gets a knob, marked `isTuned`.
  */
 export const SOUNDS = [
   {
@@ -28,6 +29,7 @@ export const SOUNDS = [
         label: "Pitch",
         ends: ["20 Hz", "20 kHz"],
         value: 220,
+        isTuned: true,
         show: (hertz) => `${hertz} Hz`,
         // Each octave gets the same width, as it does to the ear.
         toValue: (dial) => Math.round(20 * 1000 ** dial),

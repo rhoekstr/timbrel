@@ -102,7 +102,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 | 0.4 Python package | `render()` returns samples and saves a WAV | Done |
 | 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do. The console has replaced the test page |
 | 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes | Done, on every push |
-| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Published at <https://rhoekstr.github.io/timbrel/>. Waiting for Robert to run the check on his phone |
+| 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Published at <https://timbrel.awrylabs.com/>. Waiting for Robert to run the check on his phone |
 
 **Gate:** 0.6 is all green. If it can't be, stop and rethink before writing any sounds.
 
@@ -123,7 +123,7 @@ Rain came first, so that Robert can judge one sound before the others copy its p
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 | 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone |
 
-**The console** replaces the plain test page. Robert asked for it on December 26: a page that looks like a rugged Vietnam-era field radio, with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It is published at <https://rhoekstr.github.io/timbrel/>, and moves to `timbrel.awrylabs.com` once that address is set up. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer stays small and calm.
+**The console** replaces the plain test page. Robert asked for it on December 26: a page that looks like a rugged Vietnam-era field radio, with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer stays small and calm.
 
 **The mixer** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
 

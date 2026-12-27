@@ -47,10 +47,10 @@ export function findTrigger(wave, latest) {
 }
 
 /**
- * Draws the sound from `getAnalyser()` until the page closes. Without one, both
- * screens show what a silent radio would.
+ * Draws both screens until the page closes. `getView` gives the analyser to listen
+ * to, or none for a silent radio, and how the two switches under the screens are set.
  */
-export function runMeters(scope, spectrum, getAnalyser) {
+export function runMeters(scope, spectrum, getView) {
   const wave = new Float32Array(2048);
   const slices = new Float32Array(SLICES);
   const heights = new Float32Array(BANDS);
@@ -66,7 +66,7 @@ export function runMeters(scope, spectrum, getAnalyser) {
     const seconds = Math.min(now - before, 500) / 1000;
     before = now;
 
-    const analyser = getAnalyser();
+    const { analyser, holdWave, showPeaks } = getView();
     if (analyser) {
       analyser.getFloatTimeDomainData(wave);
       analyser.getFloatFrequencyData(slices);
@@ -77,14 +77,14 @@ export function runMeters(scope, spectrum, getAnalyser) {
     const loudest = wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
     // Quiet sounds are magnified, slowly enough that single drops still stand out.
     zoom += (Math.min(0.8 / Math.max(loudest, 1e-6), 12) - zoom) * Math.min(1, seconds * 1.5);
-    drawScope(scope, wave, Math.min(zoom, 0.95 / Math.max(loudest, 1e-6)));
+    if (!holdWave) drawScope(scope, wave, Math.min(zoom, 0.95 / Math.max(loudest, 1e-6)));
 
     for (const [band, level] of bandLevels(slices).entries()) {
       const height = Math.min(Math.max(LIGHTS + (level - TOP_DECIBELS) / DECIBELS_PER_LIGHT, 0), LIGHTS);
       heights[band] = Math.max(height, heights[band] - seconds * 40);
       peaks[band] = Math.max(heights[band], peaks[band] - seconds * PEAK_FALL);
     }
-    drawSpectrum(spectrum, heights, peaks);
+    drawSpectrum(spectrum, heights, showPeaks ? peaks : heights);
   }
   requestAnimationFrame(draw);
 }

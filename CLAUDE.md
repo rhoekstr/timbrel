@@ -29,7 +29,7 @@ Check each finding before acting on it. Fix the real ones, rerun every test, and
 
 ## The console
 
-`web/` holds a console styled as an old field radio. No sound or setting is finished until it has a switch or knob there, and the Python shown beside it matches. A new sound is one entry in `web/sounds.js`.
+`web/` holds a console styled as an old field radio. No sound or setting is finished until it has a switch or knob there, and the Python shown beside it matches. A new sound is one entry in `web/sounds.js`. Each kind of action has one style of control, listed at the top of `web/style.css`.
 
 ## Checking your work
 

@@ -69,6 +69,7 @@ let analyser;
 
 function showPower() {
   playButton.setAttribute("aria-pressed", String(Boolean(playing)));
+  stopButton.setAttribute("aria-pressed", String(!playing));
   document.body.classList.toggle("playing", Boolean(playing));
 }
 
@@ -93,7 +94,7 @@ function buildModule({ label, settings }, layer) {
   return module;
 }
 
-function buildDial({ name, label, ends, show, toValue, toDial }, layer) {
+function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer) {
   const dial = find("#dial").content.cloneNode(true);
   const input = dial.querySelector("input");
   const output = dial.querySelector("output");
@@ -107,7 +108,8 @@ function buildDial({ name, label, ends, show, toValue, toDial }, layer) {
   [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends;
   input.value = toDial ? toDial(settings[name]) : settings[name];
   showValue();
-  makeKnob(dial.querySelector(".knob"), input);
+  dial.querySelector(".dial").classList.add(isTuned ? "knob" : "fader");
+  if (isTuned) makeKnob(dial.querySelector(".control"), input);
   input.addEventListener("input", () => {
     settings[name] = toValue ? toValue(input.valueAsNumber) : input.valueAsNumber;
     showValue();
@@ -168,4 +170,8 @@ find("#copy").addEventListener("click", async () => {
   }
 });
 find("#run").addEventListener("click", runCheck);
-runMeters(find("#scope"), find("#spectrum"), () => analyser);
+runMeters(find("#scope"), find("#spectrum"), () => ({
+  analyser,
+  holdWave: find("#hold").checked,
+  showPeaks: find("#peaks").checked,
+}));
