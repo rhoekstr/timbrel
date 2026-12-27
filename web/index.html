@@ -46,21 +46,11 @@
             </figcaption>
           </figure>
         </section>
-        <section class="panel bank" id="bank" aria-label="Sounds"></section>
-      </div>
-
-      <div class="settings">
-        <section class="panel general" aria-labelledby="seed-title">
-          <h2><label for="seed" id="seed-title">Seed</label></h2>
-          <input id="seed" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required />
-          <p>Same seed, same sound.</p>
-        </section>
-        <div class="modules" id="modules">
-          <p class="panel hint">Switch on a sound to see its dials.</p>
-        </div>
       </div>
 
       <div class="papers">
+        <section class="panel bank" id="bank" aria-label="Sounds"></section>
+
         <section class="panel readout" aria-labelledby="python-title">
           <h2 id="python-title">The same sound in Python</h2>
           <pre tabindex="0" aria-labelledby="python-title"><code id="python"></code></pre>
@@ -80,6 +70,17 @@
         </details>
 
         <footer class="panel"><a href="https://github.com/rhoekstr/timbrel">Source and plans on GitHub</a></footer>
+      </div>
+
+      <div class="settings">
+        <section class="panel general" aria-labelledby="seed-title">
+          <h2><label for="seed" id="seed-title">Seed</label></h2>
+          <input id="seed" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required />
+          <p>Same seed, same sound.</p>
+        </section>
+        <div class="modules" id="modules">
+          <p class="panel hint">Switch on a sound to see its dials.</p>
+        </div>
       </div>
     </main>
 
