@@ -2,7 +2,7 @@
 
 Approved by Robert on December 26, 2026.
 
-Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first.
+Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first. "The mixer" means the app for falling asleep, unless it says "the engine's mixer", the part that puts the sounds together. The mixer plan is a separate document, not in this repository.
 
 ## What I would change in the PRD
 
@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer and the sounds so far need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the sounds so far and its own mixer need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -74,8 +74,7 @@ crates/timbrel-wasm/   hand-written bridge, no wasm-bindgen
 crates/timbrel-py/     PyO3 bindings
 crates/timbrel-c/      C interface, when the iPhone work starts
 python/timbrel/        Python package and type hints
-web/                   worklet, JavaScript interface, console
-apps/mixer/            the soundscape mixer
+web/                   worklet, JavaScript interface, console, and the mixer app in mixer/
 sounds/  scenes/       built-in files, the same kind people can write
 tests/golden/          expected fingerprints of rendered sound
 docs/                  this plan, the format, decisions
@@ -109,14 +108,14 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 ## Phase 1: ten sounds and the mixer
 
-Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
+Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The engine's mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
 
 **The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until the format exists, each sound is plain Rust.
 
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
-| 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
+| 1.2 The engine's mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
 | 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
 | 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Done |
 | **Listen 1** | **Robert says keep, change or drop for each** |
@@ -124,13 +123,13 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings. Done, in `crates/timbrel/tests/eight_hours.rs` |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
-| 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone |
+| 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone. Built early, on the night of December 26, because it needs neither the files nor the test. Its listening goals still wait for both |
 
 **The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer app (1.8) stays small and calm.
 
 **Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the volume and space of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
 
-**The mixer app** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
+**The mixer app** is a small static page with no framework, in `web/mixer/`, published at <https://timbrel.awrylabs.com/mixer/>. It has a tile and a volume for each of the ten sounds, one volume for all, Play and Pause, and a sleep timer that takes a minute to fade. It works offline, keeps the last mix on the device and collects nothing. Its sounds always vary, because its whole promise is that you never hear a loop, so each Play picks a new seed. Exact looping stays an engine feature. Everything else is tuned on the console, and a link in each opens the other with the same settings. White noise and Tone have no tile, so they stay behind on the console. Named mixes, sharing and controls on the lock screen are in the mixer plan for later.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
 

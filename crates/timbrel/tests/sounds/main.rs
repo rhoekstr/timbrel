@@ -1,4 +1,4 @@
-//! What each sound and the mixer promise. Whether it sounds real is for people to judge.
+//! What each sound and the engine's mixer promise. Whether it sounds real is for people to judge.
 
 mod brown_noise;
 mod chimes;

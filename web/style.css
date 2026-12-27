@@ -1618,6 +1618,13 @@ footer a {
     min-height: 100dvh;
   }
 
+  /* Each link stays on one line, and the second goes below the first if it must. */
+  footer.panel {
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    padding-bottom: 0.25rem;
+  }
+
   /* The order that suits one column. Play comes last because it is pinned below. */
   .watch,
   .papers {

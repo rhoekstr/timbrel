@@ -2,6 +2,7 @@
 import { measureSpeed, matchesGolden } from "./checks.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
+import { createPlayer } from "./player.js";
 import {
   MASTER,
   SOUNDS,
@@ -14,101 +15,40 @@ import {
   startCommands,
   stateFromLink,
 } from "./sounds.js";
-import { fetchBytes, startTimbrel } from "./timbrel.js";
-
-/** How long the engine takes to fade out its sounds, in milliseconds. */
-const FADE_TIME = 1_500;
-/** Long enough after that to turn down an echo that is still going, in milliseconds. */
-const ECHO_FADE_TIME = 150;
-/** How long the speakers may take to open before the page says so, in milliseconds. */
-const SLOW_START = 5_000;
+import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
 const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find("#seed")];
 
 const state = stateFromLink(location.hash);
-/** What is playing now, as a promise, because the speakers take a moment to open. */
-let playing;
-/** What the screens show. It outlasts `playing`, so they follow the fade. */
+/** What the screens show. It outlasts the playing, so they follow the fade. */
 let analysers;
 /** The Python on the page. */
 let python;
 
-function showProblem(message) {
-  find("#problem").textContent = message;
-}
-
-/** Runs something that needs the speakers, if they are on. */
-async function whilePlaying(use) {
-  // If the speakers did not open, `play` has already said why.
-  const timbrel = await playing?.catch(() => undefined);
-  if (timbrel) await use(timbrel);
-}
-
-async function openSpeakers(onEnd) {
-  const timbrel = await startTimbrel({
-    seed: state.seed,
-    commands: startCommands(state),
-    onProblem: showProblem,
-    onEnd,
-  });
-  return { ...timbrel, analysers: createAnalysers(timbrel.output) };
-}
+const player = createPlayer({
+  onChange: showPlaying,
+  onProblem: (message) => {
+    find("#problem").textContent = message;
+  },
+  onClosed: ({ output }) => {
+    if (analysers?.both.context === output.context) analysers = undefined;
+  },
+});
 
 async function play() {
-  showProblem("");
-  if (playing) return whilePlaying((timbrel) => timbrel.resume().catch(sayWhy));
-  const opening = openSpeakers(() => playing === opening && stop());
-  playing = opening;
-  showPlaying();
-  const slow = setTimeout(() => {
-    if (playing === opening) showProblem("Still opening the speakers. Press Stop, then Play, to try again.");
-  }, SLOW_START);
-  try {
-    const timbrel = await opening;
-    // Someone may have pressed Stop in the meantime.
-    if (playing !== opening) return;
-    analysers = timbrel.analysers;
-    showProblem("");
-  } catch (error) {
-    if (playing !== opening) return;
-    playing = undefined;
-    showPlaying();
-    sayWhy(error);
-  } finally {
-    clearTimeout(slow);
-  }
-}
-
-function sayWhy(error) {
-  showProblem(`Could not start the sound: ${error.message}`);
-}
-
-async function stop() {
-  // Off at once, even if the speakers are still opening, so Play can always start afresh.
-  const opening = playing;
-  playing = undefined;
-  showPlaying();
-  const timbrel = await opening?.catch(() => undefined);
-  if (!timbrel) return;
-  for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
-  setTimeout(() => {
-    timbrel.send(masterCommand("volume", 0));
-    // Counted from here. If a busy page runs late, the echo still gets its whole fade.
-    setTimeout(() => {
-      timbrel.close();
-      if (analysers === timbrel.analysers) analysers = undefined;
-    }, ECHO_FADE_TIME);
-  }, FADE_TIME);
+  const timbrel = await player.play(state.seed, startCommands(state));
+  if (timbrel) analysers = createAnalysers(timbrel.output);
 }
 
 function showPlaying() {
-  playButton.setAttribute("aria-pressed", String(Boolean(playing)));
-  stopButton.setAttribute("aria-pressed", String(!playing));
-  document.body.classList.toggle("playing", Boolean(playing));
-  find("#power").classList.toggle("lit", Boolean(playing));
+  const { isPlaying } = player;
+  playButton.setAttribute("aria-pressed", String(isPlaying));
+  stopButton.setAttribute("aria-pressed", String(!isPlaying));
+  document.body.classList.toggle("playing", isPlaying);
+  find("#power").classList.toggle("lit", isPlaying);
   // Play starts from exactly what the Python says.
-  if (playing) showMatch("Unchanged since you pressed Play", true);
+  if (isPlaying) showMatch("Unchanged since you pressed Play", true);
   else showMatch("Ready to play");
 }
 
@@ -125,8 +65,10 @@ function showPython() {
   python = pythonFor(state);
   // The dials of a sound that is off are not in the Python, so moving them changes nothing.
   if (python === before) return;
+  // Always up to date, because opening a link in a new tab is not always a click.
+  find("#mixer").href = `mixer/${linkFor(state)}`;
   // Turning a dial back does not restore the match: the sound has already moved.
-  if (playing) showMatch("Changed since you pressed Play");
+  if (player.isPlaying) showMatch("Changed since you pressed Play");
   // A line too long for the page wraps with an indent, so each line is its own block.
   const lines = python.split("\n").map((line) => {
     const block = document.createElement("span");
@@ -141,7 +83,7 @@ function buildSoundDials(layer, settings, values) {
   return settings.map((setting) =>
     buildDial(setting, values, (value) => {
       if (!state.sounds[layer].on) return;
-      whilePlaying(({ send }) => send(changeCommand(layer, setting.name, value)));
+      player.send(changeCommand(layer, setting.name, value));
     }),
   );
 }
@@ -171,8 +113,7 @@ function addSound({ label, switchStyle, settings }, layer) {
     sound.on = power.checked;
     module.classList.toggle("on", power.checked);
     showPython();
-    const commands = power.checked ? soundCommands(state, layer) : [{ do: "stop", layer }];
-    whilePlaying(({ send }) => commands.forEach((command) => send(command)));
+    player.send(...(power.checked ? soundCommands(state, layer) : [{ do: "stop", layer }]));
   });
   find("#modules").append(module);
 }
@@ -250,7 +191,7 @@ SOUNDS.forEach(addSound);
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {
-      whilePlaying(({ send }) => send(masterCommand(setting.name, value)));
+      player.send(masterCommand(setting.name, value));
     }),
   ),
 );
@@ -258,7 +199,7 @@ showPython();
 showPlaying();
 seedInput.value = state.seed;
 playButton.addEventListener("click", play);
-stopButton.addEventListener("click", stop);
+stopButton.addEventListener("click", player.stop);
 seedInput.addEventListener("change", () => {
   if (seedInput.reportValidity()) state.seed = seedInput.valueAsNumber;
   showPython();

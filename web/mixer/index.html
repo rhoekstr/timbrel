@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Rain, surf, crickets and more for sleep and quiet work, made fresh by code. It never loops, and works offline." />
+    <meta name="theme-color" content="#100e14" />
+    <title>Timbrel mixer</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="stylesheet" href="mixer.css" />
+    <script type="module" src="mixer.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Mixer</h1>
+        <p>Tap sounds to layer them.</p>
+        <a class="home" href="https://www.awrylabs.com" aria-label="awryLabs home page"><i>awry</i><b>Labs</b></a>
+      </header>
+
+      <ul id="tiles" class="tiles" aria-label="Sounds"></ul>
+
+      <footer>
+        <p>Every sound is made on this device as you listen, so it never loops. After the first visit it works offline. On an iPhone, locking the screen can stop the sound, so turn Auto-Lock off first.</p>
+        <p>Your last mix is kept on this device, and nothing is sent anywhere. <button type="button" id="forget">Forget it</button></p>
+        <p><a id="desk" href="../">Fine-tune this mix on the console</a></p>
+      </footer>
+    </main>
+
+    <section class="bar" aria-label="Playback">
+      <p id="problem" role="alert"></p>
+      <button type="button" id="play"><span aria-hidden="true"></span><b>Play</b></button>
+      <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" /></label>
+      <fieldset>
+        <legend>Sleep timer (min)</legend>
+        <p id="left"></p>
+        <div class="choices" id="timer"></div>
+      </fieldset>
+    </section>
+
+    <template id="tile">
+      <li>
+        <button type="button" aria-pressed="false">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><use /></svg>
+          <span></span>
+        </button>
+        <input type="range" min="0" max="1" step="0.01" />
+      </li>
+    </template>
+    <template id="choice">
+      <label><input type="radio" name="timer" /><span></span></label>
+    </template>
+  </body>
+</html>
