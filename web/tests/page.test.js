@@ -49,15 +49,15 @@ const switches = modules.map((module) => module.querySelector("input"));
 const python = () => page.querySelector("#python").children.map((line) => line.textContent).join("");
 
 test("each sound has a box with its name, its own switch and its dials", () => {
-  const names = ["Rain", "Noise", "Tone"];
+  const names = ["Rain", "White noise", "Tone", "Crickets", "Brown noise"];
   assert.deepEqual(modules.map((module) => module.querySelector("h2").textContent), names);
   assert.deepEqual(switches.map((power) => power.attributes["aria-label"]), names);
-  const styles = ["lever", "rocker", "latch"];
+  const styles = ["lever", "rocker", "latch", "chain", "breaker"];
   assert.ok(styles.every((style, layer) => switches[layer].classList.contains(style)));
   for (const module of modules) {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
-  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2]);
+  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 2]);
 });
 
 test("no sticker is ever used twice, and each sound has six of its own", () => {
@@ -73,13 +73,13 @@ test("no sticker is ever used twice, and each sound has six of its own", () => {
 
 test("a switch lights its own box and changes the Python", () => {
   const lit = () => modules.map((module) => module.classList.contains("on"));
-  assert.deepEqual(lit(), [true, false, false]);
+  assert.deepEqual(lit(), [true, false, false, false, false]);
   assert.match(python(), /\nengine\.start_rain\(.*\n/);
   for (const [power, checked] of [[switches[0], false], [switches[1], true]]) {
     power.checked = checked;
     power.dispatchEvent(new Event("change"));
   }
-  assert.deepEqual(lit(), [false, true, false]);
+  assert.deepEqual(lit(), [false, true, false, false, false]);
   assert.match(python(), /\nengine\.start_noise\(.*\n/);
 });
 

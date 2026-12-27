@@ -13,7 +13,7 @@ const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"
  * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
  * gets a knob, marked `isTuned`. A setting runs from 0 to 1
  * unless it has a `range`. `switchStyle` is the look of its on/off switch, whichever suits
- * the sound: a `lever`, a `rocker` or a `latch`.
+ * the sound: a `lever`, a `rocker`, a `latch`, a `chain` or a `breaker`.
  */
 export const SOUNDS = [
   {
@@ -26,7 +26,7 @@ export const SOUNDS = [
       level(0.8),
     ],
   },
-  { name: "noise", label: "Noise", switchStyle: "rocker", settings: [level(0.1)] },
+  { name: "noise", label: "White noise", switchStyle: "rocker", settings: [level(0.1)] },
   {
     name: "tone",
     label: "Tone",
@@ -45,6 +45,43 @@ export const SOUNDS = [
         toDial: (hertz) => Math.log(hertz / 20) / Math.log(1000),
       },
       level(0.15),
+    ],
+  },
+  {
+    name: "crickets",
+    label: "Crickets",
+    switchStyle: "chain",
+    settings: [
+      {
+        name: "count",
+        label: "How many",
+        ends: ["1", "24"],
+        value: 12,
+        range: [1, 24],
+        show: (count) => `${Math.round(count)}`,
+        toValue: (dial) => Math.round(1 + 23 * dial),
+        toDial: (count) => (count - 1) / 23,
+      },
+      {
+        name: "temperature",
+        label: "Warmth",
+        ends: ["Cool", "Hot"],
+        value: 20,
+        range: [10, 35],
+        show: (degrees) => `${Math.round(degrees)} °C`,
+        toValue: (dial) => Math.round(10 + 25 * dial),
+        toDial: (degrees) => (degrees - 10) / 25,
+      },
+      level(0.4),
+    ],
+  },
+  {
+    name: "brown_noise",
+    label: "Brown noise",
+    switchStyle: "breaker",
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Deep", "Bright"], value: 0.3, show: percent },
+      level(0.4),
     ],
   },
 ];

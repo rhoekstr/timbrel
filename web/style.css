@@ -4,7 +4,7 @@
  *
  * Each kind of action has its own kind of control, everywhere on the set:
  *   flipper      starts and stops the whole desk
- *   switch       turns one sound on or off: a lever, a rocker or a latch, to suit the sound
+ *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain or a breaker
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   slide        changes what a screen shows, never the sound
@@ -618,8 +618,8 @@ details.panel {
 }
 
 /*
- * A switch, with its lamp beside it, in the same place in every box. All three styles are
- * checkboxes underneath.
+ * A switch, with its lamp beside it, in the same place in every box. Every style is a
+ * checkbox underneath.
  */
 .switch {
   position: relative;
@@ -734,6 +734,78 @@ details.panel {
     0 0 0 2px var(--edge),
     inset 0 0.25rem 0.4rem #00000080,
     0 0 1rem 0.2rem var(--glow);
+}
+
+/* A chain, like the one on a porch light. Pulled down is on. */
+.chain {
+  width: 2.5rem;
+  height: 4.5rem;
+}
+
+.chain::before {
+  position: absolute;
+  inset: 0.45rem 0 auto;
+  height: 2.1rem;
+  background: radial-gradient(circle at 45% 40%, #fff, #c9a24a 35%, #5c4313 65%, #0000 70%) center top / 0.35rem 0.35rem repeat-y;
+  content: "";
+}
+
+.chain::after {
+  position: absolute;
+  top: 2.4rem;
+  left: calc(50% - 0.45rem);
+  width: 0.9rem;
+  height: 1.15rem;
+  border: 1px solid var(--edge);
+  border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+  background: linear-gradient(100deg, #7d5c1c, #f4dc92 40%, #8d6a24);
+  box-shadow: 0 2px 3px #00000090;
+  content: "";
+}
+
+.chain {
+  background:
+    radial-gradient(circle at 45% 35%, #f4dc92, #8d6a24 60%, #3d2c0c 66%, #0000 70%) center top / 1.1rem 1.1rem no-repeat;
+}
+
+.chain:checked::before {
+  height: 2.8rem;
+}
+
+.chain:checked::after {
+  top: 3.1rem;
+}
+
+/* A breaker: a heavy handle that slams up to connect. */
+.breaker {
+  width: 3rem;
+  height: 4.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(90deg, #0000 0.95rem, #0a0807 0 calc(100% - 0.95rem), #0000 0),
+    linear-gradient(#57524a, #37332d);
+  box-shadow: 0 1px 0 #ffffff50, 0 0.2rem 0.3rem #00000080;
+}
+
+.breaker::after {
+  position: absolute;
+  right: 0.15rem;
+  bottom: 0.3rem;
+  left: 0.15rem;
+  height: 1.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.25rem;
+  background:
+    repeating-linear-gradient(#0000 0 0.2rem, #00000070 0 0.28rem) center / 70% 0.9rem no-repeat,
+    linear-gradient(#4aa9b0, #1f6a70);
+  box-shadow: inset 0 1px 0 #ffffff70, 0 0.2rem 0.25rem #000000a0;
+  content: "";
+}
+
+.breaker:checked::after {
+  top: 0.3rem;
+  bottom: auto;
 }
 
 /* A slide: a ribbed tab in a slot. */
