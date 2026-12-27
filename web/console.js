@@ -40,11 +40,12 @@ async function whilePlaying(use) {
   if (timbrel) await use(timbrel);
 }
 
-async function openSpeakers() {
+async function openSpeakers(onEnd) {
   const timbrel = await startTimbrel({
     seed: state.seed,
     commands: startCommands(state),
     onProblem: showProblem,
+    onEnd,
   });
   return { ...timbrel, analysers: createAnalysers(timbrel.output) };
 }
@@ -52,7 +53,7 @@ async function openSpeakers() {
 async function play() {
   showProblem("");
   if (playing) return whilePlaying((timbrel) => timbrel.resume().catch(sayWhy));
-  const opening = openSpeakers();
+  const opening = openSpeakers(() => playing === opening && stop());
   playing = opening;
   showPlaying();
   const slow = setTimeout(() => {
@@ -98,11 +99,11 @@ function showPlaying() {
   document.body.classList.toggle("playing", Boolean(playing));
   find("#power").classList.toggle("lit", Boolean(playing));
   // Play starts from exactly what the Python says.
-  if (playing) showMatch("Matches what you hear", true);
+  if (playing) showMatch("Unchanged since you pressed Play", true);
   else showMatch("Ready to play");
 }
 
-/** Says how the Python compares with the sound. The lamp is lit only while they match. */
+/** Says whether the Python still makes the sound that Play started. If so, the lamp is lit. */
 function showMatch(words, isLit = false) {
   const match = find("#match");
   match.classList.toggle("lit", isLit);
@@ -240,7 +241,8 @@ find("#copy-link").addEventListener("click", () => {
 addEventListener("hashchange", () => location.reload());
 find("#run").addEventListener("click", runCheck);
 runMeters(find("#scope"), find("#spectrum"), () => ({
-  analysers,
+  // A paused analyser repeats the last thing it heard, for example during a phone call.
+  analysers: analysers?.both.context.state === "running" ? analysers : undefined,
   holdWave: find("#hold").checked,
   showPeaks: find("#peaks").checked,
 }), ({ isSounding, isHot }) => {
