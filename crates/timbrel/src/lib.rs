@@ -23,7 +23,9 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod brown_noise;
 mod command;
+mod crickets;
 mod drift;
 mod engine;
 mod filter;

@@ -2,6 +2,7 @@
 
 use core::fmt;
 
+use crate::crickets::MAX_CRICKETS;
 use crate::{MAX_LAYERS, MAX_PENDING_COMMANDS};
 
 /// Something a layer can play.
@@ -23,6 +24,19 @@ pub enum Sound {
         /// From all around you to far away: softer, duller, and no single drops.
         distance: f32,
     },
+    /// Crickets at night, each with its own pitch, rhythm and place. They take a rest now
+    /// and then, and the closest come first.
+    Crickets {
+        /// How many, from 1 to 24. A part of one is a softer cricket.
+        count: f32,
+        /// In degrees Celsius, from 10 to 35. Warm crickets chirp faster.
+        temperature: f32,
+    },
+    /// Brown noise, a deep and steady roar, different on the left and right.
+    BrownNoise {
+        /// From 0, true brown noise, to 1, with less of the deepest part and more hiss.
+        brightness: f32,
+    },
 }
 
 /// Something about a sound that can change while it plays.
@@ -35,6 +49,12 @@ pub enum Setting {
     Intensity,
     /// How far away rain is, from 0 to 1.
     Distance,
+    /// How many crickets there are, from 1 to 24.
+    Count,
+    /// How warm the crickets' night is, from 10 to 35 degrees Celsius.
+    Temperature,
+    /// How bright brown noise is, from 0 to 1.
+    Brightness,
 }
 
 /// One instruction for the engine.
@@ -64,7 +84,7 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second. Does nothing if the layer's sound has no such setting.
+    /// second. A cricket changes at its next pulse instead. Does nothing if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
         layer: usize,
@@ -131,6 +151,11 @@ impl Command {
                         Setting::Intensity.check(intensity)?;
                         Setting::Distance.check(distance)
                     }
+                    Sound::Crickets { count, temperature } => {
+                        Setting::Count.check(count)?;
+                        Setting::Temperature.check(temperature)
+                    }
+                    Sound::BrownNoise { brightness } => Setting::Brightness.check(brightness),
                 }
             }
             Self::SetLevel { level, .. } => check_level(level),
@@ -142,7 +167,14 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 3] = [Self::Hertz, Self::Intensity, Self::Distance];
+    pub const ALL: [Self; 6] = [
+        Self::Hertz,
+        Self::Intensity,
+        Self::Distance,
+        Self::Count,
+        Self::Temperature,
+        Self::Brightness,
+    ];
 
     /// What the setting is called in Python and JavaScript.
     pub const fn name(self) -> &'static str {
@@ -150,13 +182,18 @@ impl Setting {
             Self::Hertz => "hertz",
             Self::Intensity => "intensity",
             Self::Distance => "distance",
+            Self::Count => "count",
+            Self::Temperature => "temperature",
+            Self::Brightness => "brightness",
         }
     }
 
     const fn range(self) -> (f32, f32) {
         match self {
             Self::Hertz => (20.0, 20_000.0),
-            Self::Intensity | Self::Distance => (0.0, 1.0),
+            Self::Intensity | Self::Distance | Self::Brightness => (0.0, 1.0),
+            Self::Count => (1.0, MAX_CRICKETS as f32),
+            Self::Temperature => (10.0, 35.0),
         }
     }
 

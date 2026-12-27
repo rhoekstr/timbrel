@@ -73,9 +73,39 @@ impl Engine {
         self.schedule(at, Command::Start { layer, sound, level })
     }
 
-    /// Glide one setting of a playing sound to a new value: a tone's "hertz",
-    /// or rain's "intensity" or "distance". It takes a quarter of a second, and does
-    /// nothing if the layer's sound has no such setting. For volume, use `set_level`.
+    /// Fade in crickets over 1.5 seconds, from 1 to 24 of them. The temperature is in
+    /// degrees Celsius, from 10 to 35, and warm crickets chirp faster.
+    #[pyo3(signature = (layer, *, count, temperature, level, at = 0))]
+    fn start_crickets(
+        &mut self,
+        layer: i64,
+        count: f32,
+        temperature: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        let layer = layer_index(layer);
+        let sound = Sound::Crickets { count, temperature };
+        self.schedule(at, Command::Start { layer, sound, level })
+    }
+
+    /// Fade in brown noise over 1.5 seconds. Brightness runs from a deep roar at 0
+    /// to one with more hiss at 1.
+    #[pyo3(signature = (layer, *, brightness, level, at = 0))]
+    fn start_brown_noise(
+        &mut self,
+        layer: i64,
+        brightness: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        let layer = layer_index(layer);
+        self.schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness }, level })
+    }
+
+    /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
+    /// "intensity" or "distance", the "count" or "temperature" of crickets, or the
+    /// "brightness" of brown noise. It takes a quarter of a second, and does nothing if the layer's sound has no such setting. For volume, use `set_level`.
     #[pyo3(signature = (layer, setting, value, *, at = 0))]
     fn set(&mut self, layer: i64, setting: &str, value: f32, at: i64) -> PyResult<()> {
         let setting =

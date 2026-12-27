@@ -14,10 +14,13 @@ const REFUSALS = [
   "hertz must be from 20 to 20000",
   "intensity must be from 0 to 1",
   "distance must be from 0 to 1",
+  "count must be from 1 to 24",
+  "temperature must be from 10 to 35",
+  "brightness must be from 0 to 1",
 ];
 
 /** Settings that `set` can change, in the order the engine lists them. */
-const SETTINGS = ["hertz", "intensity", "distance"];
+const SETTINGS = ["hertz", "intensity", "distance", "count", "temperature", "brightness"];
 
 export class Engine {
   #wasm;
@@ -42,9 +45,10 @@ export class Engine {
 
   /**
    * Queues a command for the frame `at`. Leave `at` out to mean the next block.
-   * @param {{do: "start_tone" | "start_noise" | "start_rain" | "set" | "set_level" | "stop",
-   *   layer: number, at?: number, level?: number, hertz?: number, intensity?: number,
-   *   distance?: number, setting?: "hertz" | "intensity" | "distance", value?: number}} command
+   * @param {{do: "start_tone" | "start_noise" | "start_rain" | "start_crickets" |
+   *   "start_brown_noise" | "set" | "set_level" | "stop", layer: number, at?: number,
+   *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
+   *   temperature?: number, brightness?: number, setting?: string, value?: number}} command
    */
   send({ do: action, layer, at = 0, ...settings }) {
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.
@@ -58,7 +62,8 @@ export class Engine {
     if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
   }
 
-  #run(action, layer, at, { level, hertz, intensity, distance, setting, value }) {
+  #run(action, layer, at, { level, setting, value, ...sound }) {
+    const { hertz, intensity, distance, count, temperature, brightness } = sound;
     switch (action) {
       case "start_tone":
         return this.#wasm.start_tone(at, layer, hertz, level);
@@ -66,6 +71,10 @@ export class Engine {
         return this.#wasm.start_noise(at, layer, level);
       case "start_rain":
         return this.#wasm.start_rain(at, layer, intensity, distance, level);
+      case "start_crickets":
+        return this.#wasm.start_crickets(at, layer, count, temperature, level);
+      case "start_brown_noise":
+        return this.#wasm.start_brown_noise(at, layer, brightness, level);
       case "set":
         if (!SETTINGS.includes(setting)) {
           throw new RangeError(`there is no setting called ${setting}`);

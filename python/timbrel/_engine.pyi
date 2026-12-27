@@ -14,10 +14,18 @@ class Engine:
     def start_rain(
         self, layer: int, *, intensity: float, distance: float, level: float, at: int = 0
     ) -> None: ...
+    def start_crickets(
+        self, layer: int, *, count: float, temperature: float, level: float, at: int = 0
+    ) -> None: ...
+    def start_brown_noise(
+        self, layer: int, *, brightness: float, level: float, at: int = 0
+    ) -> None: ...
     def set(
         self,
         layer: int,
-        setting: Literal["hertz", "intensity", "distance"],
+        setting: Literal[
+            "hertz", "intensity", "distance", "count", "temperature", "brightness"
+        ],
         value: float,
         *,
         at: int = 0,

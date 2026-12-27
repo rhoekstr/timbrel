@@ -67,6 +67,22 @@ extern "C" fn start_rain(at: f64, layer: usize, intensity: f32, distance: f32, l
     schedule(at, Command::Start { layer, sound: Sound::Rain { intensity, distance }, level })
 }
 
+#[unsafe(no_mangle)]
+extern "C" fn start_crickets(
+    at: f64,
+    layer: usize,
+    count: f32,
+    temperature: f32,
+    level: f32,
+) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::Crickets { count, temperature }, level })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn start_brown_noise(at: f64, layer: usize, brightness: f32, level: f32) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness }, level })
+}
+
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
 #[unsafe(no_mangle)]
 extern "C" fn set(at: f64, layer: usize, setting: usize, value: f32) -> u32 {

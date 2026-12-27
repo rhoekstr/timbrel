@@ -1,7 +1,9 @@
 //! One playing sound and its volume.
 
 use crate::SAMPLE_RATE;
+use crate::brown_noise::BrownNoise;
 use crate::command::{Setting, Sound};
+use crate::crickets::Crickets;
 use crate::glide::Glide;
 use crate::rain::Rain;
 use crate::random::Random;
@@ -21,6 +23,8 @@ enum Voice {
     Tone(Tone),
     Noise(Random),
     Rain(Rain),
+    Crickets(Crickets),
+    BrownNoise(BrownNoise),
 }
 
 impl Voice {
@@ -30,6 +34,12 @@ impl Voice {
             Sound::Noise => Self::Noise(random),
             Sound::Rain { intensity, distance } => {
                 Self::Rain(Rain::new(intensity, distance, random))
+            }
+            Sound::Crickets { count, temperature } => {
+                Self::Crickets(Crickets::new(count, temperature, random))
+            }
+            Sound::BrownNoise { brightness } => {
+                Self::BrownNoise(BrownNoise::new(brightness, random))
             }
         }
     }
@@ -58,6 +68,13 @@ impl Layer {
                 rain.set_intensity(intensity);
                 rain.set_distance(distance);
             }
+            (Voice::Crickets(crickets), Sound::Crickets { count, temperature }) => {
+                crickets.set_count(count);
+                crickets.set_temperature(temperature);
+            }
+            (Voice::BrownNoise(noise), Sound::BrownNoise { brightness }) => {
+                noise.set_brightness(brightness);
+            }
             _ => return false,
         }
         self.stopping = false;
@@ -70,6 +87,9 @@ impl Layer {
             (Voice::Tone(tone), Setting::Hertz) => tone.set_hertz(value),
             (Voice::Rain(rain), Setting::Intensity) => rain.set_intensity(value),
             (Voice::Rain(rain), Setting::Distance) => rain.set_distance(value),
+            (Voice::Crickets(crickets), Setting::Count) => crickets.set_count(value),
+            (Voice::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
+            (Voice::BrownNoise(noise), Setting::Brightness) => noise.set_brightness(value),
             // The sound that is playing has no such setting.
             _ => {}
         }
@@ -103,6 +123,8 @@ impl Layer {
             }),
             Voice::Noise(random) => add(left, right, gain, || random.next_pair()),
             Voice::Rain(rain) => add(left, right, gain, || rain.next()),
+            Voice::Crickets(crickets) => add(left, right, gain, || crickets.next()),
+            Voice::BrownNoise(noise) => add(left, right, gain, || noise.next()),
         }
     }
 }

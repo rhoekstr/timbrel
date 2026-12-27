@@ -47,6 +47,10 @@ fn main() {
     measure("16 tones", tone, 0);
     measure("16 downpours", downpour, 0);
     measure("16 drizzles", drizzle, 0);
+    let crickets = |_: usize| Sound::Crickets { count: 24.0, temperature: 35.0 };
+    let brown_noise = |_: usize| Sound::BrownNoise { brightness: 0.5 };
+    measure("16 fields of 24 crickets", crickets, 0);
+    measure("16 brown noises", brown_noise, 0);
     measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS);
     measure("16 tones, 64 commands", tone, MAX_PENDING_COMMANDS);
     measure("16 downpours, 64 commands", downpour, MAX_PENDING_COMMANDS);

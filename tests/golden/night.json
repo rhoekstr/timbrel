@@ -1,0 +1,18 @@
+{
+  "about": "Crickets and brown noise with changing settings.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start_crickets", "layer": 0, "count": 12, "temperature": 20, "level": 1 },
+    { "at": 1003, "do": "start_brown_noise", "layer": 1, "brightness": 0.3, "level": 0.5 },
+    { "at": 100001, "do": "set", "layer": 0, "setting": "temperature", "value": 31.5 },
+    { "at": 150000, "do": "set", "layer": 1, "setting": "brightness", "value": 1 },
+    { "at": 200000, "do": "set", "layer": 0, "setting": "count", "value": 23.5 },
+    { "at": 250000, "do": "stop", "layer": 0 },
+    { "at": 260000, "do": "start_crickets", "layer": 0, "count": 3, "temperature": 12, "level": 1 },
+    { "at": 300000, "do": "set", "layer": 1, "setting": "brightness", "value": 0 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "",
+    "675000": ""
+  }
+}
