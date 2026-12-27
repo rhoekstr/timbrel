@@ -33,7 +33,7 @@ pub enum Sound {
         /// In degrees Celsius, from 10 to 35. Warm crickets chirp faster.
         temperature: f32,
     },
-    /// Brown noise, a deep roar, different on the left and right.
+    /// Brown noise, a deep roar, steady or in waves, and different on the left and right.
     BrownNoise {
         /// From 0, true brown noise, to 1, with less of the deepest part and more hiss.
         brightness: f32,
@@ -94,8 +94,8 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second. Each cricket takes up a new temperature at its next chirp. Does
-    /// nothing if the layer's sound has no such setting.
+    /// second, except that each cricket takes up a new temperature at its next chirp.
+    /// Does nothing if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
         layer: usize,

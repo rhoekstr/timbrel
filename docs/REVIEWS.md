@@ -188,3 +188,48 @@ The trimmed styles were compared with the old ones at seven sizes, with every so
 | Turn the worn paint and grime into pictures now | Four times the size of the page, for a problem nobody has seen yet |
 
 Also removed: colors that repeated the usual one, styles that never took effect, and a second set of sticker rules.
+
+## Crickets and brown noise, December 26, 2026
+
+Robert listened first. A hot, crowded field sounded mechanical, so each cricket's chirps now vary more, and skip a beat or rest. Brown noise sounded good but could not be waves, so it got a Swell dial. Then six reviewers looked at both sounds and their boxes.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| Three cricket tests passed with every chirp alike, every cricket dead center, or a chirp cut off | New tests measure whole chirps, and compare a changed field with an unchanged twin. They catch all three |
+| A swell that jumped at once got past every test | A test for it |
+| Swapping two of the web's error messages got past every test | A test sends every setting a bad number |
+| "Check this device" timed downpours, though crickets take longer | It times sixteen full fields of crickets |
+| The engine mixed in the zeros of crickets that were silent | It skips them, with the same bits |
+| Tests took 45 seconds, because they ran the engine unoptimized | It is optimized for tests, and overflow is still checked. They take 3 |
+| The pull chain hung longer when off, and switches sat at different heights | Pulled down is on, and every switch lines up |
+| Comments and names that no longer matched the code | Corrected. `slowness` replaces a `pace` that was higher for slower crickets |
+| Numbers shared by three sounds were written three times | They are written once, in `layer.rs` |
+
+### Measured
+
+Microseconds for a block, on an Apple M4 with other work running. A block has 2,667.
+
+| | Average | Slowest |
+| --- | --- | --- |
+| 16 fields of 24 crickets, before | 82 to 84 | 102 to 106 |
+| 16 fields of 24 crickets, now | 66 to 67 | 91 to 92 |
+| 16 brown noises | 6 | 6 |
+| 16 downpours | 40 to 41 | 48 to 50 |
+
+In WebAssembly, crickets take about 112 on average and 140 at worst. The engine is 71 KB, or 8.3 KB compressed.
+
+| | 10 °C | 20 °C | 30 °C |
+| --- | --- | --- | --- |
+| Chirps a minute from one cricket | 36 | 96 | 159 |
+
+Waves come every 7 to 13 seconds. Their tops are as loud as steady brown noise, and the lulls are 9 decibels softer at half Swell and 18 at full.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Work out one cricket at a time, which takes a third off in WebAssembly | Forty more lines and a second way to write a sound. Waiting for a phone that struggles |
+| Stop crickets that are turned down | They keep time while silent, so stopping them would change the sound |
+| Four ways to shorten the code that change the sound a little | Robert liked what he heard |

@@ -47,7 +47,8 @@ impl BrownNoise {
     pub(crate) fn next(&mut self) -> (f32, f32) {
         if self.frames_to_update == 0 {
             self.frames_to_update = UPDATE_FRAMES;
-            // About 0 at the height of a wave, and up to 1 between two of them.
+            // 0 at the top of a usual wave, a little less on a big one, and up to 1 between
+            // two of them.
             let trough = self.swell.next() * (1.0 - self.waves.next());
             // Between waves it is quieter, and duller too.
             let brightness = self.brightness.next() - 0.35 * trough;
@@ -79,7 +80,7 @@ impl Waves {
         Self { random, progress: 1.0, progress_step: 0.0, height: 0.0 }
     }
 
-    /// The next height, from 0 to about 1.
+    /// The next height: 0 between waves, and 0.75 to 1.1 at the top of one.
     fn next(&mut self) -> f32 {
         /// The part of a wave's time that it spends rising.
         const RISE: f32 = 0.38;
@@ -120,7 +121,8 @@ impl Ear {
 }
 
 /// Above this pitch the noise falls by half for every octave, which is what makes it brown.
-/// Below it, all pitches are equally strong. From 30 Hz, all brown, to 960.
+/// Below it, all pitches are equally strong. From 30 Hz, all brown, to 960 when steady.
+/// Waves move it, down to 9 Hz between them.
 fn corner_for(brightness: f32) -> f32 {
     30.0 * exp2(5.0 * brightness)
 }

@@ -162,12 +162,13 @@ fn bad_commands_are_refused_with_a_reason() {
             let command = start(0, Sound::Rain { intensity, distance }, 0.5);
             assert!(matches!(refusal(command), CommandError::SettingOutOfRange(_)));
         }
-        for setting in [Setting::Intensity, Setting::Distance] {
+    }
+    // Below 0 or above 20,000 is out of range for every setting there is.
+    for setting in Setting::ALL {
+        for value in [-0.1, 20_001.0, f32::NAN] {
             let command = Command::Set { layer: 0, setting, value };
             assert_eq!(refusal(command), CommandError::SettingOutOfRange(setting));
         }
-        let command = Command::Set { layer: 0, setting: Setting::Hertz, value };
-        assert_eq!(refusal(command), CommandError::SettingOutOfRange(Setting::Hertz));
     }
     for hertz in [19.9, -220.0, 20_001.0, f32::NAN, f32::INFINITY] {
         assert_eq!(

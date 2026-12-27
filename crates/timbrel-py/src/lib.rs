@@ -109,17 +109,15 @@ impl Engine {
         at: i64,
     ) -> PyResult<()> {
         let layer = layer_index(layer);
-        self.schedule(
-            at,
-            Command::Start { layer, sound: Sound::BrownNoise { brightness, swell }, level },
-        )
+        let sound = Sound::BrownNoise { brightness, swell };
+        self.schedule(at, Command::Start { layer, sound, level })
     }
 
-    /// Glide one setting of a playing sound to a new value over a quarter of a second:
-    /// a tone's "hertz", rain's "intensity" or "distance", the "count" or "temperature"
-    /// of crickets, or the "brightness" or "swell" of brown noise. Each cricket takes up
-    /// a new temperature at its next chirp. Does nothing if the layer's sound has no such
-    /// setting. For volume, use `set_level`.
+    /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
+    /// "intensity" or "distance", the "count" or "temperature" of crickets, or the
+    /// "brightness" or "swell" of brown noise. It takes a quarter of a second, except that
+    /// each cricket takes up a new temperature at its next chirp. It does nothing if the
+    /// layer's sound has no such setting. For volume, use `set_level`.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, a "distance"
     /// from 0 to 1, and an "echo" from 0 to 1. They are 0 when a sound starts on a silent

@@ -130,12 +130,15 @@ test("no sticker is ever used twice, and each sound has six of its own", () => {
 });
 
 test("a switch lights its own box and changes the Python", () => {
-  const lit = () => modules.map((module) => module.classList.contains("on"));
-  assert.deepEqual(lit(), [true, false, false, false, false]);
+  const lit = () =>
+    modules
+      .filter((module) => module.classList.contains("on"))
+      .map((module) => module.querySelector("h2").textContent);
+  assert.deepEqual(lit(), ["Rain"]);
   assert.match(python(), /\nengine\.start_rain\(.*\n/);
   flip(0, false);
   flip(1, true);
-  assert.deepEqual(lit(), [false, true, false, false, false]);
+  assert.deepEqual(lit(), ["White noise"]);
   assert.match(python(), /\nengine\.start_noise\(.*\n/);
 });
 

@@ -55,7 +55,8 @@ export class Engine {
    *   "start_brown_noise" | "set" | "set_level" | "stop" | "set_volume" | "set_space",
    *   layer?: number, at?: number, volume?: number, space?: number,
    *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
-   *   temperature?: number, brightness?: number, swell?: number, setting?: string, value?: number}} command
+   *   temperature?: number, brightness?: number, swell?: number, setting?: string,
+   *   value?: number}} command `setting` is one of `SETTINGS`.
    */
   send({ do: action, layer, at = 0, ...settings }) {
     const isForAll = action === "set_volume" || action === "set_space";
