@@ -190,6 +190,19 @@ test("a lamp says whether the Python still makes the sound that is playing", asy
   assert.deepEqual(says(), ["Ready to play", false, false], "the engine stopped by itself");
 });
 
+test("if the speakers do not open it says why, and Play can try again", async (t) => {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  globalThis.fetch = async () => ({ ok: false, status: 503 });
+  await press("#play");
+  assert.equal(isLit("#power"), false);
+  assert.match(page.querySelector("#problem").textContent, /^Could not start the sound: .*503$/);
+  globalThis.fetch = fetch;
+  await press("#play");
+  assert.deepEqual([isLit("#power"), page.querySelector("#problem").textContent], [true, ""]);
+  await press("#stop");
+});
+
 test("the mixer's dials reach the engine", async () => {
   const turn = async (dial, valueAsNumber) => {
     Object.assign(dial.querySelector("input"), { valueAsNumber }).dispatchEvent(new Event("input"));
@@ -231,6 +244,23 @@ test("Signal and Hot light with either ear, and go out soon after it", async (t)
   t.mock.timers.tick(2_000);
   assert.deepEqual(lampsAt(2_200, 0, 0), [true, true]);
   assert.deepEqual(lampsAt(3_000, 0, 0), [false, false], "not left lit once the screens rest");
+});
+
+test("the screens stay with a new sound while the one before it closes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await press("#play");
+  await press("#stop");
+  await press("#play");
+  t.mock.timers.tick(1_500);
+  t.mock.timers.tick(150);
+  peaks = [0.5, 0.5];
+  drawFrame(performance.now() + 10_000);
+  assert.ok(isLit("#signal"));
+  await press("#stop");
+  t.mock.timers.tick(1_500);
+  t.mock.timers.tick(150);
+  drawFrame(performance.now() + 20_000);
+  assert.equal(isLit("#signal"), false);
 });
 
 test("the history starts afresh when its switch moves, even while nothing plays", () => {
