@@ -752,24 +752,25 @@ details.panel {
 
 /* A chain, like the one on a porch light. Pulled down is on. */
 .chain {
-  width: 2.5rem;
+  width: 2.75rem;
   height: 4.5rem;
+  background: radial-gradient(circle at 45% 35%, #f4dc92, #8d6a24 60%, #3d2c0c 66%, #0000 70%) center top / 1.4rem 1.4rem no-repeat;
 }
 
 .chain::before {
   position: absolute;
-  inset: 0.45rem 0 auto;
-  height: 2.1rem;
-  background: radial-gradient(circle at 45% 40%, #fff, #c9a24a 35%, #5c4313 65%, #0000 70%) center top / 0.35rem 0.35rem repeat-y;
+  inset: 0.7rem 0 auto;
+  height: 1.5rem;
+  background: radial-gradient(circle at 45% 40%, #fff, #c9a24a 35%, #5c4313 65%, #0000 70%) center top / 0.5rem 0.5rem repeat-y;
   content: "";
 }
 
 .chain::after {
   position: absolute;
-  top: 2.4rem;
-  left: calc(50% - 0.45rem);
-  width: 0.9rem;
-  height: 1.15rem;
+  top: 2.1rem;
+  left: calc(50% - 0.65rem);
+  width: 1.3rem;
+  height: 1.6rem;
   border: 1px solid var(--edge);
   border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
   background: linear-gradient(100deg, #7d5c1c, #f4dc92 40%, #8d6a24);
@@ -777,17 +778,12 @@ details.panel {
   content: "";
 }
 
-.chain {
-  background:
-    radial-gradient(circle at 45% 35%, #f4dc92, #8d6a24 60%, #3d2c0c 66%, #0000 70%) center top / 1.1rem 1.1rem no-repeat;
-}
-
 .chain:checked::before {
-  height: 2.8rem;
+  height: 2.5rem;
 }
 
 .chain:checked::after {
-  top: 3.1rem;
+  top: 2.85rem;
 }
 
 /* A breaker: a heavy handle that slams up to connect. */
@@ -893,7 +889,7 @@ details.panel {
   display: grid;
   gap: 0.9rem;
   align-content: start;
-  min-width: 6.5rem;
+  min-width: 7rem;
 }
 
 .module h2 {
