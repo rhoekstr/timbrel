@@ -113,11 +113,35 @@ impl Engine {
         self.schedule(at, Command::Start { layer, sound, level })
     }
 
+    /// Fade in wind over 1.5 seconds. Strength runs from a breeze at 0 to a gale at 1,
+    /// and gustiness from a steady flow at 0 to gusts with lulls between them at 1.
+    #[pyo3(signature = (layer, *, strength, gustiness, level, at = 0))]
+    fn start_wind(
+        &mut self,
+        layer: i64,
+        strength: f32,
+        gustiness: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        let layer = layer_index(layer);
+        let sound = Sound::Wind { strength, gustiness };
+        self.schedule(at, Command::Start { layer, sound, level })
+    }
+
+    /// Fade in surf over 1.5 seconds. Size runs from small waves every 4 to 8 seconds at
+    /// 0 to big ones every 8 to 14 at 1.
+    #[pyo3(signature = (layer, *, size, level, at = 0))]
+    fn start_surf(&mut self, layer: i64, size: f32, level: f32, at: i64) -> PyResult<()> {
+        let layer = layer_index(layer);
+        self.schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
+    }
+
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
-    /// "intensity" or "distance", the "count" or "temperature" of crickets, or the
-    /// "brightness" or "swell" of brown noise. It takes a quarter of a second, except that
-    /// each cricket takes up a new temperature at its next chirp. For loudness, use
-    /// `set_level`.
+    /// "intensity" or "distance", the "count" or "temperature" of crickets, the
+    /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, or
+    /// the "size" of surf. It takes a quarter of a second, except that each cricket takes
+    /// up a new temperature at its next chirp. For loudness, use `set_level`.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
     /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,

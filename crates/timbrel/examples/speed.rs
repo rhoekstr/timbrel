@@ -54,12 +54,16 @@ fn main() {
     let drizzle = |_: usize| Sound::Rain { intensity: 0.0, distance: 0.0 };
     let crickets = |_: usize| Sound::Crickets { count: 24.0, temperature: 35.0 };
     let brown_noise = |_: usize| Sound::BrownNoise { brightness: 0.5, swell: 1.0 };
+    let wind = |_: usize| Sound::Wind { strength: 1.0, gustiness: 1.0 };
+    let surf = |_: usize| Sound::Surf { size: 0.0 };
     measure("16 noises", noise, 0, false);
     measure("16 tones", tone, 0, false);
     measure("16 downpours", downpour, 0, false);
     measure("16 drizzles", drizzle, 0, false);
     measure("16 fields of 24 crickets", crickets, 0, false);
     measure("16 brown noises", brown_noise, 0, false);
+    measure("16 winds", wind, 0, false);
+    measure("16 shores", surf, 0, false);
     measure("16 noises, all placed", noise, 0, true);
     measure("16 fields of 24 crickets, all placed", crickets, 0, true);
     measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS, false);

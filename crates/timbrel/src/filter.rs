@@ -36,6 +36,28 @@ impl Smoother {
     }
 }
 
+/// Keeps what lies between two pitches, and softens the rest.
+pub(crate) struct Band {
+    high: Smoother,
+    low: Smoother,
+}
+
+impl Band {
+    pub(crate) const fn new() -> Self {
+        Self { high: Smoother::new(), low: Smoother::new() }
+    }
+
+    pub(crate) fn set(&mut self, lowest_hertz: f32, highest_hertz: f32) {
+        self.low.set_cutoff(lowest_hertz);
+        self.high.set_cutoff(highest_hertz);
+    }
+
+    pub(crate) fn next(&mut self, input: f32) -> f32 {
+        let kept = self.high.next(input);
+        kept - self.low.next(kept)
+    }
+}
+
 /// A band-pass that rings at its pitch when struck, like a tapped glass.
 ///
 /// This is Andrew Simper's state-variable filter, which stays stable at any setting.
@@ -57,13 +79,20 @@ impl Resonator {
     ///
     /// `hertz` is above 0 and below half the sample rate.
     pub(crate) fn new(hertz: f32, ring_seconds: f32) -> Self {
+        let mut resonator = Self::silent();
+        resonator.tune(hertz, ring_seconds);
+        resonator
+    }
+
+    /// Moves it to a new pitch and ring, as in `new`, while it carries on ringing.
+    pub(crate) fn tune(&mut self, hertz: f32, ring_seconds: f32) {
         // The tangent of pi * hertz / rate, so half a turn for each cycle.
         let phase = (hertz / SAMPLE_RATE as f32 * 2_147_483_648.0) as u32;
-        let tangent = sine(phase) / cosine(phase);
+        self.tangent = sine(phase) / cosine(phase);
         // Above 2 it no longer rings, it only thuds.
-        let damping = (1.0 / (PI * hertz * ring_seconds)).min(2.0);
-        let a1 = 1.0 / (1.0 + tangent * (tangent + damping));
-        Self { a1, a2: tangent * a1, tangent, damping, first: 0.0, second: 0.0 }
+        self.damping = (1.0 / (PI * hertz * ring_seconds)).min(2.0);
+        self.a1 = 1.0 / (1.0 + self.tangent * (self.tangent + self.damping));
+        self.a2 = self.tangent * self.a1;
     }
 
     /// Strikes it. Most peak near 1, and the highest and shortest near 0.6.

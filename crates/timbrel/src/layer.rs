@@ -8,7 +8,9 @@ use crate::glide::Glide;
 use crate::place::Place;
 use crate::rain::Rain;
 use crate::random::Random;
+use crate::surf::Surf;
 use crate::tone::Tone;
+use crate::wind::Wind;
 
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
@@ -33,6 +35,8 @@ enum Voice {
     Rain(Rain),
     Crickets(Crickets),
     BrownNoise(BrownNoise),
+    Wind(Wind),
+    Surf(Surf),
 }
 
 impl Voice {
@@ -49,6 +53,10 @@ impl Voice {
             Sound::BrownNoise { brightness, swell } => {
                 Self::BrownNoise(BrownNoise::new(brightness, swell, random))
             }
+            Sound::Wind { strength, gustiness } => {
+                Self::Wind(Wind::new(strength, gustiness, random))
+            }
+            Sound::Surf { size } => Self::Surf(Surf::new(size, random)),
         }
     }
 }
@@ -85,6 +93,11 @@ impl Layer {
                 noise.set_brightness(brightness);
                 noise.set_swell(swell);
             }
+            (Voice::Wind(wind), Sound::Wind { strength, gustiness }) => {
+                wind.set_strength(strength);
+                wind.set_gustiness(gustiness);
+            }
+            (Voice::Surf(surf), Sound::Surf { size }) => surf.set_size(size),
             _ => return false,
         }
         self.stopping = false;
@@ -101,6 +114,9 @@ impl Layer {
             (Voice::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
             (Voice::BrownNoise(noise), Setting::Brightness) => noise.set_brightness(value),
             (Voice::BrownNoise(noise), Setting::Swell) => noise.set_swell(value),
+            (Voice::Wind(wind), Setting::Strength) => wind.set_strength(value),
+            (Voice::Wind(wind), Setting::Gustiness) => wind.set_gustiness(value),
+            (Voice::Surf(surf), Setting::Size) => surf.set_size(value),
             (_, Setting::Distance) => self.place.set_distance(value),
             (_, Setting::Pan) => self.place.set_pan(value),
             (_, Setting::Echo) => self.place.set_echo(value),
@@ -155,6 +171,8 @@ impl Layer {
             Voice::Rain(rain) => fill(frames, gain, || rain.next()),
             Voice::Crickets(crickets) => fill(frames, gain, || crickets.next()),
             Voice::BrownNoise(noise) => fill(frames, gain, || noise.next()),
+            Voice::Wind(wind) => fill(frames, gain, || wind.next()),
+            Voice::Surf(surf) => fill(frames, gain, || surf.next()),
         }
         // Infinity and NaN each turn a sum into something that is not finite.
         if !frames.iter().flatten().sum::<f32>().is_finite() {

@@ -4,6 +4,8 @@ mod brown_noise;
 mod crickets;
 mod mixer;
 mod rain;
+mod surf;
+mod wind;
 
 use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Sound};
 

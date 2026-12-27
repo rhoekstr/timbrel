@@ -22,6 +22,10 @@ class Engine:
     def start_brown_noise(
         self, layer: int, *, brightness: float, swell: float, level: float, at: int = 0
     ) -> None: ...
+    def start_wind(
+        self, layer: int, *, strength: float, gustiness: float, level: float, at: int = 0
+    ) -> None: ...
+    def start_surf(self, layer: int, *, size: float, level: float, at: int = 0) -> None: ...
     def set(
         self,
         layer: int,
@@ -33,6 +37,9 @@ class Engine:
             "temperature",
             "brightness",
             "swell",
+            "strength",
+            "gustiness",
+            "size",
             "pan",
             "echo",
         ],

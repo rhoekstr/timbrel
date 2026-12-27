@@ -40,6 +40,19 @@ pub enum Sound {
         /// From 0, steady, to 1, waves that break every 7 to 13 seconds.
         swell: f32,
     },
+    /// Wind, with gusts that never come at the same time twice. Both settings run from 0
+    /// to 1.
+    Wind {
+        /// From a breeze to a gale: louder, brighter, and howling at the top.
+        strength: f32,
+        /// From a steady flow to gusts with lulls between them.
+        gustiness: f32,
+    },
+    /// Waves breaking on a shore, one at a time, with a few bigger ones now and then.
+    Surf {
+        /// From small waves every 4 to 8 seconds, to big ones every 8 to 14.
+        size: f32,
+    },
 }
 
 /// Something about a sound that can change while it plays.
@@ -61,6 +74,12 @@ pub enum Setting {
     Brightness,
     /// How much brown noise rises and falls in waves, from 0 to 1.
     Swell,
+    /// How hard the wind blows, from 0 to 1.
+    Strength,
+    /// How much the wind comes in gusts, from 0 to 1.
+    Gustiness,
+    /// How big the waves are, from 0 to 1.
+    Size,
     /// Where any sound is, from -1, all on the left, to 1, all on the right.
     Pan,
     /// How much of any sound goes to the echo they share, from 0 to 1.
@@ -193,6 +212,11 @@ impl Command {
                         Setting::Brightness.check(brightness)?;
                         Setting::Swell.check(swell)
                     }
+                    Sound::Wind { strength, gustiness } => {
+                        Setting::Strength.check(strength)?;
+                        Setting::Gustiness.check(gustiness)
+                    }
+                    Sound::Surf { size } => Setting::Size.check(size),
                 }
             }
             Self::SetLevel { level, .. } => check(level, CommandError::LevelOutOfRange),
@@ -206,7 +230,7 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
@@ -214,6 +238,9 @@ impl Setting {
         Self::Temperature,
         Self::Brightness,
         Self::Swell,
+        Self::Strength,
+        Self::Gustiness,
+        Self::Size,
         Self::Pan,
         Self::Echo,
     ];
@@ -228,6 +255,9 @@ impl Setting {
             Self::Temperature => "temperature",
             Self::Brightness => "brightness",
             Self::Swell => "swell",
+            Self::Strength => "strength",
+            Self::Gustiness => "gustiness",
+            Self::Size => "size",
             Self::Pan => "pan",
             Self::Echo => "echo",
         }
@@ -236,12 +266,10 @@ impl Setting {
     const fn range(self) -> (f32, f32) {
         match self {
             Self::Hertz => (20.0, 20_000.0),
-            Self::Intensity | Self::Distance | Self::Brightness | Self::Swell | Self::Echo => {
-                (0.0, 1.0)
-            }
             Self::Pan => (-1.0, 1.0),
             Self::Count => (1.0, MAX_CRICKETS as f32),
             Self::Temperature => (10.0, 35.0),
+            _ => (0.0, 1.0),
         }
     }
 

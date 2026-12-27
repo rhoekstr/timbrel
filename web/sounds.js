@@ -42,7 +42,7 @@ export const MASTER = [
  * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
  * with no `ends`, the words at each end of its scale, gets a small knob.
  * `switchStyle` is the look of its on/off switch, whichever suits the sound: a `lever`,
- * a `rocker`, a `latch`, a `chain` or a `breaker`.
+ * a `rocker`, a `latch`, a `chain`, a `breaker`, a `vane` or a `float`.
  */
 export const SOUNDS = [
   {
@@ -108,6 +108,25 @@ export const SOUNDS = [
       { name: "brightness", label: "Brightness", ends: ["Deep", "Bright"], value: 0.3, show: percent },
       { name: "swell", label: "Swell", ends: ["Steady", "Waves"], value: 0, show: percent },
       level(0.4),
+    ],
+  },
+  {
+    name: "wind",
+    label: "Wind",
+    switchStyle: "vane",
+    settings: [
+      { name: "strength", label: "Strength", ends: ["Breeze", "Gale"], value: 0.6, show: percent },
+      { name: "gustiness", label: "Gusts", ends: ["Steady", "Gusty"], value: 0.6, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "surf",
+    label: "Surf",
+    switchStyle: "float",
+    settings: [
+      { name: "size", label: "Wave size", ends: ["Lapping", "Crashing"], value: 0.6, show: percent },
+      level(0.7),
     ],
   },
 ];

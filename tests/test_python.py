@@ -78,6 +78,8 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.set(0, "color", 0.5), "no setting called color"),
         (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "hertz must be"),
         (lambda engine: engine.set(0, "pan", -2), "pan must be from -1 to 1"),
+        (lambda engine: engine.start_wind(0, strength=0.5, gustiness=2, level=1), "gustiness must"),
+        (lambda engine: engine.start_surf(0, size=-1, level=1), "size must be from 0 to 1"),
         (lambda engine: engine.set_volume(1.5), "volume must be from 0 to 1"),
         (lambda engine: engine.set_space(-1), "space must be from 0 to 1"),
     ],

@@ -91,6 +91,16 @@ extern "C" fn start_brown_noise(
     schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness, swell }, level })
 }
 
+#[unsafe(no_mangle)]
+extern "C" fn start_wind(at: f64, layer: usize, strength: f32, gustiness: f32, level: f32) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::Wind { strength, gustiness }, level })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn start_surf(at: f64, layer: usize, size: f32, level: f32) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
+}
+
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
 #[unsafe(no_mangle)]
 extern "C" fn set(at: f64, layer: usize, setting: usize, value: f32) -> u32 {

@@ -1,0 +1,20 @@
+{
+  "about": "Wind and surf with changing settings, some of them placed.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start_wind", "layer": 0, "strength": 0.6, "gustiness": 0.6, "level": 0.7 },
+    { "at": 1003, "do": "start_surf", "layer": 1, "size": 0.6, "level": 0.7 },
+    { "at": 90001, "do": "set", "layer": 0, "setting": "strength", "value": 1 },
+    { "at": 120000, "do": "set", "layer": 1, "setting": "size", "value": 0.1 },
+    { "at": 150000, "do": "set", "layer": 0, "setting": "gustiness", "value": 1 },
+    { "at": 200000, "do": "set", "layer": 1, "setting": "distance", "value": 0.4 },
+    { "at": 250000, "do": "stop", "layer": 0 },
+    { "at": 260000, "do": "start_wind", "layer": 0, "strength": 0, "gustiness": 0, "level": 1 },
+    { "at": 300000, "do": "set", "layer": 1, "setting": "size", "value": 1 },
+    { "at": 400000, "do": "start_surf", "layer": 1, "size": 0.8, "level": 1 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "f22978c32194624f9d6f75ac78ad2b83eed3306c54fb2412c2ec88497effe697",
+    "675000": "1bd45d6c611dad42a191066b433f6be2141600db7fd3e9e8933825a608a52923"
+  }
+}

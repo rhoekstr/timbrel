@@ -40,7 +40,9 @@ mod math;
 mod place;
 mod rain;
 mod random;
+mod surf;
 mod tone;
+mod wind;
 
 pub use command::{Command, CommandError, Setting, Sound};
 pub use engine::Engine;

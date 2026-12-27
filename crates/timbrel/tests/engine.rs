@@ -191,6 +191,9 @@ fn each_setting_is_held_to_its_range() {
         (Setting::Temperature, Sound::Crickets { count: 12.0, temperature: 35.1 }),
         (Setting::Brightness, Sound::BrownNoise { brightness: 1.1, swell: 0.5 }),
         (Setting::Swell, Sound::BrownNoise { brightness: 0.5, swell: 1.1 }),
+        (Setting::Strength, Sound::Wind { strength: 1.1, gustiness: 0.5 }),
+        (Setting::Gustiness, Sound::Wind { strength: 0.5, gustiness: 1.1 }),
+        (Setting::Size, Sound::Surf { size: 1.1 }),
     ] {
         let refused = Err(CommandError::SettingOutOfRange(setting));
         assert_eq!(engine.schedule(0, start(0, sound, 0.5)), refused);
