@@ -151,6 +151,10 @@ test("a link from before the key and scale moved still has them", () => {
   const { master, sounds } = stateFromLink("#v=1&seed=7&drone.key=9&drone.warmth=0.4&chimes.pace=0.3&chimes.scale=1");
   assert.deepEqual([master.key, master.scale], [9, 1]);
   assert.deepEqual(sounds.filter(({ on }) => on).map(({ name }) => name), ["drone", "chimes"]);
+  for (const [link, name] of [["#v=1&drone.key=2", "drone"], ["#v=1&chimes.scale=1", "chimes"]]) {
+    const playing = stateFromLink(link).sounds.filter(({ on }) => on);
+    assert.deepEqual(playing.map((sound) => sound.name), [name], link);
+  }
   assert.equal(stateFromLink("#v=1&key=3&drone.key=9").master.key, 3, "the newer one wins");
   assert.equal(stateFromLink("#v=1&key=5.6").master.key, 6, "between two notes is out of tune");
 });

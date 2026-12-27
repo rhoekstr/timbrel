@@ -306,6 +306,9 @@ export function pythonFor(state) {
   ].join("\n");
 }
 
+/** Settings of the whole mix, and the sound that each belonged to until December 27, 2026. */
+const FORMER_NAMES = [["key", "drone.key"], ["scale", "chimes.scale"]];
+
 /** Changes only if old links can no longer be read. New sounds and settings are fine. */
 const LINK_VERSION = "1";
 
@@ -349,8 +352,7 @@ export function stateFromLink(link) {
 
   const seed = Number(words.get("seed")?.trim() || NaN);
   if (Number.isSafeInteger(seed) && seed >= 0) state.seed = seed;
-  // Links made before December 27, 2026 kept the key with the drone, and the scale with the chimes.
-  for (const [setting, former] of [["key", "drone.key"], ["scale", "chimes.scale"]]) {
+  for (const [setting, former] of FORMER_NAMES) {
     if (words.has(former) && !words.has(setting)) words.set(setting, words.get(former));
   }
   readSettings(words, "", MASTER, state.master);
@@ -359,7 +361,8 @@ export function stateFromLink(link) {
     // Both are read before either is asked about, so that `||` cannot skip one.
     const hasSettings = readSettings(words, prefix, SOUNDS[layer].settings, sound.settings);
     const hasPlace = readSettings(words, prefix, placeSettings(layer), sound.place);
-    sound.on = hasSettings || hasPlace;
+    const hasFormer = FORMER_NAMES.some(([, former]) => former.startsWith(prefix) && words.has(former));
+    sound.on = hasSettings || hasPlace || hasFormer;
   }
   return state;
 }

@@ -442,3 +442,9 @@ The engine grew from 189 to 277 kilobytes, because each layer has room for a sec
 | Show all six stickers of the strings | Its box has room for one or two |
 | Let WebAssembly use SIMD, which takes strings from 247 to about 96 | The page would no longer open on older devices, such as an iPhone before iOS 16.4. Robert's choice. An ordinary mix does not need it |
 | A test for an old key that lingers in a round that is fading out | It lasts two seconds at most, and the fix is one line beside one that has a test |
+
+### After it was published
+
+An old link whose only drone setting was the key moved the key of the mix but left the drone off, and the same went for chimes and their scale. The session that keeps the Awry Labs website found it. The test had tried only an old link with other settings in it. Now a former name switches its sound on, and the test tries each alone. Every setting that a link could hold before was then compared one at a time, in the old console and the new one: 469 links, and all switch on the same sound.
+
+That does not mean every old link sounds the same. The drone used to start in D and the chimes in hirajoshi, and the whole mix now starts in C major. Links that the console made always named both, so they keep them. A link written by hand that left them out needs `key=2` or `scale=2` added.
