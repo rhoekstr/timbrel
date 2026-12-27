@@ -36,6 +36,8 @@ pub enum Sound {
     BrownNoise {
         /// From 0, true brown noise, to 1, with less of the deepest part and more hiss.
         brightness: f32,
+        /// From 0, steady, to 1, waves that break every 7 to 13 seconds.
+        swell: f32,
     },
 }
 
@@ -55,6 +57,8 @@ pub enum Setting {
     Temperature,
     /// How bright brown noise is, from 0 to 1.
     Brightness,
+    /// How much brown noise rises and falls in waves, from 0 to 1.
+    Swell,
 }
 
 /// One instruction for the engine.
@@ -84,7 +88,7 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second. A cricket changes at its next pulse instead. Does nothing if the layer's sound has no such setting.
+    /// second. Crickets take up a new temperature at their next chirp. Does nothing if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
         layer: usize,
@@ -155,7 +159,10 @@ impl Command {
                         Setting::Count.check(count)?;
                         Setting::Temperature.check(temperature)
                     }
-                    Sound::BrownNoise { brightness } => Setting::Brightness.check(brightness),
+                    Sound::BrownNoise { brightness, swell } => {
+                        Setting::Brightness.check(brightness)?;
+                        Setting::Swell.check(swell)
+                    }
                 }
             }
             Self::SetLevel { level, .. } => check_level(level),
@@ -167,13 +174,14 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
         Self::Count,
         Self::Temperature,
         Self::Brightness,
+        Self::Swell,
     ];
 
     /// What the setting is called in Python and JavaScript.
@@ -185,13 +193,14 @@ impl Setting {
             Self::Count => "count",
             Self::Temperature => "temperature",
             Self::Brightness => "brightness",
+            Self::Swell => "swell",
         }
     }
 
     const fn range(self) -> (f32, f32) {
         match self {
             Self::Hertz => (20.0, 20_000.0),
-            Self::Intensity | Self::Distance | Self::Brightness => (0.0, 1.0),
+            Self::Intensity | Self::Distance | Self::Brightness | Self::Swell => (0.0, 1.0),
             Self::Count => (1.0, MAX_CRICKETS as f32),
             Self::Temperature => (10.0, 35.0),
         }

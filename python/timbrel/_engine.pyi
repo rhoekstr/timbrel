@@ -18,13 +18,13 @@ class Engine:
         self, layer: int, *, count: float, temperature: float, level: float, at: int = 0
     ) -> None: ...
     def start_brown_noise(
-        self, layer: int, *, brightness: float, level: float, at: int = 0
+        self, layer: int, *, brightness: float, swell: float, level: float, at: int = 0
     ) -> None: ...
     def set(
         self,
         layer: int,
         setting: Literal[
-            "hertz", "intensity", "distance", "count", "temperature", "brightness"
+            "hertz", "intensity", "distance", "count", "temperature", "brightness", "swell"
         ],
         value: float,
         *,

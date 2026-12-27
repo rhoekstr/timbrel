@@ -38,8 +38,8 @@ impl Voice {
             Sound::Crickets { count, temperature } => {
                 Self::Crickets(Crickets::new(count, temperature, random))
             }
-            Sound::BrownNoise { brightness } => {
-                Self::BrownNoise(BrownNoise::new(brightness, random))
+            Sound::BrownNoise { brightness, swell } => {
+                Self::BrownNoise(BrownNoise::new(brightness, swell, random))
             }
         }
     }
@@ -72,8 +72,9 @@ impl Layer {
                 crickets.set_count(count);
                 crickets.set_temperature(temperature);
             }
-            (Voice::BrownNoise(noise), Sound::BrownNoise { brightness }) => {
+            (Voice::BrownNoise(noise), Sound::BrownNoise { brightness, swell }) => {
                 noise.set_brightness(brightness);
+                noise.set_swell(swell);
             }
             _ => return false,
         }
@@ -90,6 +91,7 @@ impl Layer {
             (Voice::Crickets(crickets), Setting::Count) => crickets.set_count(value),
             (Voice::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
             (Voice::BrownNoise(noise), Setting::Brightness) => noise.set_brightness(value),
+            (Voice::BrownNoise(noise), Setting::Swell) => noise.set_swell(value),
             // The sound that is playing has no such setting.
             _ => {}
         }

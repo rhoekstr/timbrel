@@ -79,8 +79,14 @@ extern "C" fn start_crickets(
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn start_brown_noise(at: f64, layer: usize, brightness: f32, level: f32) -> u32 {
-    schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness }, level })
+extern "C" fn start_brown_noise(
+    at: f64,
+    layer: usize,
+    brightness: f32,
+    swell: f32,
+    level: f32,
+) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::BrownNoise { brightness, swell }, level })
 }
 
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.

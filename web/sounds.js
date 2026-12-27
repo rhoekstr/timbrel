@@ -81,6 +81,7 @@ export const SOUNDS = [
     switchStyle: "breaker",
     settings: [
       { name: "brightness", label: "Brightness", ends: ["Deep", "Bright"], value: 0.3, show: percent },
+      { name: "swell", label: "Swell", ends: ["Steady", "Waves"], value: 0, show: percent },
       level(0.4),
     ],
   },

@@ -3,16 +3,18 @@
   "seed": 7,
   "commands": [
     { "at": 0, "do": "start_crickets", "layer": 0, "count": 12, "temperature": 20, "level": 1 },
-    { "at": 1003, "do": "start_brown_noise", "layer": 1, "brightness": 0.3, "level": 0.5 },
+    { "at": 1003, "do": "start_brown_noise", "layer": 1, "brightness": 0.3, "swell": 0, "level": 0.5 },
     { "at": 100001, "do": "set", "layer": 0, "setting": "temperature", "value": 31.5 },
     { "at": 150000, "do": "set", "layer": 1, "setting": "brightness", "value": 1 },
     { "at": 200000, "do": "set", "layer": 0, "setting": "count", "value": 23.5 },
+    { "at": 210000, "do": "set", "layer": 1, "setting": "swell", "value": 0.8 },
     { "at": 250000, "do": "stop", "layer": 0 },
     { "at": 260000, "do": "start_crickets", "layer": 0, "count": 3, "temperature": 12, "level": 1 },
     { "at": 300000, "do": "set", "layer": 1, "setting": "brightness", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "10b1fbf3ec146c17a5ef8be4911624c976602f82672e25737a70283501191c89",
+    "3750": "ac298d13f9e2db26f4c12b2d6a50d7a8a7b8be2700b1aa8950a3b3d06895c82e
+74e1f592bab276a2c22650c651046557ab5210bd1014f4996aa3e08df050b636",
     "675000": "208dd9e95d2b2ab4f19401e594a5a910245fc36953e7906e1c18fd8041902856"
   }
 }

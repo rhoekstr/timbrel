@@ -57,7 +57,7 @@ test("each sound has a box with its name, its own switch and its dials", () => {
   for (const module of modules) {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
-  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 2]);
+  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 3]);
 });
 
 test("no sticker is ever used twice, and each sound has six of its own", () => {
