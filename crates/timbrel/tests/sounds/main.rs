@@ -1,7 +1,10 @@
 //! What each sound and the mixer promise. Whether it sounds real is for people to judge.
 
 mod brown_noise;
+mod chimes;
 mod crickets;
+mod drone;
+mod fan;
 mod fire;
 mod mixer;
 mod rain;
@@ -108,6 +111,7 @@ fn every_change_is_gentle() {
         (Sound::Surf { size: 0.0 }, Setting::Size),
         (Sound::Stream { flow: 0.0 }, Setting::Flow),
         (Sound::Fire { size: 0.0, crackle: 0.0 }, Setting::Size),
+        (Sound::Fan { speed: 0.0 }, Setting::Speed),
     ] {
         assert_changes_gently(sound, setting, 1.0);
     }

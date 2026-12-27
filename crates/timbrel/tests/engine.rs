@@ -197,6 +197,13 @@ fn each_setting_is_held_to_its_range() {
         (Setting::Flow, Sound::Stream { flow: 1.1 }),
         (Setting::Size, Sound::Fire { size: 1.1, crackle: 0.5 }),
         (Setting::Crackle, Sound::Fire { size: 0.5, crackle: 1.1 }),
+        (Setting::Speed, Sound::Fan { speed: 1.1 }),
+        (Setting::Key, Sound::Drone { key: 11.1, warmth: 0.5, movement: 0.5 }),
+        (Setting::Warmth, Sound::Drone { key: 0.0, warmth: 1.1, movement: 0.5 }),
+        (Setting::Movement, Sound::Drone { key: 0.0, warmth: 0.5, movement: 1.1 }),
+        (Setting::Pace, Sound::Chimes { pace: 1.1, size: 0.5, scale: 0.0 }),
+        (Setting::Size, Sound::Chimes { pace: 0.5, size: 1.1, scale: 0.0 }),
+        (Setting::Scale, Sound::Chimes { pace: 0.5, size: 0.5, scale: 3.1 }),
     ] {
         let refused = Err(CommandError::SettingOutOfRange(setting));
         assert_eq!(engine.schedule(0, start(0, sound, 0.5)), refused);

@@ -2,6 +2,7 @@
 
 use core::fmt;
 
+use crate::chimes::LAST_SCALE;
 use crate::crickets::MAX_CRICKETS;
 use crate::{MAX_LAYERS, MAX_PENDING_COMMANDS};
 
@@ -64,6 +65,31 @@ pub enum Sound {
         /// From flames alone to wood that never stops snapping.
         crackle: f32,
     },
+    /// An electric fan.
+    Fan {
+        /// From low to high, 0 to 1. The blades take a few seconds to follow a change.
+        speed: f32,
+    },
+    /// A held chord of a root, its fifths and its octaves, in slow motion.
+    Drone {
+        /// The root, in half steps from 0, a low C, to 11, the B above it.
+        key: f32,
+        /// From bright, 0, to mellow, 1.
+        warmth: f32,
+        /// From nearly still, 0, to notes that swell, fade and beat faster against each
+        /// other, 1.
+        movement: f32,
+    },
+    /// Chimes in a breeze. When they are big they are bowls, mostly struck one at a time.
+    Chimes {
+        /// From a gust about every 14 seconds, 0, to more than one a second, 1.
+        pace: f32,
+        /// From small and high, 0, to big, deep and long, 1.
+        size: f32,
+        /// Which five notes: 0 for major, 1 for minor, 2 for hirajoshi, from Japan, or 3 for
+        /// slendro, from Java. Anything between is rounded.
+        scale: f32,
+    },
 }
 
 impl Sound {
@@ -71,23 +97,30 @@ impl Sound {
     pub(crate) fn settings(self) -> impl Iterator<Item = (Setting, f32)> {
         use Setting::*;
         let settings = match self {
-            Self::Noise => [None, None],
-            Self::Tone { hertz } => [Some((Hertz, hertz)), None],
+            Self::Noise => [None, None, None],
+            Self::Tone { hertz } => [Some((Hertz, hertz)), None, None],
             Self::Rain { intensity, distance } => {
-                [Some((Intensity, intensity)), Some((Distance, distance))]
+                [Some((Intensity, intensity)), Some((Distance, distance)), None]
             }
             Self::Crickets { count, temperature } => {
-                [Some((Count, count)), Some((Temperature, temperature))]
+                [Some((Count, count)), Some((Temperature, temperature)), None]
             }
             Self::BrownNoise { brightness, swell } => {
-                [Some((Brightness, brightness)), Some((Swell, swell))]
+                [Some((Brightness, brightness)), Some((Swell, swell)), None]
             }
             Self::Wind { strength, gustiness } => {
-                [Some((Strength, strength)), Some((Gustiness, gustiness))]
+                [Some((Strength, strength)), Some((Gustiness, gustiness)), None]
             }
-            Self::Surf { size } => [Some((Size, size)), None],
-            Self::Stream { flow } => [Some((Flow, flow)), None],
-            Self::Fire { size, crackle } => [Some((Size, size)), Some((Crackle, crackle))],
+            Self::Surf { size } => [Some((Size, size)), None, None],
+            Self::Stream { flow } => [Some((Flow, flow)), None, None],
+            Self::Fire { size, crackle } => [Some((Size, size)), Some((Crackle, crackle)), None],
+            Self::Fan { speed } => [Some((Speed, speed)), None, None],
+            Self::Drone { key, warmth, movement } => {
+                [Some((Key, key)), Some((Warmth, warmth)), Some((Movement, movement))]
+            }
+            Self::Chimes { pace, size, scale } => {
+                [Some((Pace, pace)), Some((Size, size)), Some((Scale, scale))]
+            }
         };
         settings.into_iter().flatten()
     }
@@ -116,12 +149,24 @@ pub enum Setting {
     Strength,
     /// How much the wind comes in gusts, from 0 to 1.
     Gustiness,
-    /// How big the waves or the fire are, from 0 to 1.
+    /// How big the waves, the fire or the chimes are, from 0 to 1.
     Size,
     /// How much water runs in the stream, from 0 to 1.
     Flow,
     /// How much the fire crackles, from 0 to 1.
     Crackle,
+    /// How fast the fan is, from 0 to 1.
+    Speed,
+    /// The root of the drone, in half steps above C, from 0 to 11.
+    Key,
+    /// How mellow the drone is, from 0 to 1.
+    Warmth,
+    /// How much the drone changes by itself, from 0 to 1.
+    Movement,
+    /// How often the chimes are struck, from 0 to 1.
+    Pace,
+    /// The notes of the chimes: 0 for major, 1 for minor, 2 for hirajoshi, 3 for slendro.
+    Scale,
     /// Where any sound is, from -1, all on the left, to 1, all on the right.
     Pan,
     /// How much of any sound goes to the echo they share, from 0 to 1.
@@ -159,9 +204,10 @@ pub enum Command {
         level: f32,
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
-    /// second, with two exceptions. Each cricket takes up a new temperature at its next
-    /// chirp. Waves already rolling in keep their size, so in big surf the next wave of a
-    /// new size can take 14 seconds to start.
+    /// second, with a few exceptions. Each cricket takes up a new temperature at its next
+    /// chirp, and each chime a new size or scale when it is struck next. The blades of a fan
+    /// take a few seconds. Waves already rolling in keep their size, so in big surf the next
+    /// wave of a new size can take 14 seconds to start.
     /// Does nothing to a silent layer, or if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
@@ -254,7 +300,7 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 20] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
@@ -267,6 +313,12 @@ impl Setting {
         Self::Size,
         Self::Flow,
         Self::Crackle,
+        Self::Speed,
+        Self::Key,
+        Self::Warmth,
+        Self::Movement,
+        Self::Pace,
+        Self::Scale,
         Self::Pan,
         Self::Echo,
     ];
@@ -286,6 +338,12 @@ impl Setting {
             Self::Size => "size",
             Self::Flow => "flow",
             Self::Crackle => "crackle",
+            Self::Speed => "speed",
+            Self::Key => "key",
+            Self::Warmth => "warmth",
+            Self::Movement => "movement",
+            Self::Pace => "pace",
+            Self::Scale => "scale",
             Self::Pan => "pan",
             Self::Echo => "echo",
         }
@@ -297,6 +355,8 @@ impl Setting {
             Self::Pan => (-1.0, 1.0),
             Self::Count => (1.0, MAX_CRICKETS as f32),
             Self::Temperature => (10.0, 35.0),
+            Self::Key => (0.0, 11.0),
+            Self::Scale => (0.0, LAST_SCALE),
             _ => (0.0, 1.0),
         }
     }

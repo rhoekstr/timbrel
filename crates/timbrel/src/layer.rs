@@ -4,8 +4,11 @@ use core::mem::{Discriminant, discriminant};
 
 use crate::SAMPLE_RATE;
 use crate::brown_noise::BrownNoise;
+use crate::chimes::Chimes;
 use crate::command::{Setting, Sound};
 use crate::crickets::Crickets;
+use crate::drone::Drone;
+use crate::fan::Fan;
 use crate::fire::Fire;
 use crate::glide::Glide;
 use crate::place::Place;
@@ -53,6 +56,9 @@ enum Voice {
     Surf(Surf),
     Stream(Stream),
     Fire(Fire),
+    Fan(Fan),
+    Drone(Drone),
+    Chimes(Chimes),
 }
 
 impl Voice {
@@ -75,6 +81,13 @@ impl Voice {
             Sound::Surf { size } => Self::Surf(Surf::new(size, random)),
             Sound::Stream { flow } => Self::Stream(Stream::new(flow, random)),
             Sound::Fire { size, crackle } => Self::Fire(Fire::new(size, crackle, random)),
+            Sound::Fan { speed } => Self::Fan(Fan::new(speed, random)),
+            Sound::Drone { key, warmth, movement } => {
+                Self::Drone(Drone::new(key, warmth, movement, random))
+            }
+            Sound::Chimes { pace, size, scale } => {
+                Self::Chimes(Chimes::new(pace, size, scale, random))
+            }
         }
     }
 }
@@ -122,6 +135,9 @@ impl Layer {
             (Voice::Crickets(crickets), Setting::Temperature) => {
                 return crickets.set_temperature(value);
             }
+            (Voice::Chimes(chimes), Setting::Pace) => return chimes.set_pace(value),
+            (Voice::Chimes(chimes), Setting::Size) => return chimes.set_size(value),
+            (Voice::Chimes(chimes), Setting::Scale) => return chimes.set_scale(value),
             (Voice::Rain(rain), Setting::Intensity) => &mut rain.intensity,
             (Voice::Rain(rain), Setting::Distance) => &mut rain.distance,
             (Voice::BrownNoise(noise), Setting::Brightness) => &mut noise.brightness,
@@ -132,6 +148,10 @@ impl Layer {
             (Voice::Stream(stream), Setting::Flow) => &mut stream.flow,
             (Voice::Fire(fire), Setting::Size) => &mut fire.size,
             (Voice::Fire(fire), Setting::Crackle) => &mut fire.crackle,
+            (Voice::Fan(fan), Setting::Speed) => &mut fan.speed,
+            (Voice::Drone(drone), Setting::Key) => &mut drone.key,
+            (Voice::Drone(drone), Setting::Warmth) => &mut drone.warmth,
+            (Voice::Drone(drone), Setting::Movement) => &mut drone.movement,
             (_, Setting::Distance) => &mut self.place.distance,
             (_, Setting::Pan) => &mut self.place.pan,
             (_, Setting::Echo) => &mut self.place.echo,
@@ -191,6 +211,9 @@ impl Layer {
             Voice::Surf(surf) => fill(frames, gain, || surf.next()),
             Voice::Stream(stream) => fill(frames, gain, || stream.next()),
             Voice::Fire(fire) => fill(frames, gain, || fire.next()),
+            Voice::Fan(fan) => fill(frames, gain, || fan.next()),
+            Voice::Drone(drone) => fill(frames, gain, || drone.next()),
+            Voice::Chimes(chimes) => fill(frames, gain, || chimes.next()),
         }
         // Infinity and NaN each turn a sum into something that is not finite.
         if !frames.iter().flatten().sum::<f32>().is_finite() {

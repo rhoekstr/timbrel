@@ -112,6 +112,18 @@ impl Resonator {
         self.first = 1.0;
     }
 
+    /// Ends a ring far too soft to hear, as in [`Smoother::settle`].
+    pub(crate) fn settle(&mut self) {
+        if self.first.abs() + self.second.abs() < 1e-20 {
+            [self.first, self.second] = [0.0; 2];
+        }
+    }
+
+    /// Pushes it, on top of whatever it is ringing with.
+    pub(crate) fn push(&mut self, force: f32) {
+        self.first += force;
+    }
+
     /// Passes what is near its pitch at full strength, and less of the rest.
     pub(crate) fn next(&mut self, input: f32) -> f32 {
         let band = self.a1 * self.first + self.a2 * (self.damping * input - self.second);

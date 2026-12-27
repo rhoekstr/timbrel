@@ -21,9 +21,9 @@ class Engine(_engine.Engine):
     mean the next frame.
 
     Start sounds with ``start_rain``, ``start_crickets``, ``start_brown_noise``,
-    ``start_wind``, ``start_surf``, ``start_stream``, ``start_fire``, ``start_noise`` and
-    ``start_tone``. While one plays, ``set`` moves its settings, ``set_level`` its loudness,
-    and ``stop`` fades it out.
+    ``start_wind``, ``start_surf``, ``start_stream``, ``start_fire``, ``start_fan``,
+    ``start_drone``, ``start_chimes``, ``start_noise`` and ``start_tone``. While one plays,
+    ``set`` moves its settings, ``set_level`` its loudness, and ``stop`` fades it out.
 
     ``set`` also places a sound: its "pan" from left to right, its "distance", and how
     much "echo" it gets. Start the sound first, because ``set`` does nothing to a silent

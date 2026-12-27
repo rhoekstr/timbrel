@@ -58,6 +58,9 @@ fn main() {
     let surf = |_: usize| Sound::Surf { size: 0.0 };
     let stream = |_: usize| Sound::Stream { flow: 1.0 };
     let fire = |_: usize| Sound::Fire { size: 1.0, crackle: 1.0 };
+    let fan = |_: usize| Sound::Fan { speed: 1.0 };
+    let drone = |_: usize| Sound::Drone { key: 11.0, warmth: 0.0, movement: 1.0 };
+    let bowls = |_: usize| Sound::Chimes { pace: 1.0, size: 1.0, scale: 0.0 };
     measure("16 noises", noise, 0, false);
     measure("16 tones", tone, 0, false);
     measure("16 downpours", downpour, 0, false);
@@ -68,6 +71,9 @@ fn main() {
     measure("16 shores", surf, 0, false);
     measure("16 streams", stream, 0, false);
     measure("16 fires", fire, 0, false);
+    measure("16 fans", fan, 0, false);
+    measure("16 drones", drone, 0, false);
+    measure("16 sets of bowls", bowls, 0, false);
     measure("16 noises, all placed", noise, 0, true);
     measure("16 fields of 24 crickets, all placed", crickets, 0, true);
     measure("16 streams, all placed", stream, 0, true);

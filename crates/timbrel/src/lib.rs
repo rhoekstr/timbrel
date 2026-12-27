@@ -27,11 +27,14 @@
 #![warn(missing_docs)]
 
 mod brown_noise;
+mod chimes;
 mod command;
 mod crickets;
 mod drift;
+mod drone;
 mod echo;
 mod engine;
+mod fan;
 mod filter;
 mod fire;
 mod glide;

@@ -151,15 +151,57 @@ impl Engine {
         self.start(at, layer, Sound::Fire { size, crackle }, level)
     }
 
+    /// Fade in a fan over 1.5 seconds. Speed runs from low at 0 to high at 1. The blades
+    /// take a few seconds to follow a change.
+    #[pyo3(signature = (layer, *, speed, level, at = 0))]
+    fn start_fan(&mut self, layer: i64, speed: f32, level: f32, at: i64) -> PyResult<()> {
+        self.start(at, layer, Sound::Fan { speed }, level)
+    }
+
+    /// Fade in a drone over 1.5 seconds. Key is the root, in half steps from 0, a low C, to
+    /// 11, the B above it. Warmth runs from bright at 0 to mellow at 1, and movement from
+    /// nearly still at 0 to notes that swell, fade and beat faster against each other at 1.
+    #[pyo3(signature = (layer, *, key, warmth, movement, level, at = 0))]
+    fn start_drone(
+        &mut self,
+        layer: i64,
+        key: f32,
+        warmth: f32,
+        movement: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        self.start(at, layer, Sound::Drone { key, warmth, movement }, level)
+    }
+
+    /// Fade in chimes over 1.5 seconds. Pace runs from a gust about every 14 seconds at 0 to
+    /// more than one a second at 1, and size from small chimes at 0 to big, deep bowls at 1.
+    /// Scale picks their five notes: 0 for major, 1 for minor, 2 for hirajoshi, from Japan, or
+    /// 3 for slendro, from Java. Anything between is rounded.
+    #[pyo3(signature = (layer, *, pace, size, scale, level, at = 0))]
+    fn start_chimes(
+        &mut self,
+        layer: i64,
+        pace: f32,
+        size: f32,
+        scale: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        self.start(at, layer, Sound::Chimes { pace, size, scale }, level)
+    }
+
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
     /// "intensity" or "distance", the "count" or "temperature" of crickets, the
     /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, the
-    /// "size" of surf or a fire, the "crackle" of a fire, or the "flow" of a stream. For
-    /// loudness, use `set_level`.
+    /// "size" of surf, a fire or chimes, the "crackle" of a fire, the "flow" of a stream, the
+    /// "speed" of a fan, the "key", "warmth" or "movement" of a drone, or the "pace" or
+    /// "scale" of chimes. For loudness, use `set_level`.
     ///
-    /// It takes a quarter of a second, with two exceptions. Each cricket takes up a new
-    /// temperature at its next chirp. Waves already rolling in keep their size, so in big
-    /// surf the next wave of a new size can take 14 seconds to start.
+    /// It takes a quarter of a second, with a few exceptions. Each cricket takes up a new
+    /// temperature at its next chirp, and each chime a new size or scale when it is struck
+    /// next. The blades of a fan take a few seconds. Waves already rolling in keep their size,
+    /// so in big surf the next wave of a new size can take 14 seconds to start.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
     /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,

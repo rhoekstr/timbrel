@@ -1,0 +1,24 @@
+{
+  "about": "A fan, a drone and chimes with changing settings, some of them placed.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start_fan", "layer": 0, "speed": 0.3, "level": 0.5 },
+    { "at": 1003, "do": "start_drone", "layer": 1, "key": 2, "warmth": 0.4, "movement": 0.5, "level": 0.5 },
+    { "at": 2007, "do": "start_chimes", "layer": 2, "pace": 0.8, "size": 0.2, "scale": 2, "level": 0.6 },
+    { "at": 90001, "do": "set", "layer": 0, "setting": "speed", "value": 1 },
+    { "at": 120000, "do": "set", "layer": 1, "setting": "key", "value": 9 },
+    { "at": 150000, "do": "set", "layer": 2, "setting": "echo", "value": 0.5 },
+    { "at": 200000, "do": "set", "layer": 2, "setting": "size", "value": 1 },
+    { "at": 210000, "do": "set", "layer": 1, "setting": "warmth", "value": 0 },
+    { "at": 240000, "do": "set", "layer": 1, "setting": "movement", "value": 1 },
+    { "at": 250000, "do": "set", "layer": 2, "setting": "scale", "value": 1 },
+    { "at": 260000, "do": "set", "layer": 2, "setting": "pace", "value": 1 },
+    { "at": 300000, "do": "set", "layer": 2, "setting": "size", "value": 0 },
+    { "at": 350000, "do": "stop", "layer": 0 },
+    { "at": 400000, "do": "start_drone", "layer": 1, "key": 11, "warmth": 1, "movement": 0, "level": 1 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "143bc76062e2b9d0d4e88e60980b0245adf63b0501b67131636baa10b3b6838f",
+    "675000": "993c38ab268f84434b0cbc130cec79edacbe57756c4a855e57bf094b337297ae"
+  }
+}

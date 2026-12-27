@@ -30,6 +30,27 @@ class Engine:
     def start_fire(
         self, layer: int, *, size: float, crackle: float, level: float, at: int = 0
     ) -> None: ...
+    def start_fan(self, layer: int, *, speed: float, level: float, at: int = 0) -> None: ...
+    def start_drone(
+        self,
+        layer: int,
+        *,
+        key: float,
+        warmth: float,
+        movement: float,
+        level: float,
+        at: int = 0,
+    ) -> None: ...
+    def start_chimes(
+        self,
+        layer: int,
+        *,
+        pace: float,
+        size: float,
+        scale: float,
+        level: float,
+        at: int = 0,
+    ) -> None: ...
     def set(
         self,
         layer: int,
@@ -46,6 +67,12 @@ class Engine:
             "size",
             "flow",
             "crackle",
+            "speed",
+            "key",
+            "warmth",
+            "movement",
+            "pace",
+            "scale",
             "pan",
             "echo",
         ],

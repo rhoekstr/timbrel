@@ -75,6 +75,9 @@ starts! {
     start_surf: Surf { size }
     start_stream: Stream { flow }
     start_fire: Fire { size, crackle }
+    start_fan: Fan { speed }
+    start_drone: Drone { key, warmth, movement }
+    start_chimes: Chimes { pace, size, scale }
 }
 
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
