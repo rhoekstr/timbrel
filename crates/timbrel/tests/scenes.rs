@@ -14,11 +14,13 @@ fn scene(sounds: &str) -> String {
 }
 
 fn open(file: &str) -> Engine {
-    Engine::from_scene(file.as_bytes()).unwrap()
+    let mut engine = Engine::new(0);
+    engine.open_scene(file.as_bytes()).unwrap();
+    engine
 }
 
 fn error(file: impl AsRef<[u8]>) -> String {
-    Engine::from_scene(file.as_ref()).err().unwrap().to_string()
+    Engine::new(0).open_scene(file.as_ref()).unwrap_err().to_string()
 }
 
 /// Every sample of the first few seconds, as bits.
@@ -192,4 +194,18 @@ fn a_place_written_out_as_0_is_the_same_as_none() {
     let [plain, written] =
         ["", zeros].map(|place| listen(open(&scene(&format!("{{{RAIN}{place}}}")))));
     assert!(plain == written);
+}
+
+#[test]
+fn a_new_scene_replaces_the_old_one_and_a_wrong_one_changes_nothing() {
+    let mut engine = open(PORCH);
+    // Long enough to fill the echo, which must not be heard in the next scene.
+    for _ in 0..1_500 {
+        engine.render(&mut [0.0; BLOCK_FRAMES], &mut [0.0; BLOCK_FRAMES]);
+    }
+    engine.open_scene(NIGHT.as_bytes()).unwrap();
+    // The mistake is in the last sound, after two that are right.
+    let wrong = PORCH.replace("\"level\": 0.5", "\"level\": 5");
+    engine.open_scene(wrong.as_bytes()).unwrap_err();
+    assert!(listen(engine) == listen(open(NIGHT)));
 }

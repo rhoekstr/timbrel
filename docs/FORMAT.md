@@ -21,7 +21,7 @@ All the sounds fade in together at the start, and play until the program stops. 
 | --- | --- |
 | Python | `Engine.open("night.json")`, or `Engine.from_scene(contents)` for bytes |
 | JavaScript | `startTimbrel({ scene: text })` from `web/timbrel.js` for the speakers, or `Engine.fromScene(wasm, bytes)` from `web/engine.js` for samples |
-| Rust | `Engine::from_scene(bytes)?` |
+| Rust | `Engine::new(0)`, and then `engine.open_scene(bytes)?` |
 
 **The same file gives the same samples** in all three, on every platform. A later version of Timbrel may improve a sound, and then the same file plays the improved one. [Getting an earlier sound back](OLD-SOUNDS.md) says what can be undone.
 

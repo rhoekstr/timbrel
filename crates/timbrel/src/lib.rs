@@ -4,7 +4,7 @@
 //! place from left to right and near to far, and a share of one echo. It can go on without
 //! ever repeating, or loop. Sounds that play notes share one key and one scale.
 //!
-//! [`Engine::from_scene`] opens a file with a seed and the sounds to start with.
+//! [`Engine::open_scene`] opens a file with a seed and the sounds to start with.
 //!
 //! The same seed and the same commands give the same samples, bit for bit, on
 //! every platform. The crate has no standard library, which guards two promises:

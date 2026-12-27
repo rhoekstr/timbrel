@@ -68,19 +68,16 @@ extern "C" fn letters() -> *mut u8 {
     LETTERS.0.get().cast()
 }
 
-/// Starts over with an engine that plays the scene file in `letters`, which is `length` bytes
-/// long. Returns 0, or if it refuses the file, how many letters of plain ASCII say why.
+/// Starts over with the scene file in `letters`, which is `length` bytes long. Returns 0, or if
+/// it refuses the file, how many letters of plain ASCII say why.
 #[unsafe(no_mangle)]
 extern "C" fn open_scene(length: usize) -> usize {
     // SAFETY: there is one thread, and no exported function calls another, so
     // this is the only reference while it lasts.
     let letters = unsafe { &mut *LETTERS.0.get() };
     let file = &letters[..length.min(letters.len())];
-    match Engine::from_scene(file) {
-        Ok(engine) => {
-            with_module(|module| module.engine = engine);
-            0
-        }
+    match with_module(|module| module.engine.open_scene(file)) {
+        Ok(()) => 0,
         Err(error) => {
             let mut answer = Answer { letters, length: 0 };
             // An answer that ran out of room would still say something.

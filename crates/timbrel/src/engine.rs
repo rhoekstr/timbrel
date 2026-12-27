@@ -18,6 +18,8 @@ struct Pending {
 /// Turns commands into sound, one block at a time.
 ///
 /// All of its memory is inside it from the start. It is about 280 kilobytes, so mind small stacks.
+/// Making one takes about a megabyte of stack in a build that is not optimized, which is all that
+/// a Windows program starts with, and a third of that in one that is.
 pub struct Engine {
     seed: u64,
     position: u64,

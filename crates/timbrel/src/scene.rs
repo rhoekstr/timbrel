@@ -27,13 +27,10 @@ const MIX: [MixSetting; 4] = [
 const HIGHEST_SEED: u64 = (1 << 53) - 1;
 
 impl Engine {
-    /// An engine that plays a scene file from the start. The file has a seed, the sounds that
-    /// play together, and their settings.
+    /// Starts over with a scene file, which has a seed, the sounds that play together, and
+    /// their settings. It replaces whatever was playing at once, so let that fade out first.
     ///
     /// The same file gives the same samples as the commands it stands for, on every platform.
-    ///
-    /// An engine is large, and it is built on the stack and moved from there. Call this on a
-    /// thread with a stack of two megabytes, or four in a build that is not optimized.
     ///
     /// ```
     /// let file = br#"{
@@ -41,14 +38,16 @@ impl Engine {
     ///   "seed": 7,
     ///   "sounds": [{ "sound": "rain", "intensity": 0.45, "distance": 0.1, "level": 0.8 }]
     /// }"#;
-    /// let engine = timbrel::Engine::from_scene(file)?;
+    /// let mut engine = timbrel::Engine::new(0);
+    /// engine.open_scene(file)?;
     /// # Ok::<(), timbrel::SceneError>(())
     /// ```
     ///
     /// # Errors
     ///
-    /// Refuses a file with anything missing, misspelled, given twice or out of range.
-    pub fn from_scene(file: &[u8]) -> Result<Self, SceneError> {
+    /// Refuses a file with anything missing, misspelled, given twice or out of range. The engine
+    /// then carries on as it was.
+    pub fn open_scene(&mut self, file: &[u8]) -> Result<(), SceneError> {
         if file.len() > MAX_SCENE_BYTES {
             return Err(SceneError { line: 1, problem: Problem::TooBig });
         }
@@ -62,9 +61,17 @@ impl Engine {
             line: json::line_at(text.as_bytes(), mistake.at),
             problem: Problem::Expected(mistake.expected),
         })?;
-        open(root)
+        // Once to see that all of it is right, and once to play it. A second engine to try it on
+        // would be too large for the stack of a Windows program.
+        let seed = read_scene(root, &mut |command| command.check())?;
+        *self = Self::new(seed);
+        read_scene(root, &mut |command| self.schedule(0, command))?;
+        Ok(())
     }
 }
+
+/// Takes one command, or says why not.
+type Send<'a> = &'a mut dyn FnMut(Command) -> Result<(), CommandError>;
 
 /// Why a scene file could not be read, and on which line.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -152,8 +159,8 @@ impl fmt::Display for Excerpt {
     }
 }
 
-/// Turns JSON that is well formed into an engine.
-fn open(root: Value<'_>) -> Result<Engine, SceneError> {
+/// Sends every command that a scene stands for, and returns its seed.
+fn read_scene(root: Value<'_>, send: Send<'_>) -> Result<u64, SceneError> {
     check_format(root)?;
     let names = ["format", "about", "app", "seed", "mix", "sounds"];
     let [_, about, _, seed, mix, sounds] = values_of(root, "a scene", names)?;
@@ -161,13 +168,13 @@ fn open(root: Value<'_>) -> Result<Engine, SceneError> {
         string(about, "about")?;
     }
     let seed = required(seed, root, "seed")?;
-    let mut engine = Engine::new(whole_number(seed, "seed", HIGHEST_SEED)?);
+    let seed = whole_number(seed, "seed", HIGHEST_SEED)?;
 
     if let Some(mix) = mix {
         let values = values_of(mix, "mix", MIX.map(|(name, _)| name))?;
         for ((name, command), value) in MIX.into_iter().zip(values) {
             if let Some(value) = value {
-                send(&mut engine, command(number(value, name)?), value)?;
+                send(command(number(value, name)?)).map_err(refused(value))?;
             }
         }
     }
@@ -181,9 +188,9 @@ fn open(root: Value<'_>) -> Result<Engine, SceneError> {
         if index == MAX_LAYERS {
             return Err(fault(object, Problem::TooManySounds));
         }
-        start_sound(&mut engine, object, index, &mut is_taken)?;
+        start_sound(object, index, &mut is_taken, send)?;
     }
-    Ok(engine)
+    Ok(seed)
 }
 
 /// Comes first, because a file in a newer format may have names that are not known here.
@@ -200,10 +207,10 @@ fn check_format(root: Value<'_>) -> Result<(), SceneError> {
 
 /// Starts one sound and puts it in its place. `index` is where it stands in the list.
 fn start_sound(
-    engine: &mut Engine,
     object: Value<'_>,
     index: usize,
     is_taken: &mut [bool; MAX_LAYERS],
+    send: Send<'_>,
 ) -> Result<(), SceneError> {
     const OTHERS: [&str; 3] = ["sound", "layer", "level"];
     // One list of names for every sound. Which settings this one has comes after.
@@ -228,12 +235,13 @@ fn start_sound(
         // Taken out, so that only settings for its place are left.
         let value = required(values[setting as usize].take(), object, setting.name())?;
         let number = number(value, setting.name())?;
-        check(Command::Set { layer, setting, value: number }, value)?;
+        // Only to see if it is in range. It is set as the sound starts.
+        Command::Set { layer, setting, value: number }.check().map_err(refused(value))?;
         sound.set(setting, number);
     }
     let level_at = required(level, object, "level")?;
     let level = number(level_at, "level")?;
-    send(engine, Command::Start { layer, sound, level }, level_at)?;
+    send(Command::Start { layer, sound, level }).map_err(refused(level_at))?;
 
     for (setting, value) in Setting::ALL.into_iter().zip(values) {
         let Some(value) = value else { continue };
@@ -244,7 +252,7 @@ fn start_sound(
         // A new layer has them all at 0. To set one again would start a glide, and round its
         // first samples a little differently from a file that leaves it out.
         if number != 0.0 {
-            send(engine, Command::Set { layer, setting, value: number }, value)?;
+            send(Command::Set { layer, setting, value: number }).map_err(refused(value))?;
         }
     }
     Ok(())
@@ -307,15 +315,9 @@ fn whole_number(value: Value<'_>, name: &'static str, highest: u64) -> Result<u6
         .ok_or_else(|| fault(value, Problem::NotWhole(name, highest)))
 }
 
-/// Applies a command from the first frame on. `value` is the part of the file that could be
-/// out of range.
-fn send(engine: &mut Engine, command: Command, value: Value<'_>) -> Result<(), SceneError> {
-    engine.schedule(0, command).map_err(|error| fault(value, Problem::Refused(error)))
-}
-
-/// Whether every number in it is in range.
-fn check(command: Command, value: Value<'_>) -> Result<(), SceneError> {
-    command.check().map_err(|error| fault(value, Problem::Refused(error)))
+/// Puts the line of `value` in front of the reason that a command was refused.
+fn refused(value: Value<'_>) -> impl Fn(CommandError) -> SceneError {
+    move |error| fault(value, Problem::Refused(error))
 }
 
 fn not_an_object(value: Value<'_>, what: &'static str) -> SceneError {

@@ -38,11 +38,10 @@ impl Engine {
     /// bytes and not text. Raises `ValueError`, naming the line, if anything in it is wrong.
     #[classmethod]
     fn from_scene<'py>(cls: &Bound<'py, PyType>, contents: &[u8]) -> PyResult<Bound<'py, PyAny>> {
-        let opened = timbrel::Engine::from_scene(contents)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
-        // Any seed will do, because the engine that has it is replaced.
+        // Any seed will do, because the scene has its own.
         let engine = cls.call1((0,))?;
-        engine.cast::<Self>()?.borrow_mut().0 = opened;
+        let opened = engine.cast::<Self>()?.borrow_mut().0.open_scene(contents);
+        opened.map_err(|error| PyValueError::new_err(error.to_string()))?;
         Ok(engine)
     }
 
