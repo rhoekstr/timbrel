@@ -1,13 +1,14 @@
-//! One playing sound and its volume.
+//! One playing sound, its volume and its place.
 
-use crate::SAMPLE_RATE;
 use crate::brown_noise::BrownNoise;
 use crate::command::{Setting, Sound};
 use crate::crickets::Crickets;
 use crate::glide::Glide;
+use crate::place::Place;
 use crate::rain::Rain;
 use crate::random::Random;
 use crate::tone::Tone;
+use crate::{BLOCK_FRAMES, SAMPLE_RATE};
 
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
@@ -16,7 +17,7 @@ const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
 pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
 
 /// How long a change of level takes.
-const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
+pub(crate) const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
 
 #[expect(clippy::large_enum_variant, reason = "all memory is claimed at the start")]
 enum Voice {
@@ -48,6 +49,7 @@ impl Voice {
 pub(crate) struct Layer {
     voice: Voice,
     gain: Glide,
+    place: Place,
     stopping: bool,
 }
 
@@ -55,7 +57,7 @@ impl Layer {
     pub(crate) fn start(sound: Sound, level: f32, random: Random) -> Self {
         let mut gain = Glide::at(0.0);
         gain.go_to(level, FADE_FRAMES);
-        Self { voice: Voice::new(sound, random), gain, stopping: false }
+        Self { voice: Voice::new(sound, random), gain, place: Place::new(), stopping: false }
     }
 
     /// Carries on and moves to the settings in `sound`, or returns false if a
@@ -92,6 +94,9 @@ impl Layer {
             (Voice::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
             (Voice::BrownNoise(noise), Setting::Brightness) => noise.set_brightness(value),
             (Voice::BrownNoise(noise), Setting::Swell) => noise.set_swell(value),
+            (_, Setting::Distance) => self.place.set_distance(value),
+            (_, Setting::Pan) => self.place.set_pan(value),
+            (_, Setting::Echo) => self.place.set_echo(value),
             // The sound that is playing has no such setting.
             _ => {}
         }
@@ -115,32 +120,55 @@ impl Layer {
         self.stopping && self.gain.steps_left() == 0
     }
 
-    /// Adds this layer to what is already in `left` and `right`.
-    pub(crate) fn mix_into(&mut self, left: &mut [f32], right: &mut [f32]) {
+    /// Adds this layer's next frames to `mix`, and its share of the echo to `echo`.
+    ///
+    /// Returns false, and adds nothing, if any of it is not a number. One bad sample would
+    /// otherwise circle in the echo forever. No setting is known to cause this.
+    #[must_use]
+    pub(crate) fn mix_into(&mut self, mix: &mut [[f32; 2]], echo: &mut [[f32; 2]]) -> bool {
+        let mut frames = [[0.0; 2]; BLOCK_FRAMES];
+        let frames = &mut frames[..mix.len()];
         let gain = &mut self.gain;
         match &mut self.voice {
-            Voice::Tone(tone) => add(left, right, gain, || {
+            Voice::Tone(tone) => fill(frames, gain, || {
                 let sample = tone.next();
                 (sample, sample)
             }),
-            Voice::Noise(random) => add(left, right, gain, || random.next_pair()),
-            Voice::Rain(rain) => add(left, right, gain, || rain.next()),
-            Voice::Crickets(crickets) => add(left, right, gain, || crickets.next()),
-            Voice::BrownNoise(noise) => add(left, right, gain, || noise.next()),
+            Voice::Noise(random) => fill(frames, gain, || random.next_pair()),
+            Voice::Rain(rain) => fill(frames, gain, || rain.next()),
+            Voice::Crickets(crickets) => fill(frames, gain, || crickets.next()),
+            Voice::BrownNoise(noise) => fill(frames, gain, || noise.next()),
         }
+        // Infinity and NaN each turn a sum into something that is not finite.
+        if !frames.iter().flatten().sum::<f32>().is_finite() {
+            return false;
+        }
+
+        if self.place.is_neutral() {
+            for (mix, frame) in mix.iter_mut().zip(frames) {
+                add(mix, *frame);
+            }
+        } else {
+            for ((mix, echo), frame) in mix.iter_mut().zip(echo).zip(frames) {
+                let (direct, sent) = self.place.next(*frame);
+                add(mix, direct);
+                add(echo, sent);
+            }
+        }
+        true
     }
 }
 
-fn add(
-    left: &mut [f32],
-    right: &mut [f32],
-    gain: &mut Glide,
-    mut next: impl FnMut() -> (f32, f32),
-) {
-    for (left, right) in left.iter_mut().zip(right) {
-        let (a, b) = next();
+fn fill(frames: &mut [[f32; 2]], gain: &mut Glide, mut next: impl FnMut() -> (f32, f32)) {
+    for frame in frames {
+        let (left, right) = next();
         let gain = gain.next();
-        *left += a * gain;
-        *right += b * gain;
+        *frame = [left * gain, right * gain];
     }
+}
+
+/// Adds one frame to another.
+pub(crate) fn add(sum: &mut [f32; 2], [left, right]: [f32; 2]) {
+    sum[0] += left;
+    sum[1] += right;
 }

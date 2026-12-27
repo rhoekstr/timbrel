@@ -1,7 +1,10 @@
 //! Applies commands on time and mixes the layers.
 
 use crate::command::{Command, CommandError};
-use crate::layer::Layer;
+use crate::echo::Echo;
+use crate::glide::Glide;
+use crate::layer::{LEVEL_FRAMES, Layer, add};
+use crate::limiter::Limiter;
 use crate::random::Random;
 use crate::{BLOCK_FRAMES, MAX_LAYERS, MAX_PENDING_COMMANDS};
 
@@ -13,7 +16,7 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start. It is about 50 kilobytes, so mind small stacks.
+/// All of its memory is inside it from the start. It is about 180 kilobytes, so mind small stacks.
 pub struct Engine {
     seed: u64,
     position: u64,
@@ -22,6 +25,11 @@ pub struct Engine {
     pending: [Option<Pending>; MAX_PENDING_COMMANDS],
     pending_count: usize,
     refused: u32,
+    broken: u32,
+
+    echo: Echo,
+    volume: Glide,
+    limiter: Limiter,
 }
 
 impl Engine {
@@ -34,6 +42,10 @@ impl Engine {
             pending: [None; MAX_PENDING_COMMANDS],
             pending_count: 0,
             refused: 0,
+            broken: 0,
+            echo: Echo::new(0.5),
+            volume: Glide::at(1.0),
+            limiter: Limiter::new(),
         }
     }
 
@@ -46,6 +58,12 @@ impl Engine {
     /// and were ignored. Stop the layer and let it fade out first.
     pub fn refused_starts(&self) -> u32 {
         self.refused
+    }
+
+    /// How many layers were silenced because they made something that is not a number.
+    /// Anything but 0 is a bug in Timbrel.
+    pub fn broken_layers(&self) -> u32 {
+        self.broken
     }
 
     /// Queues a command for the frame `at`, counted from the first one rendered.
@@ -77,27 +95,41 @@ impl Engine {
 
     /// Renders the next block, replacing what is in `left` and `right`.
     pub fn render(&mut self, left: &mut [f32; BLOCK_FRAMES], right: &mut [f32; BLOCK_FRAMES]) {
-        left.fill(0.0);
-        right.fill(0.0);
+        let mut mix = [[0.0; 2]; BLOCK_FRAMES];
         // Split the block wherever a command falls, so each lands on its exact frame.
         let mut start = 0;
         while start < BLOCK_FRAMES {
             self.apply_due_commands(self.position + start as u64);
             let end = self.next_split();
-            for slot in &mut self.layers {
-                if let Some(layer) = slot {
-                    layer.mix_into(&mut left[start..end], &mut right[start..end]);
-                    if layer.has_ended() {
-                        *slot = None;
-                    }
-                }
-            }
+            self.mix_layers(&mut mix[start..end]);
             start = end;
         }
-        for sample in left.iter_mut().chain(right) {
-            *sample = keep_safe(*sample);
+        for ((left, right), frame) in left.iter_mut().zip(right).zip(mix) {
+            [*left, *right] = self.limiter.next(frame).map(keep_safe);
         }
         self.position += BLOCK_FRAMES as u64;
+    }
+
+    /// Adds up the layers, their echo and the volume, into a `mix` that starts silent.
+    fn mix_layers(&mut self, mix: &mut [[f32; 2]]) {
+        let mut sent = [[0.0; 2]; BLOCK_FRAMES];
+        let sent = &mut sent[..mix.len()];
+        for slot in &mut self.layers {
+            if let Some(layer) = slot {
+                let is_sound = layer.mix_into(mix, sent);
+                self.broken = self.broken.saturating_add(u32::from(!is_sound));
+                if !is_sound || layer.has_ended() {
+                    *slot = None;
+                }
+            }
+        }
+        for (mix, sent) in mix.iter_mut().zip(sent) {
+            if !self.echo.is_over() || *sent != [0.0; 2] {
+                add(mix, self.echo.next(*sent));
+            }
+            let volume = self.volume.next();
+            *mix = mix.map(|sample| sample * volume);
+        }
     }
 
     fn next_pending(&self) -> Option<Pending> {
@@ -144,13 +176,15 @@ impl Engine {
                     layer.stop();
                 }
             }
+            Command::SetVolume { volume } => self.volume.go_to(volume, LEVEL_FRAMES),
+            Command::SetSpace { space } => self.echo.set_space(space),
         }
     }
 }
 
 /// Keeps a sample between -1 and 1, and turns NaN into silence.
 ///
-/// This is a safety net until phase 1 adds a proper limiter.
+/// The limiter already does this. It is here in case the limiter is ever wrong.
 fn keep_safe(sample: f32) -> f32 {
     if sample.is_nan() { 0.0 } else { sample.clamp(-1.0, 1.0) }
 }

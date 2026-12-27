@@ -25,6 +25,11 @@ impl Glide {
         self.steps_left
     }
 
+    /// Whether the value is, and stays, exactly `value`.
+    pub(crate) fn is_resting_at(&self, value: f32) -> bool {
+        self.steps_left == 0 && self.value == value
+    }
+
     pub(crate) fn next(&mut self) -> f32 {
         if self.steps_left > 0 {
             self.steps_left -= 1;

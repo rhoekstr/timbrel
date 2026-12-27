@@ -50,7 +50,8 @@ pub enum Setting {
     Hertz,
     /// How hard rain falls, from 0 to 1.
     Intensity,
-    /// How far away rain is, from 0 to 1.
+    /// How far away the sound is, from 0 to 1. Far sounds are softer, duller and echo more.
+    /// Rain works out its own, drop by drop.
     Distance,
     /// How many crickets there are, from 1 to 24.
     Count,
@@ -60,6 +61,10 @@ pub enum Setting {
     Brightness,
     /// How much brown noise rises and falls in waves, from 0 to 1.
     Swell,
+    /// Where any sound is, from -1, all on the left, to 1, all on the right.
+    Pan,
+    /// How much of any sound goes to the echo they share, from 0 to 1.
+    Echo,
 }
 
 /// One instruction for the engine.
@@ -70,7 +75,7 @@ pub enum Command {
     ///
     /// If the layer is already playing this kind of sound, even while fading out,
     /// it carries on. Its level glides to the new one over 1.5 seconds, and its
-    /// settings over a quarter of a second. If it is playing a different kind, the
+    /// settings over a quarter of a second. Its pan, echo and distance stay as they are. If it is playing a different kind, the
     /// start is ignored and counted in [`Engine::refused_starts`](crate::Engine::refused_starts).
     Start {
         /// Which layer, counting from 0.
@@ -104,6 +109,17 @@ pub enum Command {
         /// Which layer, counting from 0.
         layer: usize,
     },
+    /// Glides the volume of the whole mix to a new value over 50 ms. It starts at 1.
+    SetVolume {
+        /// Loudness, from 0 to 1.
+        volume: f32,
+    },
+    /// Glides the place that the echo comes from to a new size over a quarter of a
+    /// second. It starts at 0.5.
+    SetSpace {
+        /// From 0, a room whose echo lasts 0.4 seconds, to 1, a valley where it lasts 6.
+        space: f32,
+    },
 }
 
 /// Why the engine turned a command down.
@@ -113,6 +129,10 @@ pub enum CommandError {
     NoSuchLayer,
     /// The level is not between 0 and 1.
     LevelOutOfRange,
+    /// The volume is not between 0 and 1.
+    VolumeOutOfRange,
+    /// The space is not between 0 and 1.
+    SpaceOutOfRange,
     /// A setting is outside the range it allows.
     SettingOutOfRange(Setting),
     /// Too many commands are already waiting.
@@ -124,6 +144,8 @@ impl fmt::Display for CommandError {
         match self {
             Self::NoSuchLayer => write!(formatter, "layer must be from 0 to {}", MAX_LAYERS - 1),
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
+            Self::VolumeOutOfRange => formatter.write_str("volume must be from 0 to 1"),
+            Self::SpaceOutOfRange => formatter.write_str("space must be from 0 to 1"),
             Self::SettingOutOfRange(setting) => {
                 let (lowest, highest) = setting.range();
                 write!(formatter, "{} must be from {lowest} to {highest}", setting.name())
@@ -140,16 +162,17 @@ impl core::error::Error for CommandError {}
 impl Command {
     /// Checks every number, so nothing after this has to.
     pub(crate) fn check(&self) -> Result<(), CommandError> {
-        let (Self::Start { layer, .. }
+        if let Self::Start { layer, .. }
         | Self::SetLevel { layer, .. }
         | Self::Set { layer, .. }
-        | Self::Stop { layer }) = *self;
-        if layer >= MAX_LAYERS {
+        | Self::Stop { layer } = *self
+            && layer >= MAX_LAYERS
+        {
             return Err(CommandError::NoSuchLayer);
         }
         match *self {
             Self::Start { sound, level, .. } => {
-                check_level(level)?;
+                check(level, CommandError::LevelOutOfRange)?;
                 match sound {
                     Sound::Tone { hertz } => Setting::Hertz.check(hertz),
                     Sound::Noise => Ok(()),
@@ -167,7 +190,9 @@ impl Command {
                     }
                 }
             }
-            Self::SetLevel { level, .. } => check_level(level),
+            Self::SetLevel { level, .. } => check(level, CommandError::LevelOutOfRange),
+            Self::SetVolume { volume } => check(volume, CommandError::VolumeOutOfRange),
+            Self::SetSpace { space } => check(space, CommandError::SpaceOutOfRange),
             Self::Set { setting, value, .. } => setting.check(value),
             Self::Stop { .. } => Ok(()),
         }
@@ -176,7 +201,7 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
@@ -184,6 +209,8 @@ impl Setting {
         Self::Temperature,
         Self::Brightness,
         Self::Swell,
+        Self::Pan,
+        Self::Echo,
     ];
 
     /// What the setting is called in Python and JavaScript.
@@ -196,13 +223,18 @@ impl Setting {
             Self::Temperature => "temperature",
             Self::Brightness => "brightness",
             Self::Swell => "swell",
+            Self::Pan => "pan",
+            Self::Echo => "echo",
         }
     }
 
     const fn range(self) -> (f32, f32) {
         match self {
             Self::Hertz => (20.0, 20_000.0),
-            Self::Intensity | Self::Distance | Self::Brightness | Self::Swell => (0.0, 1.0),
+            Self::Intensity | Self::Distance | Self::Brightness | Self::Swell | Self::Echo => {
+                (0.0, 1.0)
+            }
+            Self::Pan => (-1.0, 1.0),
             Self::Count => (1.0, MAX_CRICKETS as f32),
             Self::Temperature => (10.0, 35.0),
         }
@@ -219,6 +251,7 @@ impl Setting {
     }
 }
 
-fn check_level(level: f32) -> Result<(), CommandError> {
-    if (0.0..=1.0).contains(&level) { Ok(()) } else { Err(CommandError::LevelOutOfRange) }
+/// Refuses anything that is not from 0 to 1, and so NaN too.
+fn check(value: f32, error: CommandError) -> Result<(), CommandError> {
+    if (0.0..=1.0).contains(&value) { Ok(()) } else { Err(error) }
 }
