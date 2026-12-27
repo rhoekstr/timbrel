@@ -75,9 +75,11 @@ impl Crickets {
         let mut right = self.shimmer[1].next(noise.1) * gain;
 
         for cricket in &mut self.crickets {
-            let sample = cricket.next(self.temperature) * present.clamp(0.0, 1.0);
-            left += sample * cricket.left;
-            right += sample * cricket.right;
+            if let Some(sample) = cricket.next(self.temperature) {
+                let sample = sample * present.clamp(0.0, 1.0);
+                left += sample * cricket.left;
+                right += sample * cricket.right;
+            }
             present -= 1.0;
         }
         (left, right)
@@ -163,11 +165,11 @@ impl Cricket {
         }
     }
 
-    fn next(&mut self, temperature: f32) -> f32 {
+    fn next(&mut self, temperature: f32) -> Option<f32> {
         if self.frames_left == 0 {
             if self.wait > 0 {
                 self.wait -= 1;
-                return 0.0;
+                return None;
             }
             self.begin_chirp(temperature);
         }
@@ -187,7 +189,7 @@ impl Cricket {
         let rise = (8.0 * self.progress).min(1.0);
         let fall = ((1.0 - self.progress).max(0.0) * (2.0 + 6.0 * self.crispness)).min(1.0);
         let shape = 1.0 - self.crispness + self.crispness * swell;
-        self.loudness * rise * fall * fall * shape * sine(self.phase)
+        Some(self.loudness * rise * fall * fall * shape * sine(self.phase))
     }
 
     fn begin_chirp(&mut self, temperature: f32) {
