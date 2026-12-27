@@ -24,13 +24,17 @@
 #![warn(missing_docs)]
 
 mod command;
+mod drift;
 mod engine;
+mod filter;
 mod glide;
 mod layer;
 mod math;
+mod rain;
 mod random;
+mod tone;
 
-pub use command::{Command, CommandError, Sound};
+pub use command::{Command, CommandError, Setting, Sound};
 pub use engine::Engine;
 
 /// Samples per second, on every platform. Hosts convert if a device differs.

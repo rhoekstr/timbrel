@@ -1,5 +1,5 @@
 // A thin wrapper around the WebAssembly engine. It holds no sound logic.
-// The worklet, the test page and the tests all use it.
+// The worklet, the console and the tests all use it.
 
 export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
@@ -12,7 +12,11 @@ const REFUSALS = [
   "level must be from 0 to 1",
   "pitch must be from 20 to 20,000 Hz",
   "no more than 64 commands can wait at once",
+  "intensity and distance must be from 0 to 1",
 ];
+
+/** Settings that `set` can change, in the order crates/timbrel-wasm knows them. */
+const SETTINGS = ["hertz", "intensity", "distance"];
 
 export class Engine {
   #wasm;
@@ -37,10 +41,11 @@ export class Engine {
 
   /**
    * Queues a command for the frame `at`. Leave `at` out to mean the next block.
-   * @param {{do: "start_tone" | "start_noise" | "set_level" | "stop",
-   *   layer: number, at?: number, hertz?: number, level?: number}} command
+   * @param {{do: "start_tone" | "start_noise" | "start_rain" | "set" | "set_level" | "stop",
+   *   layer: number, at?: number, level?: number, hertz?: number, intensity?: number,
+   *   distance?: number, setting?: "hertz" | "intensity" | "distance", value?: number}} command
    */
-  send({ do: action, layer, at = 0, hertz, level }) {
+  send({ do: action, layer, at = 0, ...settings }) {
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.
     if (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS) {
       throw new RangeError(REFUSALS[1]);
@@ -48,16 +53,23 @@ export class Engine {
     if (!Number.isSafeInteger(at) || at < 0) {
       throw new RangeError("at must be a whole number, zero or more");
     }
-    const refusal = this.#run(action, layer, at, hertz, level);
+    const refusal = this.#run(action, layer, at, settings);
     if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
   }
 
-  #run(action, layer, at, hertz, level) {
+  #run(action, layer, at, { level, hertz, intensity, distance, setting, value }) {
     switch (action) {
       case "start_tone":
         return this.#wasm.start_tone(at, layer, hertz, level);
       case "start_noise":
         return this.#wasm.start_noise(at, layer, level);
+      case "start_rain":
+        return this.#wasm.start_rain(at, layer, intensity, distance, level);
+      case "set":
+        if (!SETTINGS.includes(setting)) {
+          throw new RangeError(`there is no setting called ${setting}`);
+        }
+        return this.#wasm.set(at, layer, SETTINGS.indexOf(setting), value);
       case "set_level":
         return this.#wasm.set_level(at, layer, level);
       case "stop":

@@ -1,0 +1,20 @@
+{
+  "about": "Near and far rain with changing settings, over a tone whose pitch slides.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start_rain", "layer": 0, "intensity": 0.5, "distance": 0, "level": 1 },
+    { "at": 1003, "do": "start_rain", "layer": 1, "intensity": 1, "distance": 0.6, "level": 0.5 },
+    { "at": 50000, "do": "start_tone", "layer": 2, "hertz": 110, "level": 0.1 },
+    { "at": 100001, "do": "set", "layer": 0, "setting": "intensity", "value": 1 },
+    { "at": 150000, "do": "set", "layer": 0, "setting": "distance", "value": 0.7 },
+    { "at": 200000, "do": "set", "layer": 2, "setting": "hertz", "value": 3520.5 },
+    { "at": 250000, "do": "stop", "layer": 1 },
+    { "at": 260000, "do": "start_rain", "layer": 1, "intensity": 0.2, "distance": 0, "level": 1 },
+    { "at": 300000, "do": "stop", "layer": 2 },
+    { "at": 300000, "do": "set", "layer": 0, "setting": "distance", "value": 0 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "0bbdec197da165f3fea4a76689a8ba5a00b40facc8ccd823942fbd397c69d71a",
+    "675000": "bf8d547913a1e334228feefbe0aa15e860b758122c60b83123dea1eedcfb5ca2"
+  }
+}

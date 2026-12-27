@@ -9,21 +9,26 @@ import { matchesGolden, renderGolden } from "../checks.js";
 import { Engine } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
-const golden = JSON.parse(
-  readFileSync(new URL("../../tests/golden/plumbing.json", import.meta.url), "utf8"),
-);
+const goldens = ["plumbing", "rain"].map((name) => {
+  const file = new URL(`../../tests/golden/${name}.json`, import.meta.url);
+  return { name, ...JSON.parse(readFileSync(file, "utf8")) };
+});
 
-for (const [blocks, expected] of Object.entries(golden.blocks_to_sha256)) {
-  test(`${blocks} blocks match the golden fingerprint`, () => {
-    const hash = createHash("sha256");
-    for (const block of renderGolden(bytes, golden, Number(blocks))) hash.update(block);
-    assert.equal(hash.digest("hex"), expected);
-  });
+for (const golden of goldens) {
+  for (const [blocks, expected] of Object.entries(golden.blocks_to_sha256)) {
+    test(`${blocks} blocks of ${golden.name} match the golden fingerprint`, () => {
+      const hash = createHash("sha256");
+      for (const block of renderGolden(bytes, golden, Number(blocks))) hash.update(block);
+      assert.equal(hash.digest("hex"), expected);
+    });
+  }
 }
 
-test("the check on the test page agrees", async () => {
-  assert.equal(await matchesGolden(bytes, golden), true);
-  assert.equal(await matchesGolden(bytes, { ...golden, seed: 8 }), false);
+test("the check on the console agrees", async () => {
+  for (const golden of goldens) {
+    assert.equal(await matchesGolden(bytes, golden), true);
+    assert.equal(await matchesGolden(bytes, { ...golden, seed: 8 }), false);
+  }
 });
 
 test("bad commands say why", () => {
@@ -38,6 +43,12 @@ test("bad commands say why", () => {
   assert.throws(() => engine.send({ ...start, level: 2 }), /level must be/);
   assert.throws(() => engine.send({ ...start, level: undefined }), /level must be/);
   assert.throws(() => engine.send({ ...start, hertz: NaN }), /pitch must be/);
+  const rain = { do: "start_rain", layer: 0, intensity: 0.5, distance: 0.5, level: 0.5 };
+  assert.throws(() => engine.send({ ...rain, distance: undefined }), /intensity and distance must/);
+  const set = { do: "set", layer: 0, setting: "intensity", value: 0.5 };
+  assert.throws(() => engine.send({ ...set, value: 2 }), /intensity and distance must/);
+  assert.throws(() => engine.send({ ...set, setting: "hertz" }), /pitch must be/);
+  assert.throws(() => engine.send({ ...set, setting: "color" }), /no setting called color/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {
     for (let count = 0; count < 100; count++) engine.send({ ...start, at: 1_000 });

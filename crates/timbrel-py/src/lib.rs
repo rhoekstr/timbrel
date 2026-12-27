@@ -3,7 +3,7 @@
 use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use timbrel::{BLOCK_FRAMES, Command, SAMPLE_RATE, Sound};
+use timbrel::{BLOCK_FRAMES, Command, SAMPLE_RATE, Setting, Sound};
 
 /// Left and right, four bytes each.
 const BYTES_PER_FRAME: usize = 8;
@@ -54,6 +54,37 @@ impl Engine {
     fn start_noise(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
         let layer = layer_index(layer);
         self.schedule(at, Command::Start { layer, sound: Sound::Noise, level })
+    }
+
+    /// Fade in rain over 1.5 seconds. Intensity runs from a few drops at 0 to a
+    /// downpour at 1, and distance from all around you at 0 to far away at 1.
+    #[pyo3(signature = (layer, *, intensity, distance, level, at = 0))]
+    fn start_rain(
+        &mut self,
+        layer: i64,
+        intensity: f32,
+        distance: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        let layer = layer_index(layer);
+        let sound = Sound::Rain { intensity, distance };
+        self.schedule(at, Command::Start { layer, sound, level })
+    }
+
+    /// Glide one setting of a playing sound to a new value: a tone's "hertz",
+    /// or rain's "intensity" or "distance".
+    #[pyo3(signature = (layer, setting, value, *, at = 0))]
+    fn set(&mut self, layer: i64, setting: &str, value: f32, at: i64) -> PyResult<()> {
+        let setting = match setting {
+            "hertz" => Setting::Hertz,
+            "intensity" => Setting::Intensity,
+            "distance" => Setting::Distance,
+            other => {
+                return Err(PyValueError::new_err(format!("there is no setting called {other}")));
+            }
+        };
+        self.schedule(at, Command::Set { layer: layer_index(layer), setting, value })
     }
 
     /// Glide a playing layer to a new level.

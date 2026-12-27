@@ -34,6 +34,16 @@ impl Random {
         let bits = self.next();
         (spread((bits >> 32) as u32), spread(bits as u32))
     }
+
+    /// Evenly spread from `low` up to `high`.
+    pub(crate) fn between(&mut self, low: f32, high: f32) -> f32 {
+        low + (high - low) * (0.5 + 0.5 * self.next_pair().0)
+    }
+
+    /// A new generator whose numbers have nothing to do with this one's.
+    pub(crate) fn split(&mut self) -> Self {
+        Self::new(self.next())
+    }
 }
 
 #[cfg(test)]

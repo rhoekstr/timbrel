@@ -1,0 +1,213 @@
+//! Rain: a wash of drops too many to count, and closer ones heard one by one.
+
+use crate::SAMPLE_RATE;
+use crate::drift::Drift;
+use crate::filter::{Resonator, Smoother};
+use crate::glide::Glide;
+use crate::math::{exp2, sine};
+use crate::random::Random;
+
+/// How many frames pass between updates of the slow parts.
+const UPDATE_FRAMES: u32 = 64;
+const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
+
+/// How long a setting takes to reach a new value.
+const SETTING_UPDATES: u32 = UPDATES_PER_SECOND / 4;
+
+/// Drops that can sound at once. A downpour averages about 26.
+const MAX_DROPS: usize = 64;
+
+pub(crate) struct Rain {
+    intensity: Glide,
+    distance: Glide,
+    /// Changes over a minute or so.
+    shower: Drift,
+    /// Changes over a quarter of an hour or so.
+    weather: Drift,
+    frames_to_update: u32,
+
+    wash: [Wash; 2],
+    wash_gain: f32,
+    wash_noise: Random,
+
+    /// The first `drop_count` are sounding.
+    drops: [Drop; MAX_DROPS],
+    drop_count: usize,
+    drop_gain: f32,
+    /// The chance that a drop lands on any one frame.
+    drop_chance: f32,
+    drop_timing: Random,
+    /// Every drop gets a generator of its own from this one.
+    drop_seeds: Random,
+}
+
+impl Rain {
+    pub(crate) fn new(intensity: f32, distance: f32, mut random: Random) -> Self {
+        let per_minute = UPDATES_PER_SECOND as f32 * 60.0;
+        Self {
+            intensity: Glide::at(intensity),
+            distance: Glide::at(distance),
+            shower: Drift::new(random.split(), per_minute),
+            weather: Drift::new(random.split(), per_minute * 15.0),
+            frames_to_update: 0,
+            wash: [const { Wash::new() }; 2],
+            wash_gain: 0.0,
+            wash_noise: random.split(),
+            drops: [const { Drop::silent() }; MAX_DROPS],
+            drop_count: 0,
+            drop_gain: 0.0,
+            drop_chance: 0.0,
+            drop_timing: random.split(),
+            drop_seeds: random.split(),
+        }
+    }
+
+    pub(crate) fn set_intensity(&mut self, intensity: f32) {
+        self.intensity.go_to(intensity, SETTING_UPDATES);
+    }
+
+    pub(crate) fn set_distance(&mut self, distance: f32) {
+        self.distance.go_to(distance, SETTING_UPDATES);
+    }
+
+    /// The next left and right sample.
+    pub(crate) fn next(&mut self) -> (f32, f32) {
+        if self.frames_to_update == 0 {
+            self.frames_to_update = UPDATE_FRAMES;
+            self.update();
+        }
+        self.frames_to_update -= 1;
+
+        if self.drop_timing.between(0.0, 1.0) < self.drop_chance {
+            self.land_a_drop();
+        }
+
+        let noise = self.wash_noise.next_pair();
+        let mut left = self.wash[0].next(noise.0) * self.wash_gain;
+        let mut right = self.wash[1].next(noise.1) * self.wash_gain;
+        let mut index = 0;
+        while index < self.drop_count {
+            let drop = &mut self.drops[index];
+            let sample = drop.next();
+            left += sample * drop.left;
+            right += sample * drop.right;
+            if drop.frames_left == 0 {
+                self.drop_count -= 1;
+                self.drops.swap(index, self.drop_count);
+            } else {
+                index += 1;
+            }
+        }
+        (left, right)
+    }
+
+    /// Works out everything that follows from the settings and the slow changes.
+    fn update(&mut self) {
+        let wander = 0.08 * self.shower.next() + 0.08 * self.weather.next();
+        let intensity = (self.intensity.next() + wander).clamp(0.0, 1.0);
+        let distance = self.distance.next();
+        let nearness = 1.0 - distance;
+
+        let drops_per_second = 25.0 * exp2(6.0 * intensity);
+        self.drop_chance = drops_per_second / SAMPLE_RATE as f32;
+        self.drop_gain = 0.28 * nearness * nearness;
+        self.wash_gain = 0.44 * exp2(3.6 * intensity - 3.6 - 0.8 * distance);
+        for wash in &mut self.wash {
+            wash.set_color(intensity, distance);
+        }
+    }
+
+    fn land_a_drop(&mut self) {
+        // When too many are sounding, one more would not be heard.
+        if self.drop_count < MAX_DROPS {
+            self.drops[self.drop_count] = Drop::new(self.drop_seeds.split(), self.drop_gain);
+            self.drop_count += 1;
+        }
+    }
+}
+
+/// One ear's share of all the drops that are too far or too many to pick out.
+struct Wash {
+    rumble: Smoother,
+    body: Smoother,
+    hiss: Smoother,
+}
+
+impl Wash {
+    const fn new() -> Self {
+        Self { rumble: Smoother::new(), body: Smoother::new(), hiss: Smoother::new() }
+    }
+
+    fn set_color(&mut self, intensity: f32, distance: f32) {
+        // Heavier rain sounds deeper. Air and leaves dull rain that is far away.
+        self.rumble.set_cutoff(400.0 - 250.0 * intensity);
+        self.body.set_cutoff(1_200.0 * exp2(-distance));
+        self.hiss.set_cutoff(8_000.0 * exp2(-3.0 * distance));
+    }
+
+    fn next(&mut self, noise: f32) -> f32 {
+        let hiss = self.hiss.next(noise);
+        let sum = 0.35 * hiss + self.body.next(hiss);
+        sum - self.rumble.next(sum)
+    }
+}
+
+/// One drop landing: a tap that rings briefly, and a tiny splash.
+struct Drop {
+    frames_left: u32,
+    left: f32,
+    right: f32,
+    surface: Resonator,
+    splash: f32,
+    splash_fade: f32,
+    splash_noise: Random,
+}
+
+impl Drop {
+    const fn silent() -> Self {
+        Self {
+            frames_left: 0,
+            left: 0.0,
+            right: 0.0,
+            surface: Resonator::silent(),
+            splash: 0.0,
+            splash_fade: 0.0,
+            splash_noise: Random::new(0),
+        }
+    }
+
+    fn new(mut random: Random, gain: f32) -> Self {
+        // Rain falls evenly on the ground, so few drops are close and most are far.
+        // The larger of two even numbers is spread just like distance in a circle.
+        let away = random.between(0.0, 1.0).max(random.between(0.0, 1.0));
+        let loudness = gain * (0.2 / away.max(0.2));
+        // A turn from full left to full right keeps the loudness the same.
+        let direction = (random.between(0.0, 1.0) * (1 << 30) as f32) as u32;
+
+        let hertz = 600.0 * exp2(random.between(0.0, 3.5));
+        // Most drops only tick. A few ring for several cycles, like a bubble in a puddle.
+        let luck = random.between(0.0, 1.0);
+        let ring_seconds = 0.4 * exp2(4.0 * luck * luck * luck) / hertz;
+        let splash_seconds = 0.001 * exp2(random.between(0.0, 3.0));
+        let splash = random.between(0.0, 2.2);
+
+        let mut surface = Resonator::new(hertz, ring_seconds);
+        surface.strike();
+        Self {
+            // After four fades about a fiftieth is left, well under the wash.
+            frames_left: (4.0 * (ring_seconds + splash_seconds) * SAMPLE_RATE as f32) as u32,
+            left: loudness * sine(direction + (1 << 30)),
+            right: loudness * sine(direction),
+            surface,
+            splash,
+            splash_fade: exp2(-core::f32::consts::LOG2_E / (splash_seconds * SAMPLE_RATE as f32)),
+            splash_noise: random,
+        }
+    }
+
+    fn next(&mut self) -> f32 {
+        self.frames_left -= 1;
+        self.splash *= self.splash_fade;
+        self.surface.next(self.splash * self.splash_noise.next_pair().0)
+    }
+}

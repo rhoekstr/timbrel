@@ -20,11 +20,11 @@ class Engine(_engine.Engine):
     command applies on, counted from the first one rendered. Leave it out to
     mean the next frame.
 
-    Starting a different sound on a busy layer is ignored and counted in
+    Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
 
     >>> engine = Engine(seed=7)
-    >>> engine.start_noise(0, level=0.3)
+    >>> engine.start_rain(0, intensity=0.4, distance=0.2, level=0.8)
     >>> engine.start_tone(1, hertz=220, level=0.2, at=SAMPLE_RATE)
     >>> engine.render(seconds=2).save("two-seconds.wav")
     """

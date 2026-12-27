@@ -8,16 +8,22 @@ from typing import Any
 import pytest
 from timbrel import Engine
 
-GOLDEN: dict[str, Any] = json.loads(
-    (Path(__file__).parent / "golden" / "plumbing.json").read_text(encoding="utf-8")
-)
+GOLDENS: dict[str, dict[str, Any]] = {
+    path.stem: json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted((Path(__file__).parent / "golden").glob("*.json"))
+}
+CASES = [
+    (name, int(blocks), expected)
+    for name, golden in GOLDENS.items()
+    for blocks, expected in golden["blocks_to_sha256"].items()
+]
 BLOCKS_AT_ONCE = 37_500  # 100 seconds, to keep memory small.
 
 
-def fingerprint(blocks: int) -> str:
+def fingerprint(golden: dict[str, Any], blocks: int) -> str:
     """Play the golden commands and hash every sample."""
-    engine = Engine(GOLDEN["seed"])
-    for command in GOLDEN["commands"]:
+    engine = Engine(golden["seed"])
+    for command in golden["commands"]:
         settings = {name: value for name, value in command.items() if name != "do"}
         getattr(engine, command["do"])(**settings)
     digest = hashlib.sha256()
@@ -26,6 +32,6 @@ def fingerprint(blocks: int) -> str:
     return digest.hexdigest()
 
 
-@pytest.mark.parametrize(("blocks", "expected"), GOLDEN["blocks_to_sha256"].items())
-def test_matches_the_golden_fingerprint(blocks: str, expected: str) -> None:
-    assert fingerprint(int(blocks)) == expected
+@pytest.mark.parametrize(("name", "blocks", "expected"), CASES)
+def test_matches_the_golden_fingerprint(name: str, blocks: int, expected: str) -> None:
+    assert fingerprint(GOLDENS[name], blocks) == expected

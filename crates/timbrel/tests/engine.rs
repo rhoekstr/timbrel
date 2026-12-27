@@ -2,7 +2,7 @@
 
 use timbrel::{
     BLOCK_FRAMES, Command, CommandError, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS, SAMPLE_RATE,
-    Sound,
+    Setting, Sound,
 };
 
 const TONE: Sound = Sound::Tone { hertz: 220.0 };
@@ -154,6 +154,18 @@ fn bad_commands_are_refused_with_a_reason() {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
         assert_eq!(refusal(Command::SetLevel { layer: 0, level }), CommandError::LevelOutOfRange);
     }
+    for value in [-0.1, 1.1, f32::NAN] {
+        for (intensity, distance) in [(value, 0.5), (0.5, value)] {
+            let command = start(0, Sound::Rain { intensity, distance }, 0.5);
+            assert_eq!(refusal(command), CommandError::SettingOutOfRange);
+        }
+        for setting in [Setting::Intensity, Setting::Distance] {
+            let command = Command::Set { layer: 0, setting, value };
+            assert_eq!(refusal(command), CommandError::SettingOutOfRange);
+        }
+        let command = Command::Set { layer: 0, setting: Setting::Hertz, value };
+        assert_eq!(refusal(command), CommandError::PitchOutOfRange);
+    }
     for hertz in [19.9, -220.0, 20_001.0, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, Sound::Tone { hertz }, 0.5)), CommandError::PitchOutOfRange);
     }
@@ -246,4 +258,37 @@ fn a_tone_is_centered_and_noises_are_unrelated() {
     let first = listen(&mut engine_with(&[(0, start(0, Sound::Noise, 1.0))]), SECOND);
     let second = listen(&mut engine_with(&[(0, start(1, Sound::Noise, 1.0))]), SECOND);
     assert_ne!(first, second);
+}
+
+#[test]
+fn a_new_pitch_slides_without_a_click_and_lands_exactly() {
+    let hertz = |value| Command::Set { layer: 0, setting: Setting::Hertz, value };
+    for change in [hertz(440.0), start(0, Sound::Tone { hertz: 440.0 }, 1.0)] {
+        let mut engine = engine_with(&[(0, start(0, TONE, 1.0)), (SECOND as u64 * 2, change)]);
+        let heard = listen(&mut engine, SECOND * 13);
+        assert!(biggest_step(&heard) <= 440.0 * std::f32::consts::TAU / SAMPLE_RATE as f32 + 1e-4);
+        let rises = heard[SECOND * 3..]
+            .windows(2)
+            .filter(|pair| pair[0].0 < 0.0 && pair[1].0 >= 0.0)
+            .count();
+        assert!((4_399..=4_401).contains(&rises), "{rises} cycles in ten seconds");
+        assert_eq!(engine.refused_starts(), 0);
+    }
+}
+
+#[test]
+fn settings_a_sound_does_not_have_change_nothing() {
+    let noise = (0, start(0, Sound::Noise, 1.0));
+    let odd = Command::Set { layer: 0, setting: Setting::Distance, value: 1.0 };
+    let nobody = Command::Set { layer: 5, setting: Setting::Hertz, value: 100.0 };
+    let heard = listen(&mut engine_with(&[noise, (500, odd), (600, nobody)]), SECOND);
+    assert_eq!(heard, listen(&mut engine_with(&[noise]), SECOND));
+}
+
+#[test]
+fn a_command_elsewhere_does_not_disturb_rain() {
+    let rain = (0, start(0, Sound::Rain { intensity: 0.5, distance: 0.0 }, 1.0));
+    let alone = listen(&mut engine_with(&[rain]), SECOND);
+    let split = listen(&mut engine_with(&[rain, (777, Command::Stop { layer: 4 })]), SECOND);
+    assert_eq!(alone, split);
 }

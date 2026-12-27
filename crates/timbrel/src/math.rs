@@ -24,10 +24,23 @@ pub(crate) fn sine(phase: u32) -> f32 {
     sum * z
 }
 
+/// Two to the power of `x`, for `x` above -126 and up to 127. Within 2 parts in 10 million.
+pub(crate) fn exp2(x: f32) -> f32 {
+    // The closest five-term polynomial to 2^part on [0, 1].
+    const COEFFICIENTS: [f32; 6] =
+        [0.999_999_9, 0.693_153_1, 0.240_153_62, 0.055_826_315, 0.008_989_343, 0.001_877_575_8];
+
+    let whole = x as i32 - i32::from(x < 0.0);
+    let part = x - whole as f32;
+    let sum = COEFFICIENTS.iter().rev().fold(0.0, |sum, &coefficient| sum * part + coefficient);
+    // Writing the exponent straight into the number multiplies by a power of two.
+    sum * f32::from_bits(((whole + 127) as u32) << 23)
+}
+
 #[cfg(test)]
 mod tests {
     extern crate std;
-    use super::sine;
+    use super::{exp2, sine};
 
     #[test]
     fn sine_is_close_to_the_true_value_all_the_way_round() {
@@ -49,5 +62,16 @@ mod tests {
             assert!((0.999_999..=1.0).contains(&sine(near_peak)));
             assert!((-1.0..=-0.999_999).contains(&sine(near_peak + 2 * QUARTER)));
         }
+    }
+
+    #[test]
+    fn exp2_is_close_to_the_true_value() {
+        let worst = (-1_259_999..=1_270_000)
+            .map(|step| {
+                let x = step as f32 / 10_000.0;
+                (f64::from(exp2(x)) / f64::from(x).exp2() - 1.0).abs()
+            })
+            .fold(0.0, f64::max);
+        assert!(worst < 2e-7, "worst error was {worst:e}");
     }
 }

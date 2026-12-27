@@ -13,7 +13,7 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start. It is a few kilobytes.
+/// All of its memory is inside it from the start. It is about 25 kilobytes.
 pub struct Engine {
     seed: u64,
     position: u64,
@@ -119,8 +119,11 @@ impl Engine {
     fn apply(&mut self, command: Command, now: u64) {
         match command {
             Command::Start { layer: index, sound, level } => match &mut self.layers[index] {
-                Some(layer) if layer.is_playing(sound) => layer.resume(level),
-                Some(_) => self.refused = self.refused.saturating_add(1),
+                Some(layer) => {
+                    if !layer.resume(sound, level) {
+                        self.refused = self.refused.saturating_add(1);
+                    }
+                }
                 empty => {
                     let random = Random::for_part(self.seed, [index as u64, now]);
                     *empty = Some(Layer::start(sound, level, random));
@@ -129,6 +132,11 @@ impl Engine {
             Command::SetLevel { layer, level } => {
                 if let Some(layer) = &mut self.layers[layer] {
                     layer.set_level(level);
+                }
+            }
+            Command::Set { layer, setting, value } => {
+                if let Some(layer) = &mut self.layers[layer] {
+                    layer.set(setting, value);
                 }
             }
             Command::Stop { layer } => {
