@@ -163,14 +163,12 @@ details.panel {
   --paint: #17616a;
   --cap: #f07a2e;
   --glow: #7df3ff;
-  --first: 5;
 }
 
 .module:nth-child(6n + 2) {
   --paint: #b02a45;
   --cap: #f2d64b;
   --glow: #ff9ec4;
-  --first: 0;
 }
 
 .module:nth-child(6n + 3) {
@@ -178,14 +176,12 @@ details.panel {
   --ink: var(--soot);
   --cap: #c8352b;
   --glow: #fff27a;
-  --first: 3;
 }
 
 .module:nth-child(6n + 4) {
   --paint: #5b3f7d;
   --cap: #8fd14f;
   --glow: #d9a8ff;
-  --first: 6;
 }
 
 .module:nth-child(6n + 5) {
@@ -193,7 +189,6 @@ details.panel {
   --ink: var(--soot);
   --cap: #2f8f96;
   --glow: #ffc48a;
-  --first: 1;
 }
 
 .module:nth-child(6n) {
@@ -201,7 +196,6 @@ details.panel {
   --ink: var(--soot);
   --cap: #e0558f;
   --glow: #c6ff7d;
-  --first: 8;
 }
 
 /* Different rolls of tape */
@@ -317,7 +311,8 @@ header .stickers {
 
 /*
  * Stickers fill whatever room is left over. One that does not fit wraps out of sight, so they
- * make way for more sounds. `--first` picks where on the sheet of ten a panel starts.
+ * make way for more sounds. The sheet has six columns and a row for each panel, so none shows
+ * up twice.
  */
 .stickers {
   --size: 4.25rem;
@@ -337,34 +332,35 @@ header .stickers {
 .stickers i {
   width: var(--size);
   height: var(--size);
-  background: url("stickers.svg") calc((var(--first, 0) + var(--shift, 0) + var(--next, 0)) * 100% / 9) 0 / 1000% 100% repeat-x;
+  background: url("stickers.svg") calc(var(--column, 0) * -1 * var(--size))
+    calc(var(--row, 0) * -1 * var(--size)) / calc(6 * var(--size)) auto no-repeat;
   filter: drop-shadow(0 1px 1px #00000090);
   scale: 0.92;
   rotate: -7deg;
 }
 
 .stickers i:nth-child(2) {
-  --next: 1;
+  --column: 1;
   rotate: 6deg;
 }
 
 .stickers i:nth-child(3) {
-  --next: 2;
+  --column: 2;
   rotate: -3deg;
 }
 
 .stickers i:nth-child(4) {
-  --next: 3;
+  --column: 3;
   rotate: 9deg;
 }
 
 .stickers i:nth-child(5) {
-  --next: 4;
+  --column: 4;
   rotate: -5deg;
 }
 
 .stickers i:nth-child(6) {
-  --next: 5;
+  --column: 5;
   rotate: 4deg;
 }
 
@@ -796,7 +792,7 @@ details.panel {
 
 .controls {
   display: grid;
-  flex: 1000 1 auto;
+  flex: 1;
   grid-template-columns: auto minmax(max-content, 1fr) minmax(0, 2fr);
   gap: 0.75rem;
   max-height: 28rem;
@@ -817,19 +813,6 @@ details.panel {
   --size: 5rem;
   justify-content: space-evenly;
   height: calc(2 * var(--size) + 0.75rem);
-}
-
-/* As many whole rows as fit, even if that is none */
-.rest {
-  --shift: 6;
-  container-type: size;
-  flex: 1 1 0;
-}
-
-.rest .stickers {
-  --size: 5rem;
-  justify-content: space-evenly;
-  height: round(down, 100cqh, var(--size) + 0.75rem);
 }
 
 .general {
@@ -1042,7 +1025,7 @@ details.panel {
 }
 
 .heading .stickers {
-  --first: 7;
+  --row: 1;
   grid-area: stickers;
 }
 
@@ -1097,8 +1080,8 @@ footer.panel {
 }
 
 footer .stickers {
+  --row: 2;
   --size: 3.25rem;
-  --first: 4;
 }
 
 footer a {
@@ -1188,8 +1171,7 @@ footer a {
   }
 
   header .stickers,
-  .controls > .stickers,
-  .rest {
+  .controls > .stickers {
     display: none;
   }
 

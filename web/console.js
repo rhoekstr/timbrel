@@ -132,6 +132,8 @@ function addSound({ label, switchStyle, settings }, layer) {
   const title = module.querySelector("h2");
   title.textContent = label;
   title.id = `sound-${layer}`;
+  // The first three rows of stickers belong to the header, the Python and the footer.
+  module.style.setProperty("--row", 3 + layer);
   module.setAttribute("aria-labelledby", title.id);
   module.querySelector(".dials").append(...settings.map((setting) => buildDial(setting, layer)));
 
