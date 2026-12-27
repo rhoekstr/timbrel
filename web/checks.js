@@ -25,28 +25,38 @@ export async function matchesGolden(bytes, golden) {
   return actual.join("") === expected;
 }
 
+/** Blocks timed before the page gets a turn. */
+const BLOCKS_BETWEEN_PAUSES = 500;
+
 /**
- * Times every block of a minute of eight downpours, the heaviest sound so far, in milliseconds. A block has 2.67.
+ * Times every block of a minute of sixteen downpours, the heaviest sound so far, in
+ * milliseconds. A block has 2.67.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
- * is given as the time it stayed under. This runs on the page's own thread, all
- * at once, so it cannot show that the audio thread never drops out over a night.
+ * is given as the time it stayed under. This runs on the page's own thread, a second
+ * or so of sound at a time, so that Stop still works. It cannot show that the audio
+ * thread never drops out over a night.
  */
-export function measureSpeed(bytes) {
+export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
   for (let layer = 0; layer < MAX_LAYERS; layer++) {
     engine.send({ do: "start_rain", layer, intensity: 1, distance: 0, level: 0.1 });
   }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;
-  let slowest = 0;
-  const began = performance.now();
-  for (let block = 0, before = began; block < blocks; block++) {
-    engine.render();
-    const now = performance.now();
-    slowest = Math.max(slowest, now - before);
-    before = now;
+  let [total, slowest] = [0, 0];
+  for (let block = 0; block < blocks; ) {
+    // Lets the page answer a tap.
+    await new Promise((resolve) => setTimeout(resolve));
+    const began = performance.now();
+    let before = began;
+    for (const pause = Math.min(block + BLOCKS_BETWEEN_PAUSES, blocks); block < pause; block++) {
+      engine.render();
+      const now = performance.now();
+      slowest = Math.max(slowest, now - before);
+      before = now;
+    }
+    total += before - began;
   }
-  const total = performance.now() - began;
   return { average: total / blocks, slowestUnder: slowest + measureClockStep() };
 }
 

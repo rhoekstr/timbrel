@@ -42,10 +42,12 @@ fn main() {
     let tone = |layer: usize| Sound::Tone { hertz: 110.0 * (layer + 1) as f32 };
     let noise = |_: usize| Sound::Noise;
     let downpour = |_: usize| Sound::Rain { intensity: 1.0, distance: 0.0 };
-    measure("8 noises", noise, 0);
-    measure("8 tones", tone, 0);
-    measure("8 downpours", downpour, 0);
-    measure("8 noises, 64 commands", noise, MAX_PENDING_COMMANDS);
-    measure("8 tones, 64 commands", tone, MAX_PENDING_COMMANDS);
-    measure("8 downpours, 64 commands", downpour, MAX_PENDING_COMMANDS);
+    let drizzle = |_: usize| Sound::Rain { intensity: 0.0, distance: 0.0 };
+    measure("16 noises", noise, 0);
+    measure("16 tones", tone, 0);
+    measure("16 downpours", downpour, 0);
+    measure("16 drizzles", drizzle, 0);
+    measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS);
+    measure("16 tones, 64 commands", tone, MAX_PENDING_COMMANDS);
+    measure("16 downpours, 64 commands", downpour, MAX_PENDING_COMMANDS);
 }

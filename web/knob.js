@@ -23,29 +23,38 @@ export function makeKnob(knob, input) {
   input.addEventListener("input", showTurn);
   showTurn();
 
+  /** The one finger that is turning it. Others are ignored, or it would jump between them. */
   let press;
   knob.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || press) return;
     // Stops the browser from moving the hidden slider underneath.
     event.preventDefault();
     input.focus({ focusVisible: false, preventScroll: true });
     knob.setPointerCapture(event.pointerId);
-    press = { x: event.clientX, y: event.clientY, dial: input.valueAsNumber, isTap: true };
+    press = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dial: input.valueAsNumber,
+      isTap: true,
+    };
   });
   knob.addEventListener("pointermove", (event) => {
-    if (!press) return;
+    if (event.pointerId !== press?.id) return;
     const travel = event.clientX - press.x - (event.clientY - press.y);
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_LENGTH) press.isTap = false;
     if (!press.isTap) turnTo(press.dial + travel / DRAG_LENGTH);
   });
   knob.addEventListener("pointerup", (event) => {
-    if (press?.isTap) {
-      const { left, top, width, height } = knob.getBoundingClientRect();
-      turnTo(dialAt(event.clientX - left - width / 2, event.clientY - top - height / 2));
-    }
-    press = undefined;
+    if (event.pointerId !== press?.id || !press.isTap) return;
+    const { left, top, width, height } = knob.getBoundingClientRect();
+    const right = event.clientX - left - width / 2;
+    const down = event.clientY - top - height / 2;
+    // The middle points nowhere, and a pixel there would decide between low and high.
+    if (Math.hypot(right, down) > width / 6) turnTo(dialAt(right, down));
   });
-  knob.addEventListener("pointercancel", () => {
-    press = undefined;
+  // This follows every press, however it ends.
+  knob.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId === press?.id) press = undefined;
   });
 }

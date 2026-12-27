@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Engine } from "../engine.js";
-import { dialAt } from "../knob.js";
+import { dialAt, makeKnob } from "../knob.js";
 import { HERTZ_PER_SLICE, SLICES, bandLevels, findTrigger } from "../meters.js";
 import {
   SOUNDS,
@@ -37,6 +37,16 @@ test("a dial shows the value it was given", () => {
       if (toDial) assert.equal(toValue(Math.round(toDial(value) * 100) / 100), value);
     }
   }
+});
+
+test("a dial moves its own setting on its own layer", () => {
+  assert.deepEqual(changeCommand(2, "hertz", 440), {
+    do: "set",
+    layer: 2,
+    setting: "hertz",
+    value: 440,
+  });
+  assert.deepEqual(changeCommand(1, "level", 0.3), { do: "set_level", layer: 1, level: 0.3 });
 });
 
 test("the Python matches the switches", () => {
@@ -110,4 +120,34 @@ test("a hostile link cannot leave the allowed ranges", () => {
     new Engine(bytes, state.seed);
   }
   assert.equal(stateFromLink("#v=1&rain.level=7").sounds[0].settings.level, 1);
+});
+
+test("one finger turns a knob, up or right for more, and the middle does nothing", () => {
+  const input = Object.assign(new EventTarget(), { value: 0.5, valueAsNumber: 0.5, focus() {} });
+  let turn;
+  const knob = Object.assign(new EventTarget(), {
+    style: { setProperty: (_name, value) => (turn = Number.parseFloat(value)) },
+    setPointerCapture() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 80, height: 80 }),
+  });
+  makeKnob(knob, input);
+  const point = (type, pointerId, clientX, clientY) =>
+    knob.dispatchEvent(
+      Object.assign(new Event(type), { button: 0, pointerId, clientX, clientY }),
+    );
+
+  point("pointerdown", 1, 40, 40);
+  point("pointerup", 1, 40, 40);
+  point("lostpointercapture", 1, 40, 40);
+  assert.equal(input.value, 0.5, "a tap in the middle");
+
+  point("pointerdown", 1, 40, 40);
+  point("pointermove", 1, 62, 18);
+  point("pointerdown", 2, 0, 0);
+  point("pointermove", 2, 0, 200);
+  assert.ok(Math.abs(input.value - 0.7) < 1e-9);
+  assert.ok(turn > 0);
+  point("lostpointercapture", 1, 62, 18);
+  point("pointermove", 1, 40, 200);
+  assert.ok(Math.abs(input.value - 0.7) < 1e-9, "after letting go");
 });

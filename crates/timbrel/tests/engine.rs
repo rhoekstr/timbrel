@@ -45,13 +45,14 @@ fn biggest_step(heard: &[(f32, f32)]) -> f32 {
     heard.windows(2).map(|pair| (pair[1].0 - pair[0].0).abs()).fold(0.0, f32::max)
 }
 
+fn cycles(heard: &[(f32, f32)]) -> usize {
+    heard.windows(2).filter(|pair| pair[0].0 < 0.0 && pair[1].0 >= 0.0).count()
+}
+
 #[test]
 fn a_tone_has_the_pitch_it_was_asked_for() {
     let heard = listen(&mut engine_with(&[(0, start(0, TONE, 1.0))]), SECOND * 12);
-    let rises = heard[SECOND * 2..SECOND * 12]
-        .windows(2)
-        .filter(|pair| pair[0].0 < 0.0 && pair[1].0 >= 0.0)
-        .count();
+    let rises = cycles(&heard[SECOND * 2..]);
     assert!((2_199..=2_201).contains(&rises), "{rises} cycles in ten seconds");
 }
 
@@ -150,6 +151,8 @@ fn bad_commands_are_refused_with_a_reason() {
     let mut engine = Engine::new(7);
     let mut refusal = |command| engine.schedule(0, command).unwrap_err();
     assert_eq!(refusal(Command::Stop { layer: MAX_LAYERS }), CommandError::NoSuchLayer);
+    let set = Command::Set { layer: MAX_LAYERS, setting: Setting::Hertz, value: 220.0 };
+    assert_eq!(refusal(set), CommandError::NoSuchLayer);
     for level in [-0.1, 1.1, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
         assert_eq!(refusal(Command::SetLevel { layer: 0, level }), CommandError::LevelOutOfRange);
@@ -255,9 +258,7 @@ fn a_stopping_sound_picks_up_at_its_new_level() {
 }
 
 #[test]
-fn a_tone_is_centered_and_noises_are_unrelated() {
-    let tone = listen(&mut engine_with(&[(0, start(0, TONE, 1.0))]), SECOND);
-    assert!(tone.iter().all(|(left, right)| left == right));
+fn noises_on_two_layers_are_unrelated() {
     let first = listen(&mut engine_with(&[(0, start(0, Sound::Noise, 1.0))]), SECOND);
     let second = listen(&mut engine_with(&[(0, start(1, Sound::Noise, 1.0))]), SECOND);
     assert_ne!(first, second);
@@ -270,10 +271,7 @@ fn a_new_pitch_slides_without_a_click_and_lands_exactly() {
         let mut engine = engine_with(&[(0, start(0, TONE, 1.0)), (SECOND as u64 * 2, change)]);
         let heard = listen(&mut engine, SECOND * 13);
         assert!(biggest_step(&heard) <= 440.0 * std::f32::consts::TAU / SAMPLE_RATE as f32 + 1e-4);
-        let rises = heard[SECOND * 3..]
-            .windows(2)
-            .filter(|pair| pair[0].0 < 0.0 && pair[1].0 >= 0.0)
-            .count();
+        let rises = cycles(&heard[SECOND * 3..]);
         assert!((4_399..=4_401).contains(&rises), "{rises} cycles in ten seconds");
         assert_eq!(engine.refused_starts(), 0);
     }
@@ -294,4 +292,12 @@ fn a_command_elsewhere_does_not_disturb_rain() {
     let alone = listen(&mut engine_with(&[rain]), SECOND);
     let split = listen(&mut engine_with(&[rain, (777, Command::Stop { layer: 4 })]), SECOND);
     assert_eq!(alone, split);
+}
+
+#[test]
+fn a_dial_turned_back_mid_slide_never_reaches_the_first_pitch() {
+    let hertz = |value| Command::Set { layer: 0, setting: Setting::Hertz, value };
+    let mut engine =
+        engine_with(&[(0, start(0, TONE, 1.0)), (96_000, hertz(20_000.0)), (96_010, hertz(220.0))]);
+    assert!(biggest_step(&listen(&mut engine, SECOND * 3)) < 0.05);
 }

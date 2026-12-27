@@ -123,9 +123,11 @@ impl Rain {
     }
 
     fn land_a_drop(&mut self) {
-        // When too many are sounding, one more would not be heard.
-        if self.drop_count < MAX_DROPS {
-            self.drops[self.drop_count] = Raindrop::new(self.drop_seeds.split(), self.drop_gain);
+        let random = self.drop_seeds.split();
+        // Rain far away has no gain left for single drops, and when too many are
+        // sounding, one more would not be heard.
+        if self.drop_gain > 0.0 && self.drop_count < MAX_DROPS {
+            self.drops[self.drop_count] = Raindrop::new(random, self.drop_gain);
             self.drop_count += 1;
         }
     }
@@ -215,5 +217,29 @@ impl Raindrop {
         self.frames_left -= 1;
         self.splash *= self.splash_fade;
         self.surface.next(self.splash * self.splash_noise.next_pair().0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_DROPS, Rain};
+    use crate::random::Random;
+
+    #[test]
+    fn one_drop_too_many_is_left_out() {
+        let mut rain = Rain::new(1.0, 0.0, Random::new(7));
+        rain.update();
+        for _ in 0..=MAX_DROPS {
+            rain.land_a_drop();
+        }
+        assert_eq!(rain.drop_count, MAX_DROPS);
+    }
+    #[test]
+    fn rain_far_away_has_no_single_drops() {
+        let mut rain = Rain::new(1.0, 1.0, Random::new(7));
+        for _ in 0..48_000 {
+            rain.next();
+            assert_eq!(rain.drop_count, 0);
+        }
     }
 }

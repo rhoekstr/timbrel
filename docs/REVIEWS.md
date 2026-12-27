@@ -47,3 +47,52 @@ The first block after the web engine loads takes about 54 microseconds. An hour 
 | Give web pages the engine's position | Nothing uses it yet. It belongs with scenes in phase 1 |
 | Test the page's own `send` in Node | It would mostly test stand-ins. The page is tried in a real browser |
 | Refuse `true` as a level in JavaScript | It means 1, a level anyone may ask for |
+
+## Rain and the console, December 26, 2026
+
+Five separate reviewers again. None found a panic, a NaN or a difference between platforms in the engine. The hardening findings were in the console.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| A tap in the middle of a knob turned it to full | The middle does nothing |
+| A second finger on a knob made it jump back and forth | A knob follows the finger that touched it first |
+| If the speakers never finished opening, Stop did nothing and Play could not try again | Stop works at once, and a slow start says so after five seconds |
+| Play, Stop, Play in quick succession ended in silence | The same fix |
+| The speed check froze the page while it ran | It gives the page a turn every 500 blocks |
+| The planned sounds would not fit in 8 layers | There are 16 now, at Robert's request. The engine takes 64 kilobytes and the web file 76, or 5.2 compressed |
+| An unknown setting number in the web bridge quietly meant distance, and setting names and ranges lived in six files | Each setting knows its own name and range, and both bridges ask it |
+| Screen readers read out the whole scale with every step, and called three sliders just "Volume" | Plain names, inside named sections |
+| The pitch knob could not return to its own starting value | It starts on a step of its scale |
+| The console kept redrawing a still picture | It rests once everything has faded |
+| Rain at full distance still worked out drops nobody could hear | It skips them. This made eight layers of it eight times faster in WebAssembly |
+| 13 deliberate bugs got past every test | New tests catch the eight that matter most, including two that could have crashed the engine |
+| The note about the seed was wrong, sizes were out of date, and nobody said that rain grows and eases by itself | Rewritten |
+
+Also removed: repeated styles, a repeated test helper, and guards that could never apply. No fingerprint changed.
+
+### Measured
+
+On an Apple M4, one block of sixteen layers, native. A block has 2,667 microseconds.
+
+| | Average | Slowest |
+| --- | --- | --- |
+| Downpours | 77 | 90 |
+| Downpours, 64 commands in one block | 80 | 94 |
+| Drizzles | 24 | 27 |
+| Tones | 2.4 | 2.8 |
+
+In the desktop app's browser, sixteen downpours average 92 microseconds a block, and the slowest stayed under 400. No phone has been measured.
+
+One full downpour peaked at 0.955 in 40 hours of sound, so it does not clip, but there is little room to make rain louder. No tiny values reach the filters, which settles the question left open in phase 0.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Several loud layers together clip: rain, noise and tone at full volume clip a third of all samples | The limiter in step 1.2 is the fix. Until then the output still never passes full scale |
+| Build silent drops and filters with `Default` | Saves 19 lines but makes the web file bigger and starting slower |
+| Lay drops out field by field | A third faster native, but 45% slower in WebAssembly. Look again if an iPhone app needs it |
+| Name every number that shapes the rain | They are tuned together. A comment says how to read them, and Robert's ears come first |
+| Test the page's Play and Stop in Node | It would mostly test stand-ins. They are tried in a real browser, with the output muted |

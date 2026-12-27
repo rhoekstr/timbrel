@@ -113,3 +113,14 @@ fn rain_does_not_repeat() {
     stretches.dedup();
     assert_eq!(stretches.len(), count);
 }
+
+#[test]
+fn rain_falls_all_around() {
+    let (_, near) = rain(0.0, 0.0, 20);
+    let loud = peak(&near) / 2.0;
+    let lopsided = |a: f32, b: f32| a.abs() > loud && b.abs() < a.abs() / 4.0;
+    assert!(near.iter().any(|&[left, right]| lopsided(left, right)));
+    assert!(near.iter().any(|&[left, right]| lopsided(right, left)));
+    let (_, far) = rain(0.5, 1.0, 1);
+    assert!(far.iter().any(|[left, right]| left != right));
+}

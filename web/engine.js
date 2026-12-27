@@ -3,7 +3,7 @@
 
 export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
-export const MAX_LAYERS = 8;
+export const MAX_LAYERS = 16;
 
 /** What each refusal code from crates/timbrel-wasm means. 0 is accepted. */
 const REFUSALS = [

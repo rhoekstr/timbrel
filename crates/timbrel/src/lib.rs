@@ -44,7 +44,7 @@ pub const SAMPLE_RATE: u32 = 48_000;
 pub const BLOCK_FRAMES: usize = 128;
 
 /// How many layers can sound at once.
-pub const MAX_LAYERS: usize = 8;
+pub const MAX_LAYERS: usize = 16;
 
 /// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;

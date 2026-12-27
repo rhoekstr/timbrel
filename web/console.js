@@ -15,6 +15,8 @@ import { fetchBytes, startTimbrel } from "./timbrel.js";
 
 /** How long to wait for the engine's own 1.5 second fade, in milliseconds. */
 const FADE_TIME = 1_600;
+/** How long the speakers may take to open before the page says so, in milliseconds. */
+const SLOW_START = 5_000;
 
 const find = (selector) => document.querySelector(selector);
 const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find("#seed")];
@@ -51,12 +53,22 @@ async function play() {
   const opening = openSpeakers();
   playing = opening;
   showPlaying();
+  const slow = setTimeout(() => {
+    if (playing === opening) showProblem("Still opening the speakers. Press Stop, then Play, to try again.");
+  }, SLOW_START);
   try {
-    analyser = (await opening).analyser;
+    const timbrel = await opening;
+    // Someone may have pressed Stop in the meantime.
+    if (playing !== opening) return;
+    analyser = timbrel.analyser;
+    showProblem("");
   } catch (error) {
-    if (playing === opening) playing = undefined;
+    if (playing !== opening) return;
+    playing = undefined;
     showPlaying();
     sayWhy(error);
+  } finally {
+    clearTimeout(slow);
   }
 }
 
@@ -65,15 +77,17 @@ function sayWhy(error) {
 }
 
 async function stop() {
-  await whilePlaying((timbrel) => {
-    playing = undefined;
-    showPlaying();
-    for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
-    setTimeout(() => {
-      timbrel.close();
-      if (analyser === timbrel.analyser) analyser = undefined;
-    }, FADE_TIME);
-  });
+  // Off at once, even if the speakers are still opening, so Play can always start afresh.
+  const opening = playing;
+  playing = undefined;
+  showPlaying();
+  const timbrel = await opening?.catch(() => undefined);
+  if (!timbrel) return;
+  for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
+  setTimeout(() => {
+    timbrel.close();
+    if (analyser === timbrel.analyser) analyser = undefined;
+  }, FADE_TIME);
 }
 
 function showPlaying() {
@@ -151,7 +165,7 @@ async function runCheck({ currentTarget: button }) {
       ...["plumbing.json", "rain.json"].map(async (name) => (await fetch(name)).json()),
     ]);
     const matches = await Promise.all(goldens.map((golden) => matchesGolden(bytes, golden)));
-    const speed = measureSpeed(bytes);
+    const speed = await measureSpeed(bytes);
     showResults([
       ["Same sound as on file", matches.every(Boolean) ? "Yes" : "No, this is a bug"],
       ["Average block", `${speed.average.toFixed(3)} ms (limit 2.67)`],

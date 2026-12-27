@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
 import { matchesGolden, renderGolden } from "../checks.js";
-import { Engine } from "../engine.js";
+import { Engine, MAX_LAYERS } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 const goldens = ["plumbing", "rain"].map((name) => {
@@ -34,7 +34,7 @@ test("the check on the console agrees", async () => {
 test("bad commands say why", () => {
   const engine = new Engine(bytes, 7);
   const start = { do: "start_tone", layer: 0, hertz: 220, level: 0.5 };
-  for (const layer of [undefined, null, NaN, "x", 0.9, -1, 8, 2 ** 32]) {
+  for (const layer of [undefined, null, NaN, "x", 0.9, -1, MAX_LAYERS, 2 ** 32]) {
     assert.throws(() => engine.send({ ...start, layer }), /layer must be/, `layer ${layer}`);
   }
   for (const at of [NaN, "soon", -5, 0.5, Infinity]) {

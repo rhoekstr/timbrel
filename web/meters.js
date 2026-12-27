@@ -38,7 +38,7 @@ export function bandLevels(slices) {
   const ratio = (HIGHEST_HERTZ / LOWEST_HERTZ) ** (1 / BANDS);
   return Array.from({ length: BANDS }, (_, band) => {
     const from = Math.round((LOWEST_HERTZ * ratio ** band) / HERTZ_PER_SLICE);
-    const to = Math.max(from + 1, Math.round((LOWEST_HERTZ * ratio ** (band + 1)) / HERTZ_PER_SLICE));
+    const to = Math.round((LOWEST_HERTZ * ratio ** (band + 1)) / HERTZ_PER_SLICE);
     let power = 0;
     for (let slice = from; slice < to; slice++) power += 10 ** (slices[slice] / 10);
     return 10 * Math.log10(power);
@@ -63,6 +63,7 @@ export function runMeters(scope, spectrum, getView) {
   const heights = new Float32Array(BANDS);
   const peaks = new Float32Array(BANDS);
   let zoom = 1;
+  let wasStill = false;
   let before = performance.now();
   // Fewer updates for people who ask for less movement.
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,6 +75,10 @@ export function runMeters(scope, spectrum, getView) {
     before = now;
 
     const { analyser, holdWave, showPeaks } = getView();
+    // Once everything has faded, the picture stays as it is, which saves battery.
+    const isStill = !analyser && !holdWave && peaks.every((peak) => peak === 0);
+    if (isStill && wasStill && fits(scope) && fits(spectrum)) return;
+    wasStill = isStill;
     if (analyser) {
       analyser.getFloatTimeDomainData(wave);
       analyser.getFloatFrequencyData(slices);
@@ -96,12 +101,21 @@ export function runMeters(scope, spectrum, getView) {
   requestAnimationFrame(draw);
 }
 
-/** Matches the canvas to the screen's real pixels, and clears it. */
+/** The size of the canvas in the screen's real pixels. */
+function realSize({ clientWidth, clientHeight }) {
+  const [width, height] = [clientWidth, clientHeight].map((side) => Math.round(side * devicePixelRatio));
+  return { width, height };
+}
+
+function fits(canvas) {
+  const { width, height } = realSize(canvas);
+  return canvas.width === width && canvas.height === height;
+}
+
+/** Matches the canvas to its real size, and clears it. */
 function prepare(canvas) {
+  if (!fits(canvas)) Object.assign(canvas, realSize(canvas));
   const scale = devicePixelRatio;
-  const width = Math.round(canvas.clientWidth * scale);
-  const height = Math.round(canvas.clientHeight * scale);
-  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   const pen = canvas.getContext("2d");
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
@@ -156,7 +170,6 @@ function drawSpectrum(canvas, heights, peaks) {
       pen.fillRect(band * column + 1, height - (light + 1) * row + 1, column - 2, row - 2);
     }
   }
-  pen.globalAlpha = 1;
 }
 
 /** The style sheet holds every color, as custom properties on the canvas. */

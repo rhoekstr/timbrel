@@ -55,13 +55,23 @@ pre {
   box-shadow: 0 1rem 2.5rem #000000a0;
 }
 
+/* Stenciled labels */
+
+h2,
+button,
+summary,
+.seed,
+.dial .name {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 /* Painted steel panels, bolted to a rack. The paint has chipped at the corners. */
 
 .panel {
   position: relative;
   min-width: 0;
   padding: 0.75rem 2rem;
-  border: 0;
   border-radius: 0.35rem;
   background:
     url("chips.svg") 0 0 / 5rem no-repeat,
@@ -144,8 +154,6 @@ header p {
 
 h2 {
   font-size: 1.375rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Screens */
@@ -198,8 +206,6 @@ button {
     0 0.25rem 0 var(--edge);
   color: var(--stencil);
   font: inherit;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -295,8 +301,6 @@ button:disabled {
   gap: 0.6rem;
   align-items: center;
   margin-left: auto;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .seed input {
@@ -467,8 +471,6 @@ button:disabled {
 .dial .name {
   grid-area: name;
   font-size: 0.9375rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .dial .from,
@@ -559,7 +561,6 @@ button:disabled {
 }
 
 .knob .control {
-  --turn: 0deg;
   width: 5rem;
   height: 5rem;
   border-radius: 50%;
@@ -632,8 +633,6 @@ pre {
 summary {
   min-height: 2.75rem;
   align-content: center;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   cursor: pointer;
 }
 
