@@ -9,7 +9,7 @@ import { matchesGolden, renderGolden } from "../checks.js";
 import { Engine, MAX_LAYERS } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
-const goldens = ["plumbing", "rain", "night"].map((name) => {
+const goldens = ["plumbing", "rain", "night", "mix"].map((name) => {
   const file = new URL(`../../tests/golden/${name}.json`, import.meta.url);
   return { name, ...JSON.parse(readFileSync(file, "utf8")) };
 });

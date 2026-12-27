@@ -42,6 +42,13 @@ impl Engine {
         self.0.refused_starts()
     }
 
+    /// How many layers were silenced because they made something that is not a number.
+    /// Anything but 0 is a bug in Timbrel.
+    #[getter]
+    fn broken_layers(&self) -> u32 {
+        self.0.broken_layers()
+    }
+
     /// Fade in a steady tone over 1.5 seconds. The pitch runs from 20 to 20,000 Hz.
     #[pyo3(signature = (layer, *, hertz, level, at = 0))]
     fn start_tone(&mut self, layer: i64, hertz: f32, level: f32, at: i64) -> PyResult<()> {
@@ -113,6 +120,10 @@ impl Engine {
     /// of crickets, or the "brightness" or "swell" of brown noise. Each cricket takes up
     /// a new temperature at its next chirp. Does nothing if the layer's sound has no such
     /// setting. For volume, use `set_level`.
+    ///
+    /// Every sound also has a "pan", from -1 on the left to 1 on the right, a "distance"
+    /// from 0 to 1, and an "echo" from 0 to 1. They are 0 when a sound starts on a silent
+    /// layer. Far sounds are softer, duller and echo more.
     #[pyo3(signature = (layer, setting, value, *, at = 0))]
     fn set(&mut self, layer: i64, setting: &str, value: f32, at: i64) -> PyResult<()> {
         let setting =
@@ -126,6 +137,19 @@ impl Engine {
     #[pyo3(signature = (layer, level, *, at = 0))]
     fn set_level(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetLevel { layer: layer_index(layer), level })
+    }
+
+    /// Glide the volume of the whole mix to a new value, from 0 to 1. It starts at 1.
+    #[pyo3(signature = (volume, *, at = 0))]
+    fn set_volume(&mut self, volume: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetVolume { volume })
+    }
+
+    /// Glide the place that every echo comes from to a new size: from 0, a room whose echo
+    /// lasts 0.4 seconds, to 1, a valley where it lasts 6. It starts at 0.5.
+    #[pyo3(signature = (space, *, at = 0))]
+    fn set_space(&mut self, space: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetSpace { space })
     }
 
     /// Fade a layer out over 1.5 seconds.

@@ -14,7 +14,7 @@
     { "at": 399999, "do": "start_noise", "layer": 0, "level": 0.05 }
   ],
   "blocks_to_sha256": {
-    "3750": "fe49723d07af2116f063bbf926b978c6bdb5a62382adcb579c9fdb37273d68f1",
-    "675000": "744b3e6b981102ee745c23eab432b485f61fdbe9082b61c6f34f9d3c3c1214d4"
+    "3750": "12fe198419306fa53db584bc82c1318bf5bce2c538ae40d2a10b4878914308f8",
+    "675000": "820eaeda14a9ab0241abe421bce46517907b5690abea0fc493f5b361c9c3b786"
   }
 }

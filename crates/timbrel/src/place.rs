@@ -2,14 +2,8 @@
 
 use crate::filter::Smoother;
 use crate::glide::Glide;
-use crate::layer::SETTING_FRAMES;
+use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES};
 use crate::math::{QUARTER_TURN, cosine, exp2, sine};
-
-/// How many frames pass between updates of the parts that are slow to work out.
-const UPDATE_FRAMES: u32 = 64;
-
-/// How long a setting takes to reach a new value.
-const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
 /// A layer starts close, in the middle and without echo, and is then passed on untouched.
 pub(crate) struct Place {

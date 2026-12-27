@@ -226,10 +226,10 @@ fn a_level_change_reaches_its_level_in_50_ms() {
 
 #[test]
 fn a_level_change_does_not_hurry_the_fade_in() {
-    let change = Command::SetLevel { layer: 0, level: 1.0 };
-    let heard = listen(&mut engine_with(&[(0, start(0, TONE, 1.0)), (1, change)]), SECOND * 2);
+    let change = Command::SetLevel { layer: 0, level: 0.8 };
+    let heard = listen(&mut engine_with(&[(0, start(0, TONE, 0.8)), (1, change)]), SECOND * 2);
     assert!(peak(&heard, 0, 1) < 0.07);
-    assert_near(peak(&heard, 15, 20), 1.0);
+    assert_near(peak(&heard, 15, 20), 0.8);
 }
 
 #[test]
@@ -280,7 +280,7 @@ fn a_new_pitch_slides_without_a_click_and_lands_exactly() {
 #[test]
 fn settings_a_sound_does_not_have_change_nothing() {
     let noise = (0, start(0, Sound::Noise, 1.0));
-    let odd = Command::Set { layer: 0, setting: Setting::Distance, value: 1.0 };
+    let odd = Command::Set { layer: 0, setting: Setting::Intensity, value: 1.0 };
     let nobody = Command::Set { layer: 5, setting: Setting::Hertz, value: 100.0 };
     let heard = listen(&mut engine_with(&[noise, (500, odd), (600, nobody)]), SECOND);
     assert_eq!(heard, listen(&mut engine_with(&[noise]), SECOND));

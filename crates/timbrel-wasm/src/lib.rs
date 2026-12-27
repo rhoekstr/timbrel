@@ -42,7 +42,9 @@ fn schedule(at: f64, command: Command) -> u32 {
         Err(CommandError::NoSuchLayer) => 1,
         Err(CommandError::LevelOutOfRange) => 2,
         Err(CommandError::TooManyPending) => 3,
-        Err(CommandError::SettingOutOfRange(setting)) => 4 + setting as u32,
+        Err(CommandError::VolumeOutOfRange) => 4,
+        Err(CommandError::SpaceOutOfRange) => 5,
+        Err(CommandError::SettingOutOfRange(setting)) => 6 + setting as u32,
     }
 }
 
@@ -105,6 +107,16 @@ extern "C" fn stop(at: f64, layer: usize) -> u32 {
     schedule(at, Command::Stop { layer })
 }
 
+#[unsafe(no_mangle)]
+extern "C" fn set_volume(at: f64, volume: f32) -> u32 {
+    schedule(at, Command::SetVolume { volume })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn set_space(at: f64, space: f32) -> u32 {
+    schedule(at, Command::SetSpace { space })
+}
+
 /// Renders one block into the memory that `left` and `right` point to.
 #[unsafe(no_mangle)]
 extern "C" fn render() {
@@ -124,6 +136,11 @@ extern "C" fn right() -> *const f32 {
 #[unsafe(no_mangle)]
 extern "C" fn refused_starts() -> u32 {
     with_module(|module| module.engine.refused_starts())
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn broken_layers() -> u32 {
+    with_module(|module| module.engine.broken_layers())
 }
 
 #[cfg(target_arch = "wasm32")]

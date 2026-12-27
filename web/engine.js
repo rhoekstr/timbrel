@@ -11,6 +11,8 @@ const REFUSALS = [
   `layer must be from 0 to ${MAX_LAYERS - 1}`,
   "level must be from 0 to 1",
   "no more than 64 commands can wait at once",
+  "volume must be from 0 to 1",
+  "space must be from 0 to 1",
   "hertz must be from 20 to 20000",
   "intensity must be from 0 to 1",
   "distance must be from 0 to 1",
@@ -18,10 +20,13 @@ const REFUSALS = [
   "temperature must be from 10 to 35",
   "brightness must be from 0 to 1",
   "swell must be from 0 to 1",
+  "pan must be from -1 to 1",
+  "echo must be from 0 to 1",
 ];
 
 /** Settings that `set` can change, in the order the engine lists them. */
-const SETTINGS = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell"];
+const SETTINGS = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
+  "pan", "echo"];
 
 export class Engine {
   #wasm;
@@ -47,13 +52,15 @@ export class Engine {
   /**
    * Queues a command for the frame `at`. Leave `at` out to mean the next block.
    * @param {{do: "start_tone" | "start_noise" | "start_rain" | "start_crickets" |
-   *   "start_brown_noise" | "set" | "set_level" | "stop", layer: number, at?: number,
+   *   "start_brown_noise" | "set" | "set_level" | "stop" | "set_volume" | "set_space",
+   *   layer?: number, at?: number, volume?: number, space?: number,
    *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
    *   temperature?: number, brightness?: number, swell?: number, setting?: string, value?: number}} command
    */
   send({ do: action, layer, at = 0, ...settings }) {
+    const isForAll = action === "set_volume" || action === "set_space";
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.
-    if (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS) {
+    if (!isForAll && (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS)) {
       throw new RangeError(REFUSALS[1]);
     }
     if (!Number.isSafeInteger(at) || at < 0) {
@@ -82,6 +89,10 @@ export class Engine {
         return this.#wasm.set(at, layer, SETTINGS.indexOf(setting), value);
       case "set_level":
         return this.#wasm.set_level(at, layer, level);
+      case "set_volume":
+        return this.#wasm.set_volume(at, sound.volume);
+      case "set_space":
+        return this.#wasm.set_space(at, sound.space);
       case "stop":
         return this.#wasm.stop(at, layer);
       default:
@@ -92,6 +103,11 @@ export class Engine {
   /** Renders the next block into `left` and `right`. */
   render() {
     this.#wasm.render();
+  }
+
+  /** How many layers were silenced for making something that is not a number: a bug, if any. */
+  get brokenLayers() {
+    return this.#wasm.broken_layers();
   }
 
   /** How many starts were ignored because their layer was busy with another sound. */

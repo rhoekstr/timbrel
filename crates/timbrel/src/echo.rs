@@ -7,7 +7,7 @@
 
 use crate::SAMPLE_RATE;
 use crate::glide::Glide;
-use crate::layer::SETTING_FRAMES;
+use crate::layer::{SETTING_UPDATES, UPDATE_FRAMES};
 use crate::math::exp2;
 
 const LINES: usize = 16;
@@ -27,9 +27,6 @@ const MEMORY: usize = {
     }
     sum
 };
-
-/// How many frames pass between updates of how much each line gives back.
-const UPDATE_FRAMES: u32 = 64;
 
 /// Below this an echo is over. It is 140 dB under full level.
 const SILENCE: f32 = 1e-7;
@@ -69,7 +66,7 @@ impl Echo {
     }
 
     pub(crate) fn set_space(&mut self, space: f32) {
-        self.space.go_to(space, SETTING_FRAMES / UPDATE_FRAMES);
+        self.space.go_to(space, SETTING_UPDATES);
     }
 
     /// Whether all the lines are empty, so that silence in means silence out.
@@ -138,7 +135,7 @@ impl Echo {
             *returns = exp2(-9.966 * length as f32 / (seconds * SAMPLE_RATE as f32));
         }
         // A long echo piles up on itself. This keeps every space about as loud.
-        self.input_gain.go_to(0.35 * exp2(-0.5 * doublings), UPDATE_FRAMES);
+        self.input_gain.go_to(0.44 * exp2(-0.42 * doublings), UPDATE_FRAMES);
     }
 }
 
