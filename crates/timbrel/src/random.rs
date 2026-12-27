@@ -3,6 +3,7 @@
 /// SplitMix64: 64 bits of state, and no repeat for 2^64 draws.
 ///
 /// A 32-bit generator shared by sixteen stereo layers would repeat in under an hour.
+#[derive(Clone)]
 pub(crate) struct Random {
     state: u64,
 }
@@ -38,6 +39,11 @@ impl Random {
     /// Evenly spread from `low` up to `high`.
     pub(crate) fn between(&mut self, low: f32, high: f32) -> f32 {
         low + (high - low) * (0.5 + 0.5 * self.next_pair().0)
+    }
+
+    /// A seed for [`Random::for_part`]. It is the same for as long as nothing is drawn.
+    pub(crate) const fn seed(&self) -> u64 {
+        self.state
     }
 
     /// A new generator whose numbers have nothing to do with this one's.

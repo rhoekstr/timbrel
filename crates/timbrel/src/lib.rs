@@ -1,7 +1,8 @@
 //! Makes sound from code instead of playing recordings.
 //!
 //! An [`Engine`] has 16 layers, and each plays one sound. Every sound has a level, a
-//! place from left to right and near to far, and a share of one echo.
+//! place from left to right and near to far, and a share of one echo. It can go on without
+//! ever repeating, or loop. Sounds that play notes share one key and one scale.
 //!
 //! The same seed and the same commands give the same samples, bit for bit, on
 //! every platform. The crate has no standard library, which guards two promises:
@@ -38,6 +39,7 @@ mod fan;
 mod filter;
 mod fire;
 mod glide;
+mod harmony;
 mod layer;
 mod limiter;
 mod math;
@@ -46,6 +48,7 @@ mod pool;
 mod rain;
 mod random;
 mod stream;
+mod strings;
 mod surf;
 mod tap;
 mod tone;

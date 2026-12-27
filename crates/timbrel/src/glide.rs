@@ -30,6 +30,14 @@ impl Glide {
         self.steps_left == 0 && self.value == value
     }
 
+    /// Multiplies each frame by the next value.
+    pub(crate) fn apply_to(&mut self, frames: &mut [[f32; 2]]) {
+        for frame in frames {
+            let gain = self.next();
+            *frame = frame.map(|sample| sample * gain);
+        }
+    }
+
     pub(crate) fn next(&mut self) -> f32 {
         if self.steps_left > 0 {
             self.steps_left -= 1;

@@ -9,6 +9,7 @@ use core::array::from_fn;
 use crate::SAMPLE_RATE;
 use crate::drift::Drift;
 use crate::glide::Glide;
+use crate::harmony::MIDDLE_C_HERTZ;
 use crate::layer::{UPDATE_FRAMES, UPDATES_PER_SECOND, is_update_due};
 use crate::math::{TURN, ease, exp2, sine};
 use crate::random::Random;
@@ -25,11 +26,11 @@ const SHARES: [f32; 2] = [1.15, 0.7];
 const OVERTONES: usize = 5;
 
 /// The C two octaves below middle C.
-const LOWEST_HERTZ: f32 = 65.406;
+const LOWEST_HERTZ: f32 = 0.25 * MIDDLE_C_HERTZ;
 
 pub(crate) struct Drone {
     /// In half steps above C.
-    pub(crate) key: Glide,
+    pub(crate) key: f32,
     pub(crate) warmth: Glide,
     pub(crate) movement: Glide,
     notes: [Note; NOTES.len()],
@@ -63,7 +64,7 @@ struct Note {
 impl Drone {
     pub(crate) fn new(key: f32, warmth: f32, movement: f32, mut random: Random) -> Self {
         Self {
-            key: Glide::at(key),
+            key,
             warmth: Glide::at(warmth),
             movement: Glide::at(movement),
             notes: from_fn(|_| Note::new(key, &mut random)),
@@ -98,7 +99,6 @@ impl Drone {
 
     fn update(&mut self) {
         let movement = self.movement.next();
-        let key = self.key.next();
 
         self.shared.go_to(0.2 + 0.3 * movement, UPDATE_FRAMES);
         // How loud each overtone is beside the one before. In a warm drone they die out fast.
@@ -111,7 +111,7 @@ impl Drone {
         }
 
         for (note, (ratio, loudness)) in self.notes.iter_mut().zip(NOTES) {
-            note.update(key, ratio, loudness, movement);
+            note.update(self.key, ratio, loudness, movement);
         }
     }
 }

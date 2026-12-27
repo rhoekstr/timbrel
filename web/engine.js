@@ -20,13 +20,17 @@ const SETTINGS = {
   flow: "0 to 1",
   crackle: "0 to 1",
   speed: "0 to 1",
-  key: "0 to 11",
   warmth: "0 to 1",
   movement: "0 to 1",
   pace: "0 to 1",
-  scale: "0 to 3",
+  tune: "0 to 3",
+  tempo: "40 to 200",
+  melody: "0 to 1",
+  touch: "0 to 1",
+  timing: "0 to 1",
   pan: "-1 to 1",
   echo: "0 to 1",
+  loop: "0 to 600",
 };
 
 /** What each refusal code from crates/timbrel-wasm means. 0 is accepted. */
@@ -37,6 +41,8 @@ const REFUSALS = [
   "no more than 64 commands can wait at once",
   "volume must be from 0 to 1",
   "space must be from 0 to 1",
+  "key must be from 0 to 11",
+  "scale must be from 0 to 3",
   ...Object.entries(SETTINGS).map(([setting, range]) => `${setting} must be from ${range}`),
 ];
 
@@ -52,13 +58,16 @@ export const COMMANDS = {
   start_stream: ["layer", "flow", "level"],
   start_fire: ["layer", "size", "crackle", "level"],
   start_fan: ["layer", "speed", "level"],
-  start_drone: ["layer", "key", "warmth", "movement", "level"],
-  start_chimes: ["layer", "pace", "size", "scale", "level"],
+  start_drone: ["layer", "warmth", "movement", "level"],
+  start_chimes: ["layer", "pace", "size", "level"],
+  start_strings: ["layer", "tune", "tempo", "melody", "touch", "timing", "level"],
   set: ["layer", "setting", "value"],
   set_level: ["layer", "level"],
   stop: ["layer"],
   set_volume: ["volume"],
   set_space: ["space"],
+  set_key: ["key"],
+  set_scale: ["scale"],
 };
 
 export class Engine {

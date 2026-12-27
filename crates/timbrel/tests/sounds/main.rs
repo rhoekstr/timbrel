@@ -6,9 +6,11 @@ mod crickets;
 mod drone;
 mod fan;
 mod fire;
+mod loops;
 mod mixer;
 mod rain;
 mod stream;
+mod strings;
 mod surf;
 mod wind;
 
@@ -100,6 +102,16 @@ fn rises(seconds: &[f32]) -> Vec<usize> {
 fn unevenness(moments: &[usize]) -> usize {
     let waits = moments.windows(2).map(|pair| pair[1] - pair[0]);
     waits.clone().max().unwrap() - waits.min().unwrap()
+}
+
+/// How strong one pitch is in one ear.
+fn strength_at(hertz: f64, heard: &[[f32; 2]], ear: usize) -> f64 {
+    let turn = std::f64::consts::TAU * hertz / SECOND as f64;
+    let (across, up) = heard.iter().enumerate().fold((0.0, 0.0), |(across, up), (at, frame)| {
+        let (sine, cosine) = (turn * at as f64).sin_cos();
+        (across + f64::from(frame[ear]) * cosine, up + f64::from(frame[ear]) * sine)
+    });
+    across.hypot(up) / heard.len() as f64
 }
 
 #[test]

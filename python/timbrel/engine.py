@@ -22,13 +22,15 @@ class Engine(_engine.Engine):
 
     Start sounds with ``start_rain``, ``start_crickets``, ``start_brown_noise``,
     ``start_wind``, ``start_surf``, ``start_stream``, ``start_fire``, ``start_fan``,
-    ``start_drone``, ``start_chimes``, ``start_noise`` and ``start_tone``. While one plays,
-    ``set`` moves its settings, ``set_level`` its loudness, and ``stop`` fades it out.
+    ``start_drone``, ``start_chimes``, ``start_strings``, ``start_noise`` and
+    ``start_tone``. While one plays, ``set`` moves its settings, ``set_level`` its
+    loudness, and ``stop`` fades it out.
 
     ``set`` also places a sound: its "pan" from left to right, its "distance", and how
-    much "echo" it gets. Start the sound first, because ``set`` does nothing to a silent
-    layer. ``set_volume`` and ``set_space`` change the whole mix. A mix that would be too
-    loud is turned down before it can break up.
+    much "echo" it gets. Its "loop" makes it start over after that many seconds. Start the
+    sound first, because ``set`` does nothing to a silent layer. ``set_volume``,
+    ``set_space``, ``set_key`` and ``set_scale`` change the whole mix. A mix that would be
+    too loud is turned down before it can break up.
 
     Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.

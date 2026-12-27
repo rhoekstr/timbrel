@@ -1,5 +1,5 @@
 // The console: switches and dials in, sound, pictures and Python out.
-import { measureSpeed, matchesGolden } from "./checks.js";
+import { GOLDENS, measureSpeed, matchesGolden } from "./checks.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
 import {
@@ -162,6 +162,8 @@ function addSound({ label, switchStyle, settings }, layer) {
   module.querySelector(".dials").append(...dials);
   module.querySelector(".mix").append(...buildSoundDials(layer, placeSettings(layer), sound.place), ...smallKnobs);
 
+  // More small knobs than two rows hold.
+  module.classList.toggle("tall", module.querySelector(".mix").children.length > 4);
   const power = module.querySelector("input");
   power.setAttribute("aria-label", label);
   power.classList.add(switchStyle);
@@ -178,7 +180,7 @@ function addSound({ label, switchStyle, settings }, layer) {
 }
 
 /** A dial that keeps `values` up to date, and calls `onTurn` with each new value. */
-function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, values, onTurn) {
+function buildDial({ name, label, ends, show, isTuned, step = 0.01, toValue, toDial }, values, onTurn) {
   const dial = find("#dial").content.cloneNode(true);
   const input = dial.querySelector("input");
   const output = dial.querySelector(".value");
@@ -190,6 +192,8 @@ function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, values
   dial.querySelector(".name").textContent = label;
   input.setAttribute("aria-label", label);
   if (ends) [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends;
+  // Before the value, which is rounded to it.
+  input.step = step;
   input.value = toDial ? toDial(values[name]) : values[name];
   showValue();
   // Without words at the ends of its scale, it is a small knob.
@@ -219,7 +223,7 @@ async function runCheck({ currentTarget: button }) {
   try {
     const [bytes, ...goldens] = await Promise.all([
       fetchBytes("timbrel.wasm"),
-      ...["plumbing.json", "rain.json", "night.json", "mix.json", "shore.json", "camp.json", "porch.json"].map(async (name) => (await fetch(name)).json()),
+      ...GOLDENS.map(async (name) => (await fetch(`${name}.json`)).json()),
     ]);
     const matches = await Promise.all(goldens.map((golden) => matchesGolden(bytes, golden)));
     const speed = await measureSpeed(bytes);

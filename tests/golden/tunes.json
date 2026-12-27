@@ -1,0 +1,27 @@
+{
+  "about": "Strings with every control, in changing keys, beside two sounds that loop.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "set_key", "key": 7 },
+    { "at": 0, "do": "start_strings", "layer": 0, "tune": 0, "tempo": 97, "melody": 0, "touch": 0, "timing": 0, "level": 0.7 },
+    { "at": 1003, "do": "start_strings", "layer": 1, "tune": 3, "tempo": 97, "melody": 1, "touch": 0.7, "timing": 1, "level": 0.5 },
+    { "at": 2007, "do": "start_rain", "layer": 2, "intensity": 0.3, "distance": 0.6, "level": 0.4 },
+    { "at": 2007, "do": "set", "layer": 2, "setting": "loop", "value": 3.3 },
+    { "at": 60001, "do": "set", "layer": 1, "setting": "pan", "value": 0.6 },
+    { "at": 120000, "do": "start_chimes", "layer": 3, "pace": 0.8, "size": 0.4, "level": 0.4 },
+    { "at": 120000, "do": "set", "layer": 3, "setting": "loop", "value": 7 },
+    { "at": 200000, "do": "set_scale", "scale": 1 },
+    { "at": 260000, "do": "set_key", "key": 3 },
+    { "at": 300000, "do": "set", "layer": 0, "setting": "tune", "value": 2 },
+    { "at": 320000, "do": "set", "layer": 1, "setting": "tempo", "value": 140 },
+    { "at": 340000, "do": "set", "layer": 0, "setting": "melody", "value": 0.6 },
+    { "at": 360000, "do": "set", "layer": 2, "setting": "intensity", "value": 0.7 },
+    { "at": 380000, "do": "set", "layer": 0, "setting": "touch", "value": 1 },
+    { "at": 390000, "do": "set", "layer": 0, "setting": "timing", "value": 0.4 },
+    { "at": 420000, "do": "set", "layer": 2, "setting": "loop", "value": 0 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "0fe8d01fdd53e2a28db1a6529255fd75dd206be9bd196076900f8cf37543f0b3",
+    "675000": "6609bafa345d3f699bc8fdd189845e7e20eefabbe38e7d7bee2d29fc02645513"
+  }
+}

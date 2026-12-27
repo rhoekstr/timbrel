@@ -2,9 +2,14 @@
 
 use core::fmt;
 
-use crate::chimes::LAST_SCALE;
 use crate::crickets::MAX_CRICKETS;
+use crate::harmony::LAST_SCALE;
+use crate::layer::LONGEST_LOOP;
+use crate::strings::LAST_TUNE;
 use crate::{MAX_LAYERS, MAX_PENDING_COMMANDS};
+
+/// B, in half steps above C.
+const HIGHEST_KEY: f32 = 11.0;
 
 /// Something a layer can play.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,7 +22,7 @@ pub enum Sound {
     },
     /// White noise, different on the left and right.
     Noise,
-    /// Rain that never repeats. It grows and eases by itself over minutes, by up to
+    /// Rain that never repeats, unless you loop it. It grows and eases by itself over minutes, by up to
     /// 0.16 either side of `intensity`. Both settings run from 0 to 1.
     Rain {
         /// From a drizzle, about 25 close drops a second, to a downpour, about 650.
@@ -70,10 +75,9 @@ pub enum Sound {
         /// From low to high, 0 to 1. The blades take a few seconds to follow a change.
         speed: f32,
     },
-    /// A held chord of a root, its fifths and its octaves, in slow motion.
+    /// A held chord of a root, its fifths and its octaves, in slow motion. The root is the
+    /// key of the whole mix. See [`Command::SetKey`].
     Drone {
-        /// The root, in half steps from 0, a low C, to 11, the B above it.
-        key: f32,
         /// From bright, 0, to mellow, 1.
         warmth: f32,
         /// From nearly still, 0, to notes that swell, fade and beat faster against each
@@ -86,44 +90,87 @@ pub enum Sound {
         pace: f32,
         /// From small and high, 0, to big, deep and long, 1.
         size: f32,
-        /// Which five notes: 0 for major, 1 for minor, 2 for hirajoshi, from Japan, or 3 for
-        /// slendro, from Java. Anything between is rounded.
-        scale: f32,
+    },
+    /// Plucked strings that play a short tune over and over, in the key and scale of the whole
+    /// mix. With `melody`, `touch` and `timing` at 0, each time round is exactly the same.
+    Strings {
+        /// Which tune: 0, 1, 2 or 3. Anything between is rounded.
+        tune: f32,
+        /// In beats a minute, from 40 to 200. A tune is eight beats long.
+        tempo: f32,
+        /// How many notes are swapped for others from the same chord, from 0 to 1. Those on
+        /// the main beats stay longest, and the tune comes back as written every fourth time.
+        melody: f32,
+        /// How much the notes differ in loudness and brightness, from 0 to 1.
+        touch: f32,
+        /// How far the notes stray from the beat, from 0 to 1: at most 30 milliseconds. One
+        /// that is late is mostly followed by others that are. The beat itself never moves.
+        timing: f32,
     },
 }
 
+/// The most settings that one sound has.
+const MOST_SETTINGS: usize = 5;
+
 impl Sound {
     /// Each setting it starts with, and its value.
-    pub(crate) fn settings(self) -> impl Iterator<Item = (Setting, f32)> {
+    pub(crate) fn settings(mut self) -> impl Iterator<Item = (Setting, f32)> {
+        self.settings_mut()
+            .map(|place| place.map(|(setting, value)| (setting, *value)))
+            .into_iter()
+            .flatten()
+    }
+
+    /// Changes one of its settings. Does nothing if it has no such setting.
+    pub(crate) fn set(&mut self, setting: Setting, value: f32) {
+        for (own, place) in self.settings_mut().into_iter().flatten() {
+            if own == setting {
+                *place = value;
+            }
+        }
+    }
+
+    /// Each of its settings, and where the value is kept.
+    fn settings_mut(&mut self) -> [Option<(Setting, &mut f32)>; MOST_SETTINGS] {
         use Setting::*;
-        let settings = match self {
-            Self::Noise => [None, None, None],
-            Self::Tone { hertz } => [Some((Hertz, hertz)), None, None],
+        match self {
+            Self::Noise => list([]),
+            Self::Tone { hertz } => list([(Hertz, hertz)]),
             Self::Rain { intensity, distance } => {
-                [Some((Intensity, intensity)), Some((Distance, distance)), None]
+                list([(Intensity, intensity), (Distance, distance)])
             }
             Self::Crickets { count, temperature } => {
-                [Some((Count, count)), Some((Temperature, temperature)), None]
+                list([(Count, count), (Temperature, temperature)])
             }
             Self::BrownNoise { brightness, swell } => {
-                [Some((Brightness, brightness)), Some((Swell, swell)), None]
+                list([(Brightness, brightness), (Swell, swell)])
             }
             Self::Wind { strength, gustiness } => {
-                [Some((Strength, strength)), Some((Gustiness, gustiness)), None]
+                list([(Strength, strength), (Gustiness, gustiness)])
             }
-            Self::Surf { size } => [Some((Size, size)), None, None],
-            Self::Stream { flow } => [Some((Flow, flow)), None, None],
-            Self::Fire { size, crackle } => [Some((Size, size)), Some((Crackle, crackle)), None],
-            Self::Fan { speed } => [Some((Speed, speed)), None, None],
-            Self::Drone { key, warmth, movement } => {
-                [Some((Key, key)), Some((Warmth, warmth)), Some((Movement, movement))]
-            }
-            Self::Chimes { pace, size, scale } => {
-                [Some((Pace, pace)), Some((Size, size)), Some((Scale, scale))]
-            }
-        };
-        settings.into_iter().flatten()
+            Self::Surf { size } => list([(Size, size)]),
+            Self::Stream { flow } => list([(Flow, flow)]),
+            Self::Fire { size, crackle } => list([(Size, size), (Crackle, crackle)]),
+            Self::Fan { speed } => list([(Speed, speed)]),
+            Self::Drone { warmth, movement } => list([(Warmth, warmth), (Movement, movement)]),
+            Self::Chimes { pace, size } => list([(Pace, pace), (Size, size)]),
+            Self::Strings { tune, tempo, melody, touch, timing } => list([
+                (Tune, tune),
+                (Tempo, tempo),
+                (Melody, melody),
+                (Touch, touch),
+                (Timing, timing),
+            ]),
+        }
     }
+}
+
+fn list<const COUNT: usize>(
+    settings: [(Setting, &mut f32); COUNT],
+) -> [Option<(Setting, &mut f32)>; MOST_SETTINGS] {
+    const { assert!(COUNT <= MOST_SETTINGS, "or the last ones would be lost") };
+    let mut settings = settings.into_iter();
+    core::array::from_fn(|_| settings.next())
 }
 
 /// Something about a sound that can change while it plays.
@@ -157,20 +204,34 @@ pub enum Setting {
     Crackle,
     /// How fast the fan is, from 0 to 1.
     Speed,
-    /// The root of the drone, in half steps above C, from 0 to 11.
-    Key,
     /// How mellow the drone is, from 0 to 1.
     Warmth,
     /// How much the drone changes by itself, from 0 to 1.
     Movement,
     /// How often the chimes are struck, from 0 to 1.
     Pace,
-    /// The notes of the chimes: 0 for major, 1 for minor, 2 for hirajoshi, 3 for slendro.
-    Scale,
+    /// Which tune the strings play, from 0 to 3.
+    Tune,
+    /// How fast the strings play, from 40 to 200 beats a minute.
+    Tempo,
+    /// How many notes of a tune are swapped for others that fit, from 0 to 1.
+    Melody,
+    /// How much the notes of a tune differ in loudness and brightness, from 0 to 1.
+    Touch,
+    /// How far the notes of a tune stray from the beat, from 0 to 1.
+    Timing,
     /// Where any sound is, from -1, all on the left, to 1, all on the right.
     Pan,
     /// How much of any sound goes to the echo they share, from 0 to 1.
     Echo,
+    /// How many seconds pass before any sound but a tone starts over, from 1 to 600. Under 1, it
+    /// never does, and that is how every sound starts. Each time round after the first has the
+    /// very same samples, before any echo, until a setting changes.
+    ///
+    /// The end of each time round is blended into the next over 2 seconds, or half the loop if
+    /// that is shorter. The first time round begins when this is set, unless the sound has been
+    /// playing for less than one loop.
+    Loop,
 }
 
 /// One instruction for the engine.
@@ -205,9 +266,9 @@ pub enum Command {
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
     /// second, with a few exceptions. Each cricket takes up a new temperature at its next
-    /// chirp, and each chime a new size or scale when it is struck next. The blades of a fan
-    /// take a few seconds. Waves already rolling in keep their size, so in big surf the next
-    /// wave of a new size can take 14 seconds to start.
+    /// chirp, and each chime a new size when it is struck next. Strings take up a change with
+    /// their next note. The blades of a fan take a few seconds. Waves already rolling in keep
+    /// their size, so in big surf the next wave of a new size can take 14 seconds to start.
     /// Does nothing to a silent layer, or if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
@@ -234,6 +295,20 @@ pub enum Command {
         /// High pitches die away sooner.
         space: f32,
     },
+    /// Moves every sound that plays notes to a new key. It starts at 0. Each note takes it up
+    /// in its own time: the drone fades from one chord into the next, and chimes and strings
+    /// change with their next note. For those two, G to B are the ones below C.
+    SetKey {
+        /// In half steps above C, from 0 to 11.
+        key: f32,
+    },
+    /// Gives chimes and strings another set of five notes, from their next note on. It starts
+    /// at 0. The drone has no third, so it fits them all.
+    SetScale {
+        /// 0 for major, 1 for minor, 2 for hirajoshi, from Japan, or 3 for slendro, from Java.
+        /// Anything between is rounded.
+        scale: f32,
+    },
 }
 
 /// Why the engine turned a command down.
@@ -247,6 +322,10 @@ pub enum CommandError {
     VolumeOutOfRange,
     /// The space is not between 0 and 1.
     SpaceOutOfRange,
+    /// The key is not between 0 and 11.
+    KeyOutOfRange,
+    /// The scale is not between 0 and 3.
+    ScaleOutOfRange,
     /// A setting is outside the range it allows.
     SettingOutOfRange(Setting),
     /// Too many commands are already waiting.
@@ -260,6 +339,8 @@ impl fmt::Display for CommandError {
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
             Self::VolumeOutOfRange => formatter.write_str("volume must be from 0 to 1"),
             Self::SpaceOutOfRange => formatter.write_str("space must be from 0 to 1"),
+            Self::KeyOutOfRange => write!(formatter, "key must be from 0 to {HIGHEST_KEY}"),
+            Self::ScaleOutOfRange => write!(formatter, "scale must be from 0 to {LAST_SCALE}"),
             Self::SettingOutOfRange(setting) => {
                 let (lowest, highest) = setting.range();
                 write!(formatter, "{} must be from {lowest} to {highest}", setting.name())
@@ -292,6 +373,8 @@ impl Command {
             Self::SetLevel { level, .. } => check(level, CommandError::LevelOutOfRange),
             Self::SetVolume { volume } => check(volume, CommandError::VolumeOutOfRange),
             Self::SetSpace { space } => check(space, CommandError::SpaceOutOfRange),
+            Self::SetKey { key } => check(key / HIGHEST_KEY, CommandError::KeyOutOfRange),
+            Self::SetScale { scale } => check(scale / LAST_SCALE, CommandError::ScaleOutOfRange),
             Self::Set { setting, value, .. } => setting.check(value),
             Self::Stop { .. } => Ok(()),
         }
@@ -300,7 +383,7 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 24] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
@@ -314,13 +397,17 @@ impl Setting {
         Self::Flow,
         Self::Crackle,
         Self::Speed,
-        Self::Key,
         Self::Warmth,
         Self::Movement,
         Self::Pace,
-        Self::Scale,
+        Self::Tune,
+        Self::Tempo,
+        Self::Melody,
+        Self::Touch,
+        Self::Timing,
         Self::Pan,
         Self::Echo,
+        Self::Loop,
     ];
 
     /// What the setting is called in Python and JavaScript.
@@ -339,13 +426,17 @@ impl Setting {
             Self::Flow => "flow",
             Self::Crackle => "crackle",
             Self::Speed => "speed",
-            Self::Key => "key",
             Self::Warmth => "warmth",
             Self::Movement => "movement",
             Self::Pace => "pace",
-            Self::Scale => "scale",
+            Self::Tune => "tune",
+            Self::Tempo => "tempo",
+            Self::Melody => "melody",
+            Self::Touch => "touch",
+            Self::Timing => "timing",
             Self::Pan => "pan",
             Self::Echo => "echo",
+            Self::Loop => "loop",
         }
     }
 
@@ -355,8 +446,9 @@ impl Setting {
             Self::Pan => (-1.0, 1.0),
             Self::Count => (1.0, MAX_CRICKETS as f32),
             Self::Temperature => (10.0, 35.0),
-            Self::Key => (0.0, 11.0),
-            Self::Scale => (0.0, LAST_SCALE),
+            Self::Tune => (0.0, LAST_TUNE),
+            Self::Tempo => (40.0, 200.0),
+            Self::Loop => (0.0, LONGEST_LOOP),
             _ => (0.0, 1.0),
         }
     }

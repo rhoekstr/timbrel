@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { SOUNDS, placeSettings } from "../sounds.js";
+import { MASTER, SOUNDS, placeSettings } from "../sounds.js";
 
 /** An element that makes up its insides, one for each selector, as they are asked for. */
 class Part extends EventTarget {
@@ -141,7 +141,7 @@ test("each sound has a box with its name, its own switch and its dials", () => {
     assert.deepEqual(names(".dials"), big);
     assert.deepEqual(names(".mix"), [...labels(placeSettings(layer)), ...small]);
   }
-  assert.equal(page.querySelector("#master").children.length, 2);
+  assert.equal(page.querySelector("#master").children.length, MASTER.length);
 });
 
 test("no sticker is ever used twice, and each sound has six of its own", () => {

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
-import { matchesGolden, renderGolden } from "../checks.js";
+import { GOLDENS, matchesGolden, renderGolden } from "../checks.js";
 import { COMMANDS, Engine, MAX_LAYERS } from "../engine.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
@@ -25,6 +25,7 @@ for (const golden of goldens) {
 }
 
 test("the check on the console agrees", async () => {
+  assert.deepEqual(GOLDENS.map((name) => `${name}.json`), readdirSync(folder).sort());
   for (const golden of goldens) {
     assert.equal(await matchesGolden(bytes, golden), true);
     assert.equal(await matchesGolden(bytes, { ...golden, seed: 8 }), false);
@@ -43,14 +44,15 @@ test("bad commands say why", () => {
   assert.throws(() => engine.send({ ...start, level: 2 }), /level must be/);
   assert.throws(() => engine.send({ ...start, level: undefined }), /level must be/);
   const set = { do: "set", layer: 0, setting: "intensity", value: 0.5 };
-  const settings = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
-    "strength", "gustiness", "size", "flow", "crackle", "pan", "echo"];
-  for (const setting of settings) {
+  // The next test covers the rest.
+  for (const setting of ["pan", "echo", "loop"]) {
     const reason = new RegExp(`^RangeError: ${setting} must be`);
     assert.throws(() => engine.send({ ...set, setting, value: -2 }), reason);
   }
   assert.throws(() => engine.send({ do: "set_volume", volume: 2 }), /volume must be/);
   assert.throws(() => engine.send({ do: "set_space" }), /space must be/);
+  assert.throws(() => engine.send({ do: "set_key", key: 12 }), /key must be from 0 to 11/);
+  assert.throws(() => engine.send({ do: "set_scale", scale: 4 }), /scale must be from 0 to 3/);
   assert.throws(() => engine.send({ ...set, setting: "color" }), /no setting called color/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {
@@ -60,7 +62,7 @@ test("bad commands say why", () => {
 
 test("each setting of each sound reaches the engine under its own name", () => {
   const engine = new Engine(bytes, 7);
-  const usual = { layer: 0, level: 0.5, hertz: 220, count: 12, temperature: 20 };
+  const usual = { layer: 0, level: 0.5, hertz: 220, count: 12, temperature: 20, tempo: 90 };
   const starts = Object.entries(COMMANDS).filter(([action]) => action.startsWith("start_"));
   for (const [action, [, ...names]] of starts) {
     const start = { do: action, ...Object.fromEntries(names.map((name) => [name, usual[name] ?? 0.5])) };

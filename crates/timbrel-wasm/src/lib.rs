@@ -44,7 +44,9 @@ fn schedule(at: f64, command: Command) -> u32 {
         Err(CommandError::TooManyPending) => 3,
         Err(CommandError::VolumeOutOfRange) => 4,
         Err(CommandError::SpaceOutOfRange) => 5,
-        Err(CommandError::SettingOutOfRange(setting)) => 6 + setting as u32,
+        Err(CommandError::KeyOutOfRange) => 6,
+        Err(CommandError::ScaleOutOfRange) => 7,
+        Err(CommandError::SettingOutOfRange(setting)) => 8 + setting as u32,
     }
 }
 
@@ -76,8 +78,9 @@ starts! {
     start_stream: Stream { flow }
     start_fire: Fire { size, crackle }
     start_fan: Fan { speed }
-    start_drone: Drone { key, warmth, movement }
-    start_chimes: Chimes { pace, size, scale }
+    start_drone: Drone { warmth, movement }
+    start_chimes: Chimes { pace, size }
+    start_strings: Strings { tune, tempo, melody, touch, timing }
 }
 
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
@@ -104,6 +107,16 @@ extern "C" fn set_volume(at: f64, volume: f32) -> u32 {
 #[unsafe(no_mangle)]
 extern "C" fn set_space(at: f64, space: f32) -> u32 {
     schedule(at, Command::SetSpace { space })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn set_key(at: f64, key: f32) -> u32 {
+    schedule(at, Command::SetKey { key })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn set_scale(at: f64, scale: f32) -> u32 {
+    schedule(at, Command::SetScale { scale })
 }
 
 /// Renders one block into the memory that `left` and `right` point to.

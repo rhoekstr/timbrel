@@ -16,6 +16,9 @@ export function* renderGolden(bytes, golden, blocks) {
   }
 }
 
+/** The test pieces in tests/golden, which the build puts beside the page. */
+export const GOLDENS = ["camp", "mix", "night", "plumbing", "porch", "rain", "shore", "tunes"];
+
 /** Whether this browser gives the golden fingerprint, using the shortest one on file. */
 export async function matchesGolden(bytes, golden) {
   const [blocks, expected] = Object.entries(golden.blocks_to_sha256)[0];
@@ -29,8 +32,8 @@ export async function matchesGolden(bytes, golden) {
 const BLOCKS_BETWEEN_PAUSES = 500;
 
 /**
- * Times every block of a minute of sixteen sets of bowls, the heaviest sound so far,
- * in milliseconds. A block has 2.67.
+ * Times every block of a minute of sixteen sets of strings, the heaviest sound so far, in
+ * milliseconds. A block has 2.67. They loop, so half the time each one plays two rounds.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
  * is given as the time it stayed under. This runs on the page's own thread, a second
@@ -40,7 +43,9 @@ const BLOCKS_BETWEEN_PAUSES = 500;
 export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
   for (let layer = 0; layer < MAX_LAYERS; layer++) {
-    engine.send({ do: "start_chimes", layer, pace: 1, size: 1, scale: 0, level: 0.1 });
+    const settings = { tune: 1, tempo: 200, melody: 1, touch: 1, timing: 1 };
+    engine.send({ do: "start_strings", layer, ...settings, level: 0.1 });
+    engine.send({ do: "set", layer, setting: "loop", value: 4 });
   }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;
   let [total, slowest] = [0, 0];

@@ -172,6 +172,13 @@ fn bad_commands_are_refused_with_a_reason() {
 
 #[test]
 fn each_setting_is_held_to_its_range() {
+    let strings = |[tune, tempo, melody, touch, timing]: [f32; 5]| Sound::Strings {
+        tune,
+        tempo,
+        melody,
+        touch,
+        timing,
+    };
     let mut engine = Engine::new(7);
     for (setting, lowest, highest) in [
         (Setting::Count, 1.0, 24.0),
@@ -180,12 +187,23 @@ fn each_setting_is_held_to_its_range() {
         (Setting::Swell, 0.0, 1.0),
         (Setting::Pan, -1.0, 1.0),
         (Setting::Echo, 0.0, 1.0),
+        (Setting::Tune, 0.0, 3.0),
+        (Setting::Tempo, 40.0, 200.0),
+        (Setting::Loop, 0.0, 600.0),
     ] {
         let refused = Err(CommandError::SettingOutOfRange(setting));
         let mut set = |value| engine.schedule(0, Command::Set { layer: 0, setting, value });
         assert_eq!([lowest, highest].map(&mut set), [Ok(()); 2]);
         assert_eq!([lowest - 0.1, highest + 0.1].map(&mut set), [refused; 2]);
     }
+    let refusal = |command| Engine::new(7).schedule(0, command);
+    for wrong in [-0.1, 11.1, f32::NAN] {
+        let (key, scale) = (wrong, wrong);
+        assert_eq!(refusal(Command::SetKey { key }), Err(CommandError::KeyOutOfRange));
+        assert_eq!(refusal(Command::SetScale { scale }), Err(CommandError::ScaleOutOfRange));
+    }
+    assert_eq!([0.0, 11.0].map(|key| refusal(Command::SetKey { key })), [Ok(()); 2]);
+    assert_eq!([0.0, 3.0].map(|scale| refusal(Command::SetScale { scale })), [Ok(()); 2]);
     for (setting, sound) in [
         (Setting::Count, Sound::Crickets { count: 0.9, temperature: 20.0 }),
         (Setting::Temperature, Sound::Crickets { count: 12.0, temperature: 35.1 }),
@@ -198,12 +216,15 @@ fn each_setting_is_held_to_its_range() {
         (Setting::Size, Sound::Fire { size: 1.1, crackle: 0.5 }),
         (Setting::Crackle, Sound::Fire { size: 0.5, crackle: 1.1 }),
         (Setting::Speed, Sound::Fan { speed: 1.1 }),
-        (Setting::Key, Sound::Drone { key: 11.1, warmth: 0.5, movement: 0.5 }),
-        (Setting::Warmth, Sound::Drone { key: 0.0, warmth: 1.1, movement: 0.5 }),
-        (Setting::Movement, Sound::Drone { key: 0.0, warmth: 0.5, movement: 1.1 }),
-        (Setting::Pace, Sound::Chimes { pace: 1.1, size: 0.5, scale: 0.0 }),
-        (Setting::Size, Sound::Chimes { pace: 0.5, size: 1.1, scale: 0.0 }),
-        (Setting::Scale, Sound::Chimes { pace: 0.5, size: 0.5, scale: 3.1 }),
+        (Setting::Warmth, Sound::Drone { warmth: 1.1, movement: 0.5 }),
+        (Setting::Movement, Sound::Drone { warmth: 0.5, movement: 1.1 }),
+        (Setting::Pace, Sound::Chimes { pace: 1.1, size: 0.5 }),
+        (Setting::Size, Sound::Chimes { pace: 0.5, size: 1.1 }),
+        (Setting::Tune, strings([3.1, 90.0, 0.5, 0.5, 0.5])),
+        (Setting::Tempo, strings([0.0, 39.0, 0.5, 0.5, 0.5])),
+        (Setting::Melody, strings([0.0, 90.0, 1.1, 0.5, 0.5])),
+        (Setting::Touch, strings([0.0, 90.0, 0.5, 1.1, 0.5])),
+        (Setting::Timing, strings([0.0, 90.0, 0.5, 0.5, 1.1])),
     ] {
         let refused = Err(CommandError::SettingOutOfRange(setting));
         assert_eq!(engine.schedule(0, start(0, sound, 0.5)), refused);

@@ -158,55 +158,91 @@ impl Engine {
         self.start(at, layer, Sound::Fan { speed }, level)
     }
 
-    /// Fade in a drone over 1.5 seconds. Key is the root, in half steps from 0, a low C, to
-    /// 11, the B above it. Warmth runs from bright at 0 to mellow at 1, and movement from
-    /// nearly still at 0 to notes that swell, fade and beat faster against each other at 1.
-    #[pyo3(signature = (layer, *, key, warmth, movement, level, at = 0))]
+    /// Fade in a drone over 1.5 seconds. Its root is the key of the whole mix, set with
+    /// `set_key`. Warmth runs from bright at 0 to mellow at 1, and movement from nearly still
+    /// at 0 to notes that swell, fade and beat faster against each other at 1.
+    #[pyo3(signature = (layer, *, warmth, movement, level, at = 0))]
     fn start_drone(
         &mut self,
         layer: i64,
-        key: f32,
         warmth: f32,
         movement: f32,
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        self.start(at, layer, Sound::Drone { key, warmth, movement }, level)
+        self.start(at, layer, Sound::Drone { warmth, movement }, level)
     }
 
     /// Fade in chimes over 1.5 seconds. Pace runs from a gust about every 14 seconds at 0 to
     /// more than one a second at 1, and size from small chimes at 0 to big, deep bowls at 1.
-    /// Scale picks their five notes: 0 for major, 1 for minor, 2 for hirajoshi, from Japan, or
-    /// 3 for slendro, from Java. Anything between is rounded.
-    #[pyo3(signature = (layer, *, pace, size, scale, level, at = 0))]
+    /// Their notes come from `set_key` and `set_scale`.
+    #[pyo3(signature = (layer, *, pace, size, level, at = 0))]
     fn start_chimes(
         &mut self,
         layer: i64,
         pace: f32,
         size: f32,
-        scale: f32,
         level: f32,
         at: i64,
     ) -> PyResult<()> {
-        self.start(at, layer, Sound::Chimes { pace, size, scale }, level)
+        self.start(at, layer, Sound::Chimes { pace, size }, level)
+    }
+
+    /// Fade in plucked strings that play a short tune over and over. The tune is 0, 1, 2 or 3,
+    /// eight beats long, and the tempo runs from 40 to 200 beats a minute. Its notes come from
+    /// `set_key` and `set_scale`.
+    ///
+    /// The first note comes after about a second. With melody, touch and timing at 0, each time
+    /// round is exactly the same. Melody swaps more and more notes for others from the same
+    /// chord, though every fourth time round, starting with the first, is as written. Touch
+    /// makes them differ in loudness and brightness. Timing lets them stray from the beat by up
+    /// to 30 milliseconds, the way a person's do: a late note is mostly followed by late ones.
+    ///
+    /// Strings need no "loop" when those three are at 0. Otherwise loop a whole number of
+    /// rounds, or the beat will jump. A round lasts 480 / tempo seconds, so 4 at 120 beats a
+    /// minute.
+    #[pyo3(signature = (layer, *, tune, tempo, melody, touch, timing, level, at = 0))]
+    #[expect(clippy::too_many_arguments, reason = "Python names each one")]
+    fn start_strings(
+        &mut self,
+        layer: i64,
+        tune: f32,
+        tempo: f32,
+        melody: f32,
+        touch: f32,
+        timing: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        self.start(at, layer, Sound::Strings { tune, tempo, melody, touch, timing }, level)
     }
 
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
     /// "intensity" or "distance", the "count" or "temperature" of crickets, the
     /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, the
     /// "size" of surf, a fire or chimes, the "crackle" of a fire, the "flow" of a stream, the
-    /// "speed" of a fan, the "key", "warmth" or "movement" of a drone, or the "pace" or
-    /// "scale" of chimes. For loudness, use `set_level`.
+    /// "speed" of a fan, the "warmth" or "movement" of a drone, the "pace" of chimes, or
+    /// the "tune", "tempo", "melody", "touch" or "timing" of strings. For loudness, use
+    /// `set_level`.
     ///
     /// It takes a quarter of a second, with a few exceptions. Each cricket takes up a new
-    /// temperature at its next chirp, and each chime a new size or scale when it is struck
-    /// next. The blades of a fan take a few seconds. Waves already rolling in keep their size,
-    /// so in big surf the next wave of a new size can take 14 seconds to start.
+    /// temperature at its next chirp, and each chime a new size when it is struck next. Strings
+    /// take up a change with their next note. The blades of a fan take a few seconds. Waves
+    /// already rolling in keep their size, so in big surf the next wave of a new size can take
+    /// 14 seconds to start.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
     /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,
     /// but far rain adds no echo. All three are 0 when a sound starts on a silent layer,
     /// except the distance that `start_rain` is given.
+    ///
+    /// And every sound but a tone has a "loop": how many seconds pass before it starts over,
+    /// from 1 to 600. It goes back to how it began, not to what you hear when you set it, and
+    /// at once if it has already played for longer. The end of each round blends into the
+    /// next over 2 seconds, or half the loop if that is shorter. Every round after the first
+    /// has the very same samples, until you change a setting, and before any echo. So to save
+    /// a file that loops, leave out the first round, which fades in. It is 0 when a sound
+    /// starts, and 0 ends the looping. A drone can swell a little at each join.
     ///
     /// Start the sound first. This does nothing to a silent layer, or if the layer's sound
     /// has no such setting.
@@ -238,6 +274,22 @@ impl Engine {
     #[pyo3(signature = (space, *, at = 0))]
     fn set_space(&mut self, space: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetSpace { space })
+    }
+
+    /// Move the drone, chimes and strings to a new key, in half steps from 0 for C to 11 for B.
+    /// It starts at 0. The drone fades from one chord into the next, and chimes and strings
+    /// change with their next note. For those two, G to B are the ones below C.
+    #[pyo3(signature = (key, *, at = 0))]
+    fn set_key(&mut self, key: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetKey { key })
+    }
+
+    /// Give chimes and strings another set of five notes: 0 for major, 1 for minor, 2 for
+    /// hirajoshi, from Japan, or 3 for slendro, from Java. Anything between is rounded. It starts
+    /// at 0.
+    #[pyo3(signature = (scale, *, at = 0))]
+    fn set_scale(&mut self, scale: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetScale { scale })
     }
 
     /// Fade a layer out over 1.5 seconds. Its echo dies away by itself.

@@ -1,5 +1,5 @@
-//! Leaves each of the ten sounds on for a night, and checks that the last hour is as good as
-//! the first. The test tone and the plain noise are left out.
+//! Leaves each of the eleven sounds on for a night, and checks that the last hour is as good as
+//! the first. The test tone and the plain noise are left out. Loops play a thousand rounds.
 //!
 //! This takes minutes, so it runs every night and not on every push. To run it yourself:
 //! `cargo test --package timbrel --test eight_hours -- --ignored`
@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Setting, Sound};
 
 const HOURS: usize = 8;
 const SECONDS: usize = HOURS * 3_600;
@@ -86,11 +86,12 @@ fn likeness(changes: &[f64], seconds: usize) -> f64 {
 /// `wander` is how many decibels one hour may differ from the whole night.
 fn check(sound: Sound, wander: f64) {
     for ear in listen_all_night(sound) {
-        check_ear(&ear, wander);
+        check_loudness(&ear, wander);
+        check_for_repeats(&ear);
     }
 }
 
-fn check_ear(night: &Ear, wander: f64) {
+fn check_loudness(night: &Ear, wander: f64) {
     let steady = &night.power[2..];
     let usual = decibels(steady);
     for hour in steady.chunks(3_600) {
@@ -103,8 +104,10 @@ fn check_ear(night: &Ear, wander: f64) {
         [f32::min, f32::max].map(|pick| night.sharpest.into_iter().reduce(pick).unwrap());
     assert!(sharpest < 2.0 * smoothest, "a click? {:?}", night.sharpest);
     assert!(night.peak < 0.89, "{}", night.peak);
+}
 
-    let loudness: Vec<_> = steady.iter().map(|power| (power + 1e-9).log10()).collect();
+fn check_for_repeats(night: &Ear) {
+    let loudness: Vec<_> = night.power[2..].iter().map(|power| (power + 1e-9).log10()).collect();
     // From each second to the next, because slow weather is like itself for many minutes.
     let changes: Vec<_> = loudness.windows(2).map(|pair| pair[1] - pair[0]).collect();
     let (alike, seconds) = (120..SECONDS / 2)
@@ -135,6 +138,54 @@ nights! {
     stream: Sound::Stream { flow: 0.5 }, 0.5;
     fire: Sound::Fire { size: 0.5, crackle: 0.5 }, 1.0;
     fan: Sound::Fan { speed: 0.5 }, 0.5;
-    drone: Sound::Drone { key: 2.0, warmth: 0.4, movement: 0.5 }, 1.0;
-    chimes: Sound::Chimes { pace: 0.5, size: 0.2, scale: 2.0 }, 2.0;
+    drone: Sound::Drone { warmth: 0.4, movement: 0.5 }, 1.0;
+    chimes: Sound::Chimes { pace: 0.5, size: 0.2 }, 2.0;
+}
+
+/// They play the same tune all night, so only their loudness is checked, and that no block is
+/// ever the very same.
+#[test]
+#[ignore = "takes minutes"]
+fn strings() {
+    let sound = Sound::Strings { tune: 0.0, tempo: 90.0, melody: 0.5, touch: 0.5, timing: 0.5 };
+    for ear in listen_all_night(sound) {
+        check_loudness(&ear, 0.5);
+    }
+}
+
+/// Once it is under way, every round is the same to the last bit.
+fn check_a_thousand_rounds(sound: Sound, loop_seconds: f32, blocks_a_round: usize) {
+    let mut engine = Engine::new(7);
+    engine.schedule(0, Command::Start { layer: 0, sound, level: 0.3 }).unwrap();
+    let repeat = Command::Set { layer: 0, setting: Setting::Loop, value: loop_seconds };
+    engine.schedule(0, repeat).unwrap();
+    let mut round = || {
+        let mut hasher = DefaultHasher::new();
+        let [mut left, mut right] = [[0.0_f32; BLOCK_FRAMES]; 2];
+        for _ in 0..blocks_a_round {
+            engine.render(&mut left, &mut right);
+            left.iter().chain(&right).for_each(|sample| sample.to_bits().hash(&mut hasher));
+        }
+        hasher.finish()
+    };
+    let first = round();
+    // By the third, a tune has the end of a whole round before it.
+    round();
+    let third = round();
+    assert_ne!(first, third, "the first one fades in");
+    assert!((4..=1_000).all(|_| round() == third));
+}
+
+#[test]
+#[ignore = "takes minutes"]
+fn a_thousand_rounds_of_a_loop() {
+    check_a_thousand_rounds(Sound::Fire { size: 0.5, crackle: 0.5 }, 8.0, 8 * BLOCKS_PER_SECOND);
+}
+
+#[test]
+#[ignore = "takes minutes"]
+fn a_thousand_rounds_of_a_tune() {
+    // Eight beats at 120 beats a minute take four seconds.
+    let sound = Sound::Strings { tune: 3.0, tempo: 120.0, melody: 0.0, touch: 0.0, timing: 0.0 };
+    check_a_thousand_rounds(sound, 0.0, 4 * BLOCKS_PER_SECOND);
 }

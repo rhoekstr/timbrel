@@ -3,6 +3,7 @@
 use crate::command::{Command, CommandError};
 use crate::echo::Echo;
 use crate::glide::Glide;
+use crate::harmony::Harmony;
 use crate::layer::{LEVEL_FRAMES, Layer, add};
 use crate::limiter::Limiter;
 use crate::random::Random;
@@ -16,7 +17,7 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start. It is about 190 kilobytes, so mind small stacks.
+/// All of its memory is inside it from the start. It is about 280 kilobytes, so mind small stacks.
 pub struct Engine {
     seed: u64,
     position: u64,
@@ -27,6 +28,7 @@ pub struct Engine {
     refused: u32,
     broken: u32,
 
+    harmony: Harmony,
     echo: Echo,
     volume: Glide,
     limiter: Limiter,
@@ -43,6 +45,7 @@ impl Engine {
             pending_count: 0,
             refused: 0,
             broken: 0,
+            harmony: Harmony { key: 0.0, scale: 0.0 },
             echo: Echo::new(0.5),
             volume: Glide::at(1.0),
             limiter: Limiter::new(),
@@ -164,7 +167,7 @@ impl Engine {
                 }
                 empty => {
                     let random = Random::for_part(self.seed, [index as u64, now]);
-                    *empty = Some(Layer::start(sound, level, random));
+                    *empty = Some(Layer::start(sound, level, self.harmony, random));
                 }
             },
             Command::SetLevel { layer, level } => {
@@ -184,6 +187,15 @@ impl Engine {
             }
             Command::SetVolume { volume } => self.volume.go_to(volume, LEVEL_FRAMES),
             Command::SetSpace { space } => self.echo.set_space(space),
+            Command::SetKey { key } => self.set_harmony(Harmony { key, ..self.harmony }),
+            Command::SetScale { scale } => self.set_harmony(Harmony { scale, ..self.harmony }),
+        }
+    }
+
+    fn set_harmony(&mut self, harmony: Harmony) {
+        self.harmony = harmony;
+        for layer in self.layers.iter_mut().flatten() {
+            layer.set_harmony(harmony);
         }
     }
 }

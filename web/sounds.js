@@ -3,17 +3,27 @@
 
 const percent = (value) => `${Math.round(value * 100)}%`;
 const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"], value, show: percent });
-/** A dial that stops at each whole number. */
+/** A dial that stops at each whole number. Links are rounded to one too. */
 const wholeNumbers = (lowest, highest) => ({
   range: [lowest, highest],
+  step: 1 / (highest - lowest),
   toValue: (dial) => Math.round(lowest + (highest - lowest) * dial),
   toDial: (value) => (value - lowest) / (highest - lowest),
+});
+/** A dial that picks one of these. */
+const oneOf = (names) => ({
+  ...wholeNumbers(0, names.length - 1),
+  show: (index) => names[index],
 });
 
 const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const SCALES = ["Major", "Minor", "Hirajoshi", "Slendro"];
+const TUNES = ["Porch", "Rowboat", "Stars", "Walk"];
 
-/** Where a sound is in the mix. Every sound has these, except any it already has among its settings. */
+/**
+ * Where a sound is in the mix, and whether it repeats. Every sound has these, except any it
+ * already has among its settings.
+ */
 const PLACE = [
   {
     name: "pan",
@@ -27,24 +37,34 @@ const PLACE = [
   },
   { name: "distance", label: "Distance", value: 0, show: percent },
   { name: "echo", label: "Echo", value: 0, show: percent },
+  {
+    name: "loop",
+    label: "Loop",
+    value: 0,
+    ...wholeNumbers(0, 60),
+    show: (seconds) => (seconds === 0 ? "Never" : `${seconds} s`),
+  },
 ];
 
 /** What the whole mix has. The engine starts with these values too. */
 export const MASTER = [
   { name: "volume", label: "Volume", value: 1, show: percent },
   { name: "space", label: "Space", value: 0.5, show: percent },
+  { name: "key", label: "Key", value: 0, ...oneOf(KEYS) },
+  { name: "scale", label: "Scale", value: 0, ...oneOf(SCALES) },
 ];
 
 /**
  * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
  * the seed decides. Its color comes from its index too, in style.css.
  *
- * `name` matches the command in web/engine.js and in Python, and so does the name of
- * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
- * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
- * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
- * with no `ends`, the words at each end of its scale, gets a small knob beside the others.
- * `switchStyle` is the look of its on/off switch, one of its own that suits it, in style.css.
+ * `name` matches the command in web/engine.js and in Python, and so does the name of each
+ * setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the two differ, and
+ * `toDial` turns it back. They move in hundredths unless they have a `step`. An amount gets a
+ * fader. Something you tune gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless
+ * it has a `range`. One with no `ends`, the words at each end of its scale, gets a small knob
+ * beside the others. `switchStyle` is the look of its on/off switch, one of its own that suits
+ * it, in style.css.
  */
 export const SOUNDS = [
   {
@@ -88,7 +108,7 @@ export const SOUNDS = [
         label: "How many",
         ends: ["1", "24"],
         value: 12,
-        show: (count) => `${Math.round(count)}`,
+        show: String,
         ...wholeNumbers(1, 24),
       },
       {
@@ -96,7 +116,7 @@ export const SOUNDS = [
         label: "Warmth",
         ends: ["Cool", "Hot"],
         value: 20,
-        show: (degrees) => `${Math.round(degrees)} °C`,
+        show: (degrees) => `${degrees} °C`,
         ...wholeNumbers(10, 35),
       },
       level(0.4),
@@ -164,13 +184,6 @@ export const SOUNDS = [
     label: "Drone",
     switchStyle: "stomp",
     settings: [
-      {
-        name: "key",
-        label: "Key",
-        value: 2,
-        ...wholeNumbers(0, KEYS.length - 1),
-        show: (key) => KEYS[key],
-      },
       { name: "warmth", label: "Warmth", ends: ["Bright", "Mellow"], value: 0.4, show: percent },
       { name: "movement", label: "Movement", ends: ["Calm", "Restless"], value: 0.5, show: percent },
       level(0.6),
@@ -181,24 +194,41 @@ export const SOUNDS = [
     label: "Chimes",
     switchStyle: "bell",
     settings: [
-      {
-        name: "scale",
-        label: "Scale",
-        value: 2,
-        ...wholeNumbers(0, SCALES.length - 1),
-        show: (scale) => SCALES[scale],
-      },
       { name: "pace", label: "Pace", ends: ["Now and then", "Windy"], value: 0.5, show: percent },
       { name: "size", label: "Size", ends: ["Chimes", "Bowls"], value: 0.2, show: percent },
       level(0.6),
     ],
   },
+  {
+    name: "strings",
+    label: "Strings",
+    switchStyle: "peg",
+    settings: [
+      { name: "tune", label: "Tune", value: 0, ...oneOf(TUNES) },
+      {
+        name: "tempo",
+        label: "Tempo",
+        value: 90,
+        ...wholeNumbers(40, 200),
+        show: (beats) => `${beats} bpm`,
+      },
+      { name: "melody", label: "Melody", ends: ["As written", "Wandering"], value: 0.3, show: percent },
+      { name: "touch", label: "Touch", ends: ["Even", "Lively"], value: 0.4, show: percent },
+      { name: "timing", label: "Timing", ends: ["Exact", "Loose"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
 ];
 
-/** The settings in `PLACE` that the sound on `layer` does not already have. */
+/**
+ * The settings in `PLACE` that the sound on `layer` does not already have. A plain tone has no
+ * loop: it repeats by itself.
+ */
 export function placeSettings(layer) {
-  const taken = SOUNDS[layer].settings.map(({ name }) => name);
-  return PLACE.filter(({ name }) => !taken.includes(name));
+  const { name: sound, settings } = SOUNDS[layer];
+  const skipped = settings.map(({ name }) => name);
+  if (sound === "tone") skipped.push("loop");
+  return PLACE.filter(({ name }) => !skipped.includes(name));
 }
 
 const firstValues = (settings) => Object.fromEntries(settings.map(({ name, value }) => [name, value]));
@@ -296,12 +326,14 @@ export function linkFor({ seed, master, sounds }) {
 /** Fills in `values` from the words of a link. Says whether the link had any of them. */
 function readSettings(words, prefix, settings, values) {
   let hasAny = false;
-  for (const { name, range: [lowest, highest] = [0, 1] } of settings) {
+  for (const { name, step, range: [lowest, highest] = [0, 1] } of settings) {
     const word = words.get(prefix + name);
     if (word === null) continue;
     hasAny = true;
     const value = Number.parseFloat(word);
-    if (!Number.isNaN(value)) values[name] = Math.min(Math.max(value, lowest), highest);
+    if (Number.isNaN(value)) continue;
+    const held = Math.min(Math.max(value, lowest), highest);
+    values[name] = step ? Math.round(held) : held;
   }
   return hasAny;
 }
@@ -317,6 +349,10 @@ export function stateFromLink(link) {
 
   const seed = Number(words.get("seed")?.trim() || NaN);
   if (Number.isSafeInteger(seed) && seed >= 0) state.seed = seed;
+  // Links made before December 27, 2026 kept the key with the drone, and the scale with the chimes.
+  for (const [setting, former] of [["key", "drone.key"], ["scale", "chimes.scale"]]) {
+    if (words.has(former) && !words.has(setting)) words.set(setting, words.get(former));
+  }
   readSettings(words, "", MASTER, state.master);
   for (const [layer, sound] of state.sounds.entries()) {
     const prefix = `${sound.name}.`;

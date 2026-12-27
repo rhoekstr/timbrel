@@ -32,15 +32,16 @@ test("the engine accepts every sound and setting on the console", () => {
       engine.render();
     }
   }
-  for (const { name } of MASTER) {
-    for (const dial of [0, 0.5, 1]) engine.send(masterCommand(name, dial));
+  for (const { name, toValue = (dial) => dial } of MASTER) {
+    for (const dial of [0, 0.5, 1]) engine.send(masterCommand(name, toValue(dial)));
   }
 });
 
 test("each sound has every place dial once", () => {
   for (const [layer, { name: sound, settings }] of SOUNDS.entries()) {
     const names = [...settings, ...placeSettings(layer)].map(({ name }) => name);
-    for (const dial of ["pan", "distance", "echo"]) {
+    const places = ["pan", "distance", "echo", ...(sound === "tone" ? [] : ["loop"])];
+    for (const dial of places) {
       assert.equal(names.filter((name) => name === dial).length, 1, `${dial} of ${sound}`);
     }
   }
@@ -144,6 +145,27 @@ test("a link brings back the same settings", () => {
     "#v=1&seed=99&rain.intensity=0.72&rain.distance=0.1&rain.level=0.8&tone.hertz=3520&tone.level=0.15",
   );
   assert.deepEqual(stateFromLink(linkFor(state)), state);
+});
+
+test("a link from before the key and scale moved still has them", () => {
+  const { master, sounds } = stateFromLink("#v=1&seed=7&drone.key=9&drone.warmth=0.4&chimes.pace=0.3&chimes.scale=1");
+  assert.deepEqual([master.key, master.scale], [9, 1]);
+  assert.deepEqual(sounds.filter(({ on }) => on).map(({ name }) => name), ["drone", "chimes"]);
+  assert.equal(stateFromLink("#v=1&key=3&drone.key=9").master.key, 3, "the newer one wins");
+  assert.equal(stateFromLink("#v=1&key=5.6").master.key, 6, "between two notes is out of tune");
+});
+
+test("the engine starts in the key and scale that the console shows", () => {
+  const render = (commands) => {
+    const engine = new Engine(bytes, 7);
+    for (const command of commands) engine.send(command);
+    return Array.from({ length: 750 }, () => (engine.render(), [...engine.left])).flat();
+  };
+  const strings = { do: "start_strings", layer: 0, tune: 0, tempo: 200, melody: 1, touch: 0, timing: 0, level: 1 };
+  const { key, scale } = firstState().master;
+  const usual = render([strings]);
+  assert.deepEqual(render([masterCommand("key", key), masterCommand("scale", scale), strings]), usual);
+  assert.notDeepEqual(render([masterCommand("key", key + 1), strings]), usual);
 });
 
 test("a page with no link, or someone else's, starts as usual", () => {

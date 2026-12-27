@@ -8,7 +8,8 @@
 use core::array::from_fn;
 
 use crate::SAMPLE_RATE;
-use crate::filter::Resonator;
+use crate::filter::{HIGHEST_HERTZ, Resonator, Touch};
+use crate::harmony::{Harmony, MIDDLE_C_HERTZ};
 use crate::layer::{UPDATES_PER_SECOND, is_update_due};
 use crate::math::{exp2, share_between_ears};
 use crate::random::Random;
@@ -22,30 +23,11 @@ const PARTIALS: [(f32, f32); 4] = [(1.0, 1.0), (2.756, 0.6), (5.404, 0.35), (8.9
 /// The longest wait between two gusts, beside the usual one.
 const LONGEST_WAIT: f32 = 1.8;
 
-/// Pitches above this are left out. Many adults cannot hear them, and the very highest would be
-/// more than 48,000 samples a second can hold.
-const HIGHEST_HERTZ: f32 = 14_000.0;
-
-/// The notes of each scale, in half steps above the lowest chime. A half step is the distance
-/// from one piano key to the very next. All have five notes, which leaves out most of the
-/// clashes. Only hirajoshi keeps notes half a step apart, and they give it its bite.
-const SCALES: [[f32; 5]; 4] = [
-    // Five notes of major, five of minor, and hirajoshi from Japan.
-    [0.0, 2.0, 4.0, 7.0, 9.0],
-    [0.0, 3.0, 5.0, 7.0, 10.0],
-    [0.0, 2.0, 3.0, 7.0, 8.0],
-    // Slendro from Java, which falls between our half steps: the average of the gamelans that
-    // Surjodiningrat and others measured. Rounded, it has the same notes as a major scale.
-    [0.0, 2.31, 4.74, 7.17, 9.55],
-];
-
-pub(crate) const LAST_SCALE: f32 = (SCALES.len() - 1) as f32;
-
 pub(crate) struct Chimes {
     pace: f32,
-    size: f32,
-    /// Which of [`SCALES`].
-    scale: f32,
+    // Each chime takes up a new size, key or scale when it is struck next. What rings goes on.
+    pub(crate) size: f32,
+    pub(crate) harmony: Harmony,
     random: Random,
     chimes: [Chime; CHIMES],
     /// The one struck last. The breeze moves on to those beside it.
@@ -55,11 +37,11 @@ pub(crate) struct Chimes {
 }
 
 impl Chimes {
-    pub(crate) fn new(pace: f32, size: f32, scale: f32, mut random: Random) -> Self {
+    pub(crate) fn new(pace: f32, size: f32, harmony: Harmony, mut random: Random) -> Self {
         Self {
             pace,
             size,
-            scale,
+            harmony,
             chimes: from_fn(|index| Chime::new(index, &mut random)),
             last: CHIMES / 2,
             // The first one comes as the layer fades in.
@@ -73,16 +55,6 @@ impl Chimes {
         self.pace = pace;
         // Not after the long wait that a slow pace may have chosen.
         self.updates_to_strike = self.updates_to_strike.min(self.longest_wait());
-    }
-
-    // What rings goes on ringing. Each chime takes up a new size or scale when it is struck next.
-
-    pub(crate) fn set_size(&mut self, size: f32) {
-        self.size = size;
-    }
-
-    pub(crate) fn set_scale(&mut self, scale: f32) {
-        self.scale = scale;
     }
 
     /// The next left and right sample.
@@ -134,11 +106,8 @@ impl Chimes {
 
     fn strike(&mut self) {
         self.last = self.next_chime();
-        let scale = SCALES[(self.scale + 0.5) as usize];
-        let octave = self.last / scale.len();
-        let half_steps = scale[self.last % scale.len()] + 12.0 * octave as f32;
-        // The lowest is two octaves above middle C for chimes, and one below it for bowls.
-        let hertz = 1_050.0 * exp2(half_steps * (1.0 / 12.0) - 3.0 * self.size);
+        // In the key of C, the lowest is two octaves above middle C for chimes, and one below it for bowls.
+        let hertz = self.harmony.hertz(4.0 * MIDDLE_C_HERTZ, self.last) * exp2(-3.0 * self.size);
         // Most strikes are gentle.
         let luck = self.random.between(0.0, 1.0);
         let force = 0.3 + 0.7 * luck * luck;
@@ -164,9 +133,7 @@ struct Chime {
     partials: [Partial; PARTIALS.len()],
     /// Until it can no longer be heard.
     frames_left: u32,
-    /// How far through the touch of the clapper, in frames, and how long that lasts.
-    touch: u32,
-    touch_frames: u32,
+    clapper: Touch,
 }
 
 struct Partial {
@@ -192,8 +159,7 @@ impl Chime {
                 force: [0.0; 2],
             }),
             frames_left: 0,
-            touch: 0,
-            touch_frames: 0,
+            clapper: Touch::default(),
         }
     }
 
@@ -220,20 +186,12 @@ impl Chime {
         self.frames_left = (8.0 * SWINGS / hertz * SAMPLE_RATE as f32) as u32;
         // A harder strike is shorter, and so brighter. Bowls are struck with something soft.
         let touch_seconds = 0.000_2 * exp2(2.6 * size + 1.0 - force);
-        self.touch_frames = (touch_seconds * SAMPLE_RATE as f32) as u32;
-        self.touch = 0;
+        self.clapper = Touch::lasting(touch_seconds);
     }
 
     fn next(&mut self) -> f32 {
         self.frames_left -= 1;
-        // A smooth push instead of a jump, which would click.
-        let push = if self.touch < self.touch_frames {
-            self.touch += 1;
-            let along = self.touch as f32 / (self.touch_frames + 1) as f32;
-            6.0 * along * (1.0 - along) / self.touch_frames as f32
-        } else {
-            0.0
-        };
+        let push = self.clapper.next();
         let mut sum = 0.0;
         for Partial { halves, force, .. } in &mut self.partials {
             for (half, force) in halves.iter_mut().zip(force) {

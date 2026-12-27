@@ -32,22 +32,20 @@ class Engine:
     ) -> None: ...
     def start_fan(self, layer: int, *, speed: float, level: float, at: int = 0) -> None: ...
     def start_drone(
-        self,
-        layer: int,
-        *,
-        key: float,
-        warmth: float,
-        movement: float,
-        level: float,
-        at: int = 0,
+        self, layer: int, *, warmth: float, movement: float, level: float, at: int = 0
     ) -> None: ...
     def start_chimes(
+        self, layer: int, *, pace: float, size: float, level: float, at: int = 0
+    ) -> None: ...
+    def start_strings(
         self,
         layer: int,
         *,
-        pace: float,
-        size: float,
-        scale: float,
+        tune: float,
+        tempo: float,
+        melody: float,
+        touch: float,
+        timing: float,
         level: float,
         at: int = 0,
     ) -> None: ...
@@ -68,13 +66,17 @@ class Engine:
             "flow",
             "crackle",
             "speed",
-            "key",
             "warmth",
             "movement",
             "pace",
-            "scale",
+            "tune",
+            "tempo",
+            "melody",
+            "touch",
+            "timing",
             "pan",
             "echo",
+            "loop",
         ],
         value: float,
         *,
@@ -83,5 +85,7 @@ class Engine:
     def set_level(self, layer: int, level: float, *, at: int = 0) -> None: ...
     def set_volume(self, volume: float, *, at: int = 0) -> None: ...
     def set_space(self, space: float, *, at: int = 0) -> None: ...
+    def set_key(self, key: float, *, at: int = 0) -> None: ...
+    def set_scale(self, scale: float, *, at: int = 0) -> None: ...
     def stop(self, layer: int, *, at: int = 0) -> None: ...
     def render_blocks(self, blocks: int) -> bytes: ...

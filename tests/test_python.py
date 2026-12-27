@@ -80,6 +80,9 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.set(0, "pan", -2), "pan must be from -1 to 1"),
         (lambda engine: engine.set_volume(1.5), "volume must be from 0 to 1"),
         (lambda engine: engine.set_space(-1), "space must be from 0 to 1"),
+        (lambda engine: engine.set_key(12), "key must be from 0 to 11"),
+        (lambda engine: engine.set_scale(4), "scale must be from 0 to 3"),
+        (lambda engine: engine.set(0, "loop", 601), "loop must be from 0 to 600"),
     ],
 )
 def test_bad_commands_say_why(command: Callable[[Engine], None], reason: str) -> None:

@@ -5,12 +5,12 @@
  * Each kind of action has its own kind of control, everywhere on the set:
  *   flipper      starts and stops the whole desk
  *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain, a breaker,
- *                a vane, a float, a spigot, a burner, a rotor, a stomp button
- *                or a bell
+ *                a vane, a float, a spigot, a burner, a rotor, a stomp button,
+ *                a bell or a tuning peg
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
- *   small knob   mixes: where a sound is, and the volume and space of the whole mix
- *                It also picks the key of the drone and the scale of the chimes
+ *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
+ *                and scale of the whole mix. It also picks the tune and tempo of the strings
  *   slide        changes what a screen shows, never the sound
  *   push button  does one thing, once
  * A lamp only ever reports. Each one says something true, and none is a decoration.
@@ -74,7 +74,7 @@ header {
 .watch {
   display: grid;
   grid-area: watch;
-  grid-template-columns: minmax(12.5rem, 1fr) minmax(0, 23rem);
+  grid-template-columns: minmax(11rem, 1fr) minmax(0, 31rem);
   gap: var(--gap);
 }
 
@@ -1124,6 +1124,60 @@ details.panel {
   transform: rotate(-4deg);
 }
 
+/* A tuning peg on the head of a guitar. On, it has turned and its string is tight. */
+.peg {
+  width: 3.4rem;
+  height: 4rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.5rem 0.5rem 1.1rem 1.1rem;
+  background:
+    linear-gradient(90deg, #0000 calc(50% - 1px), #e9e6dc 0 calc(50% + 1px), #0000 0) 0 2.4rem / 100% 100% no-repeat,
+    repeating-linear-gradient(94deg, #0000 0 0.3rem, #00000030 0.35rem 0.4rem, #0000 0.5rem 0.75rem),
+    linear-gradient(100deg, #a4552a, #6b2f14 75%);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff40;
+}
+
+/* These have borders, which would push them off center. */
+.peg::before,
+.peg::after {
+  box-sizing: border-box;
+}
+
+/* The button that fingers turn */
+.peg::before {
+  top: 0.55rem;
+  left: calc(50% - 1.25rem);
+  width: 2.5rem;
+  height: 1.3rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 25%, #fffdf2, #e8dcb8 45%, #a89468);
+  box-shadow: 0 0.2rem 0.25rem #000000a0;
+  transition: transform 200ms ease-out;
+}
+
+/* The post that the string winds around */
+.peg::after {
+  top: 1.65rem;
+  left: calc(50% - 0.55rem);
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background:
+    linear-gradient(#0000 40%, #1b1511 0 60%, #0000 0),
+    radial-gradient(circle at 40% 30%, #fff, #b9b4a8 45%, #6f6b62);
+  transition: transform 200ms ease-out;
+}
+
+.peg:checked::before {
+  transform: rotate(-65deg);
+}
+
+.peg:checked::after {
+  transform: rotate(90deg);
+}
+
 /* A slide: a ribbed tab in a slot. */
 .slide {
   display: flex;
@@ -1422,7 +1476,8 @@ details.panel {
 }
 
 #master .dial {
-  width: 4.25rem;
+  flex: 0 1 4.25rem;
+  min-width: 0;
 }
 
 .settings .mix {
@@ -1434,6 +1489,52 @@ details.panel {
   gap: 0.3rem 0.4rem;
   padding-left: 0.6rem;
   border-left: var(--line);
+}
+
+/*
+ * A box with more than four small knobs has three rows of them. That makes it so tall that
+ * its stickers fit under the switch.
+ */
+@media (64rem <= width) {
+  .tall .controls {
+    grid-template: "strip settings" auto "stickers settings" 1fr / auto 1fr;
+  }
+
+  .tall .settings {
+    grid-area: settings;
+  }
+
+  .tall .controls > .stickers {
+    align-self: start;
+    width: 7rem;
+    /* It takes the height that is there, never asks for more, and never cuts a sticker. */
+    height: round(down, 100% + 0.75rem, var(--size) + 0.75rem);
+    contain: size;
+  }
+
+  @container (width < 35rem) {
+    .tall .dials .dial {
+      width: 4.5rem;
+    }
+  }
+}
+
+.tall .settings .mix {
+  grid-template-rows: repeat(3, 1fr);
+}
+
+@container (width < 40rem) {
+  .tall .settings {
+    flex-direction: column;
+  }
+
+  .tall .settings .mix {
+    grid-template-rows: auto auto;
+    justify-content: start;
+    padding: 0.6rem 0 0;
+    border: 0;
+    border-top: var(--line);
+  }
 }
 
 /* Too narrow for that: a row of small knobs under the dials. */
@@ -1489,27 +1590,36 @@ details.panel {
   font-size: 0.8125rem;
 }
 
-/* The left side is at its narrowest here, and the seed can be 16 digits long. */
-@media (62rem <= width < 72rem) {
+/* No room for the seed beside four knobs, so it goes above them. It can be 16 digits long. */
+@media (width < 40rem), (64rem <= width < 90rem) {
   .watch {
-    grid-template-columns: minmax(10rem, 1fr) minmax(0, 23rem);
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 20rem);
   }
 
   .general {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .seed {
+    flex-basis: 100%;
+    grid-template-columns: auto 1fr;
     gap: 0.75rem;
+    align-items: center;
   }
 
-  #master .dial {
-    width: 3.5rem;
+  #master {
+    flex: 1;
+    gap: 0.25rem;
+    justify-content: space-between;
   }
+}
 
-  #master .value {
-    min-width: 3.5rem;
-  }
-
-  #seed {
-    padding: 0 0.35rem;
-  }
+/* Room for the longest name of a scale */
+#master .value {
+  min-width: 100%;
+  padding: 0;
+  font-size: 0.8125rem;
 }
 
 /* Typed, photocopied, and taped to the desk */
@@ -1609,7 +1719,7 @@ footer a {
  * A phone, or any narrow window: one page to scroll. The screens stay at the top and
  * Play at the bottom, in reach of a thumb. Only sounds that are on show their dials.
  */
-@media (width < 62rem) {
+@media (width < 64rem) {
   .set {
     display: flex;
     flex-direction: column;
@@ -1644,14 +1754,21 @@ footer a {
     order: 3;
   }
 
-  .settings .mix {
+  .settings .mix,
+  .tall .settings .mix {
     justify-content: space-around;
+  }
+
+  /* One row, where six fit across. */
+  @container (30rem <= width < 40rem) {
+    .tall .settings .mix {
+      grid-template-rows: auto;
+    }
   }
 
   /* Four small knobs do not fit across the narrowest phones. */
   @container (width < 20rem) {
     .settings .mix:has(> :nth-child(4)) {
-      grid-template-rows: auto auto;
       grid-auto-flow: row;
       grid-template-columns: auto auto;
     }
