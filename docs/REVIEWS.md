@@ -238,3 +238,48 @@ To look for anything loud or broken, the review rendered 96 hours of both sounds
 | Stop crickets that are turned down | They keep time while silent, so stopping them would change the sound |
 | Four ways to shorten the code that change the sound a little | Robert liked what he heard |
 | Make a new temperature take hold at once | It waits for each cricket's next chirp, so none is cut off. With one cricket on a cold night that can take 14 seconds, which is for Robert to judge |
+
+## The mixer, December 26, 2026
+
+Six reviewers covered pan, distance, the shared echo, volume, the limiter and their controls. None found a loud noise, a NaN, a panic or a difference between builds. An hour of 16 full tones, on a pitch where the echo rings most, stayed at the ceiling of 0.891.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| Once the echo was over, a sound too soft to wake it, such as an echoing one turned down to 0, emptied the echo's whole memory on every frame. A block took 30 times longer | The memory is emptied once, and then left alone. A test compares the times |
+| A pan away from the right stepped over the middle, a click of up to 0.0025 on a deep tone | The sides change over only once nothing moves. This changed the `mix` fingerprint, by at most 0.0002 and only while a pan moves. Everything else is within rounding |
+| On a phone, scrolling with a thumb on a small knob turned it all the way up | Knobs turn sideways there, up and down scrolls the page, and a press that became a scroll is undone |
+| If the page was busy, Stop could close the speakers before the echo had faded | The second wait starts when the first one ends |
+| Python never said that `set` before a start does nothing, and the docs were wrong about rain, whose distance adds no echo | Rewritten |
+| The tests changed settings only where a tone crosses zero, so jumps in pan and volume got past them | They change at the tone's peak now, and a new test looks for sharp bends in a deep tone |
+| A layer silenced for making something that is not a number was counted, but the page never said so | The page says so |
+| Each layer cleared a buffer of its own for every stretch between two commands | One buffer for all of them. 64 commands in a block cost half as much |
+| The speed example ran the placing code even for sounds with no place | It no longer does |
+| Filters could be left with numbers so small that some processors slow down | They end at zero |
+| A 16-digit seed was cut off at 1024 wide, and the ring around a focused knob could hardly be seen | Both fixed |
+| "Place" meant three things and "volume" two | Clearer names |
+
+Also removed: a second set of test helpers, four tests that others fully covered, and three copies of one test for "has this moved".
+
+### Measured
+
+Microseconds for one block of 16 layers on an Apple M4, as average, 99.9% and slowest. A block has 2,667.
+
+| | Native | WebAssembly in Node |
+| --- | --- | --- |
+| Fields of 24 crickets, the mixer unused | 70, 90, 91 | 145, 171, 202 |
+| The same, all placed and echoing | 86, 106, 107 | 160, 185, 239 |
+| The same, with everything moving and 64 commands a block | 89, 110, 110 | 167, 191, 206 (without the commands) |
+
+The engine takes 183 kilobytes of memory, most of it the echo. The web file grew from 71 to 212, but nearly all of that is zeros: 11.7 compressed, which is what is sent.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Shrink the web file by filling in the engine's memory only when it starts | It saves under one kilobyte of what is sent, and makes a rule that is easy to break |
+| Glide the echo's strength on every frame while Space moves, not every 64 | The steps are tiny, and it would slow every block. Look again if anyone hears it |
+| Let go of the limiter faster after extremes | Faster can be heard as pumping. The loudest mix the console can make takes about 5 seconds to recover |
+| Stop and then Play overlaps two engines for a moment, so together they can pass the ceiling | Only with everything at full, and it is older than the mixer |
+| Put the small knobs beside the faders, which makes each box a third shorter | There would be no room for stickers. This one is for Robert |

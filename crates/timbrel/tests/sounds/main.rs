@@ -1,7 +1,8 @@
-//! What each sound promises. Whether it sounds real is for people to judge.
+//! What each sound and the mixer promise. Whether it sounds real is for people to judge.
 
 mod brown_noise;
 mod crickets;
+mod mixer;
 mod rain;
 
 use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Sound};
@@ -36,15 +37,15 @@ fn peak(heard: &[[f32; 2]]) -> f32 {
     heard.iter().flatten().fold(0.0, |peak, sample| peak.max(sample.abs()))
 }
 
-/// How loud the change is from each frame to the one `apart` frames later. High sounds
-/// change the most in a short time.
+/// The change from each frame to the one `apart` frames later.
+fn steps(heard: &[[f32; 2]], apart: usize) -> Vec<[f32; 2]> {
+    let pairs = heard.iter().zip(&heard[apart..]);
+    pairs.map(|(before, after)| [after[0] - before[0], after[1] - before[1]]).collect()
+}
+
+/// How loud those changes are. High sounds change the most in a short time.
 fn step_loudness(heard: &[[f32; 2]], apart: usize) -> f32 {
-    let steps: Vec<_> = heard
-        .iter()
-        .zip(&heard[apart..])
-        .map(|(before, after)| [after[0] - before[0], after[1] - before[1]])
-        .collect();
-    loudness(&steps)
+    loudness(&steps(heard, apart))
 }
 
 /// How much of the sound is high, from the size of its steps against its own size.

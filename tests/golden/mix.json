@@ -1,5 +1,5 @@
 {
-  "about": "Three sounds with changing places, spaces and volume, louder than the limit in the middle.",
+  "about": "Five sounds with changing places, spaces and volume, louder than the limit in the middle.",
   "seed": 7,
   "commands": [
     { "at": 0, "do": "set_space", "space": 0.3 },
@@ -22,7 +22,7 @@
     { "at": 360000, "do": "set", "layer": 0, "setting": "pan", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "9cb39349866886dc8361d698a371cddd6d76d803f3a2635a382dd5e67d3faeb9",
-    "675000": "a688c9cff15cfb7038ba36a3deadf3261efd441f3ed9423d301ee62eb57f450f"
+    "3750": "5f488643e381412180124c94f38a715b86afd862a613a4e0d466cc5c72f2e5ba",
+    "675000": "1e48ef9c3d3b2268d97cf46204930c76e0e83ad276acc0a4170c686da0ad609e"
   }
 }

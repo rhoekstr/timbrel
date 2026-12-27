@@ -61,7 +61,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what a tone, white and brown noise, rain and crickets need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the mixer, a tone, white and brown noise, rain and crickets need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -109,7 +109,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 ## Phase 1: ten sounds and the mixer
 
-Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed, and Robert is listening to them now. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. Robert is listening to that too. The other building blocks come with the sounds that need them.
+Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed, and Robert is listening to them now. The mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. It is ready for Robert to hear too. The other building blocks come with the sounds that need them.
 
 | Step | Done when |
 | --- | --- |
@@ -124,11 +124,11 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 | 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone |
 
-**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the screens stay in view. Phones and narrow windows have a layout of their own, with the screens pinned at the top unless the phone is on its side. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer stays small and calm.
+**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the screens stay in view. Phones and narrow windows have a layout of their own, with the screens pinned at the top unless the phone is on its side. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer app (1.8) stays small and calm.
 
-**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
+**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the volume and space of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
 
-**The mixer** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
+**The mixer app** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
 

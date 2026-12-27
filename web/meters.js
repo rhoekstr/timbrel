@@ -83,7 +83,7 @@ export function findTrigger(wave, latest) {
 /**
  * Draws both screens until the page closes. `getView` gives the analysers to listen
  * to, or none if all is silent, and how the two switches under the screens are set.
- * `showLamps` hears whether there is a sound and whether it is close to the limit.
+ * `showLamps` hears whether there is a sound and whether the engine is holding it back.
  */
 export function runMeters(scope, spectrum, getView, showLamps) {
   const wave = new Float32Array(WAVE);

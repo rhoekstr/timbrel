@@ -94,14 +94,17 @@ impl Engine {
     }
 
     /// Renders the next block, replacing what is in `left` and `right`.
+    ///
+    /// No sample goes past 0.891, where 1 is full level. A mix that would is turned down
+    /// at once, and comes back up by about 3 dB a second.
     pub fn render(&mut self, left: &mut [f32; BLOCK_FRAMES], right: &mut [f32; BLOCK_FRAMES]) {
-        let mut mix = [[0.0; 2]; BLOCK_FRAMES];
+        let [mut mix, mut sent] = [[[0.0; 2]; BLOCK_FRAMES]; 2];
         // Split the block wherever a command falls, so each lands on its exact frame.
         let mut start = 0;
         while start < BLOCK_FRAMES {
             self.apply_due_commands(self.position + start as u64);
             let end = self.next_split();
-            self.mix_layers(&mut mix[start..end]);
+            self.mix_layers(&mut mix[start..end], &mut sent[start..end]);
             start = end;
         }
         for ((left, right), frame) in left.iter_mut().zip(right).zip(mix) {
@@ -110,13 +113,16 @@ impl Engine {
         self.position += BLOCK_FRAMES as u64;
     }
 
-    /// Adds up the layers, their echo and the volume, into a `mix` that starts silent.
-    fn mix_layers(&mut self, mix: &mut [[f32; 2]]) {
-        let mut sent = [[0.0; 2]; BLOCK_FRAMES];
-        let sent = &mut sent[..mix.len()];
+    /// Adds up the layers, their echo and the volume. `mix`, and what is `sent` to the
+    /// echo, both start silent.
+    fn mix_layers(&mut self, mix: &mut [[f32; 2]], sent: &mut [[f32; 2]]) {
+        // Made once for all the layers, because clearing it takes longer than filling a
+        // short stretch between two commands.
+        let mut frames = [[0.0; 2]; BLOCK_FRAMES];
+        let frames = &mut frames[..mix.len()];
         for slot in &mut self.layers {
             if let Some(layer) = slot {
-                let is_sound = layer.mix_into(mix, sent);
+                let is_sound = layer.mix_into(mix, sent, frames);
                 self.broken = self.broken.saturating_add(u32::from(!is_sound));
                 if !is_sound || layer.has_ended() {
                     *slot = None;
@@ -184,7 +190,7 @@ impl Engine {
 
 /// Keeps a sample between -1 and 1, and turns NaN into silence.
 ///
-/// The limiter already does this. It is here in case the limiter is ever wrong.
+/// The layers and the limiter already see to both. This is here in case they are ever wrong.
 fn keep_safe(sample: f32) -> f32 {
     if sample.is_nan() { 0.0 } else { sample.clamp(-1.0, 1.0) }
 }

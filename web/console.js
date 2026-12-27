@@ -8,10 +8,10 @@ import {
   changeCommand,
   linkFor,
   masterCommand,
-  placeOf,
+  placeSettings,
   pythonFor,
+  soundCommands,
   startCommands,
-  startSound,
   stateFromLink,
 } from "./sounds.js";
 import { fetchBytes, startTimbrel } from "./timbrel.js";
@@ -92,11 +92,14 @@ async function stop() {
   const timbrel = await opening?.catch(() => undefined);
   if (!timbrel) return;
   for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
-  setTimeout(() => timbrel.send(masterCommand("volume", 0)), FADE_TIME);
   setTimeout(() => {
-    timbrel.close();
-    if (analysers === timbrel.analysers) analysers = undefined;
-  }, FADE_TIME + ECHO_FADE_TIME);
+    timbrel.send(masterCommand("volume", 0));
+    // Counted from here. If a busy page runs late, the echo still gets its whole fade.
+    setTimeout(() => {
+      timbrel.close();
+      if (analysers === timbrel.analysers) analysers = undefined;
+    }, ECHO_FADE_TIME);
+  }, FADE_TIME);
 }
 
 function showPlaying() {
@@ -154,7 +157,7 @@ function addSound({ label, switchStyle, settings }, layer) {
   module.setAttribute("aria-labelledby", title.id);
   const sound = state.sounds[layer];
   module.querySelector(".dials").append(...buildSoundDials(layer, settings, sound.settings));
-  module.querySelector(".mix").append(...buildSoundDials(layer, placeOf(layer), sound.place));
+  module.querySelector(".mix").append(...buildSoundDials(layer, placeSettings(layer), sound.place));
 
   const power = module.querySelector("input");
   power.setAttribute("aria-label", label);
@@ -165,7 +168,7 @@ function addSound({ label, switchStyle, settings }, layer) {
     sound.on = power.checked;
     module.classList.toggle("on", power.checked);
     showPython();
-    const commands = power.checked ? startSound(state, layer) : [{ do: "stop", layer }];
+    const commands = power.checked ? soundCommands(state, layer) : [{ do: "stop", layer }];
     whilePlaying(({ send }) => commands.forEach((command) => send(command)));
   });
   find("#modules").append(module);
@@ -183,12 +186,11 @@ function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, values
 
   dial.querySelector(".name").textContent = label;
   input.setAttribute("aria-label", label);
-  // The small knobs have no room for words at the ends of their scales.
-  const isSmall = !ends;
-  [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends ?? ["", ""];
+  if (ends) [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends;
   input.value = toDial ? toDial(values[name]) : values[name];
   showValue();
-  const isKnob = isTuned || isSmall;
+  // Without words at the ends of its scale, it is a small knob.
+  const isKnob = isTuned || !ends;
   dial.querySelector(".dial").classList.add(isKnob ? "knob" : "fader");
   if (isKnob) makeKnob(dial.querySelector(".control"), input);
   input.addEventListener("input", () => {

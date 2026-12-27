@@ -71,7 +71,7 @@ export class Engine {
     if (refusal !== 0) throw new RangeError(REFUSALS[refusal]);
   }
 
-  #run(action, layer, at, { level, setting, value, ...sound }) {
+  #run(action, layer, at, { level, setting, value, volume, space, ...sound }) {
     switch (action) {
       case "start_tone":
         return this.#wasm.start_tone(at, layer, sound.hertz, level);
@@ -91,9 +91,9 @@ export class Engine {
       case "set_level":
         return this.#wasm.set_level(at, layer, level);
       case "set_volume":
-        return this.#wasm.set_volume(at, sound.volume);
+        return this.#wasm.set_volume(at, volume);
       case "set_space":
-        return this.#wasm.set_space(at, sound.space);
+        return this.#wasm.set_space(at, space);
       case "stop":
         return this.#wasm.stop(at, layer);
       default:

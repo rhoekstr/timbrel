@@ -1,5 +1,6 @@
-//! One playing sound, its volume and its place.
+//! One playing sound, its level and its place.
 
+use crate::SAMPLE_RATE;
 use crate::brown_noise::BrownNoise;
 use crate::command::{Setting, Sound};
 use crate::crickets::Crickets;
@@ -8,7 +9,6 @@ use crate::place::Place;
 use crate::rain::Rain;
 use crate::random::Random;
 use crate::tone::Tone;
-use crate::{BLOCK_FRAMES, SAMPLE_RATE};
 
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
@@ -16,7 +16,7 @@ const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
 /// How long a change of any other setting takes.
 pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
 
-/// How long a change of level takes.
+/// How long a change of level, or of the volume of the whole mix, takes.
 pub(crate) const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
 
 /// How many frames pass between updates of the slow parts of a sound.
@@ -133,14 +133,18 @@ impl Layer {
         self.stopping && self.gain.steps_left() == 0
     }
 
-    /// Adds this layer's next frames to `mix`, and its share of the echo to `echo`.
+    /// Adds this layer's next frames to `mix`, and its share of the echo to `echo`. Works
+    /// them out in `frames`, which is as long and may hold anything.
     ///
     /// Returns false, and adds nothing, if any of it is not a number. One bad sample would
     /// otherwise circle in the echo forever. No setting is known to cause this.
     #[must_use]
-    pub(crate) fn mix_into(&mut self, mix: &mut [[f32; 2]], echo: &mut [[f32; 2]]) -> bool {
-        let mut frames = [[0.0; 2]; BLOCK_FRAMES];
-        let frames = &mut frames[..mix.len()];
+    pub(crate) fn mix_into(
+        &mut self,
+        mix: &mut [[f32; 2]],
+        echo: &mut [[f32; 2]],
+        frames: &mut [[f32; 2]],
+    ) -> bool {
         let gain = &mut self.gain;
         match &mut self.voice {
             Voice::Tone(tone) => fill(frames, gain, || {

@@ -51,7 +51,7 @@ pub enum Setting {
     /// How hard rain falls, from 0 to 1.
     Intensity,
     /// How far away the sound is, from 0 to 1. Far sounds are softer, duller and echo more.
-    /// Rain works out its own, drop by drop.
+    /// Rain has its own kind of distance, described at [`Sound::Rain`], which adds no echo.
     Distance,
     /// How many crickets there are, from 1 to 24.
     Count,
@@ -74,9 +74,13 @@ pub enum Command {
     /// Fades a sound in on a layer over 1.5 seconds.
     ///
     /// If the layer is already playing this kind of sound, even while fading out,
-    /// it carries on. Its level glides to the new one over 1.5 seconds, and its
-    /// settings over a quarter of a second. Its pan, echo and distance stay as they are. If it is playing a different kind, the
-    /// start is ignored and counted in [`Engine::refused_starts`](crate::Engine::refused_starts).
+    /// it carries on. Its level glides to the new one over 1.5 seconds, and the
+    /// settings in `sound` over a quarter of a second. Everything else, such as its pan
+    /// and echo, stays as it is. If it is playing a different kind, the start is ignored
+    /// and counted in [`Engine::refused_starts`](crate::Engine::refused_starts).
+    ///
+    /// On a silent layer, a sound starts in the middle, close and without echo. To place
+    /// it, send [`Command::Set`] after the start.
     Start {
         /// Which layer, counting from 0.
         layer: usize,
@@ -95,7 +99,7 @@ pub enum Command {
     },
     /// Glides one setting of a playing sound to a new value over a quarter of a
     /// second, except that each cricket takes up a new temperature at its next chirp.
-    /// Does nothing if the layer's sound has no such setting.
+    /// Does nothing to a silent layer, or if the layer's sound has no such setting.
     Set {
         /// Which layer, counting from 0.
         layer: usize,
@@ -104,7 +108,7 @@ pub enum Command {
         /// The new value, in the range that the setting allows.
         value: f32,
     },
-    /// Fades a layer out over 1.5 seconds, then frees it.
+    /// Fades a layer out over 1.5 seconds, then frees it. Its echo dies away by itself.
     Stop {
         /// Which layer, counting from 0.
         layer: usize,
@@ -115,9 +119,10 @@ pub enum Command {
         volume: f32,
     },
     /// Glides the place that the echo comes from to a new size over a quarter of a
-    /// second. It starts at 0.5.
+    /// second. It starts at 0.5. Only sounds that send something to the echo change.
     SetSpace {
         /// From 0, a room whose echo lasts 0.4 seconds, to 1, a valley where it lasts 6.
+        /// High pitches die away sooner.
         space: f32,
     },
 }

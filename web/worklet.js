@@ -4,6 +4,7 @@ import { BLOCK_FRAMES, Engine } from "./engine.js";
 class TimbrelProcessor extends AudioWorkletProcessor {
   #engine;
   #refusedStarts = 0;
+  #brokenLayers = 0;
 
   constructor({ processorOptions: { bytes, seed, commands } }) {
     super();
@@ -27,14 +28,20 @@ class TimbrelProcessor extends AudioWorkletProcessor {
       left.set(this.#engine.left, start);
       right.set(this.#engine.right, start);
     }
-    this.#reportRefusedStarts();
+    this.#reportProblems();
     return true;
   }
 
-  #reportRefusedStarts() {
-    if (this.#engine.refusedStarts === this.#refusedStarts) return;
-    this.#refusedStarts = this.#engine.refusedStarts;
-    this.port.postMessage("that layer is busy with another sound, so stop it first");
+  #reportProblems() {
+    const { refusedStarts, brokenLayers } = this.#engine;
+    if (refusedStarts !== this.#refusedStarts) {
+      this.port.postMessage("that layer is busy with another sound, so stop it first");
+    }
+    if (brokenLayers !== this.#brokenLayers) {
+      this.port.postMessage("a sound went wrong and was silenced, which is a bug");
+    }
+    this.#refusedStarts = refusedStarts;
+    this.#brokenLayers = brokenLayers;
   }
 }
 

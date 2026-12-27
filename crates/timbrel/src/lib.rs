@@ -1,5 +1,8 @@
 //! Makes sound from code instead of playing recordings.
 //!
+//! An [`Engine`] has 16 layers, and each plays one sound. Every sound has a level, a
+//! place from left to right and near to far, and a share of one echo.
+//!
 //! The same seed and the same commands give the same samples, bit for bit, on
 //! every platform. The crate has no standard library, which guards two promises:
 //!

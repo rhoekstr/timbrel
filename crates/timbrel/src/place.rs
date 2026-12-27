@@ -13,7 +13,7 @@ pub(crate) struct Place {
     echo: Glide,
     frames_to_update: u32,
 
-    /// How much of the far ear's sound stays there, and how much moves over.
+    /// How much stays in the ear that the sound moves away from, and how much moves over.
     stays: Glide,
     moves: Glide,
     /// Whether the sound moves to the right.
@@ -22,6 +22,7 @@ pub(crate) struct Place {
     air: [[Smoother; 2]; 2],
     /// How much of the sound has been through the air.
     haze: Glide,
+    /// How much of the sound is heard directly, and how much goes to the echo.
     direct: Glide,
     sent: Glide,
 }
@@ -88,11 +89,15 @@ impl Place {
 
     fn update(&mut self) {
         // Turning one ear's sound toward the other keeps the loudness, and loses nothing
-        // that only one ear had. On the way from one side to the other, both sides pass
-        // through the middle, where the two rules agree.
+        // that only one ear had. On the way from one side to the other, the pan passes
+        // close to the middle, where the two rules nearly agree.
         let pan = self.pan.next();
-        self.is_right = pan > 0.0;
-        let turn = (pan.abs() * QUARTER_TURN as f32) as u32;
+        // The sides change over only once nothing is moving, so there is no jump.
+        if self.moves.is_resting_at(0.0) {
+            self.is_right = pan > 0.0;
+        }
+        let toward = if self.is_right { pan } else { -pan };
+        let turn = (toward.max(0.0) * QUARTER_TURN as f32) as u32;
         self.stays.go_to(cosine(turn), UPDATE_FRAMES);
         self.moves.go_to(sine(turn), UPDATE_FRAMES);
 
@@ -101,9 +106,12 @@ impl Place {
         let cutoff = 9_000.0 * exp2(-3.0 * distance);
         for smoother in self.air.iter_mut().flatten() {
             smoother.set_cutoff(cutoff);
+            smoother.settle();
         }
+        // A quarter of the way out, all of the sound has been through the air.
         self.haze.go_to((4.0 * distance).min(1.0), UPDATE_FRAMES);
-        // Far away, the direct sound fades but the echo of the whole place does not.
+        // Far away, the direct sound is 15 dB softer. What the echo gets is duller too, but
+        // it grows, by up to 0.3.
         self.direct.go_to(exp2(-2.5 * distance), UPDATE_FRAMES);
         self.sent.go_to((self.echo.next() + 0.3 * distance).min(1.0), UPDATE_FRAMES);
     }

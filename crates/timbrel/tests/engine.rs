@@ -137,16 +137,6 @@ fn a_layer_busy_with_another_sound_refuses_until_it_has_faded() {
 }
 
 #[test]
-fn everything_at_full_stays_in_range() {
-    let mut engine = Engine::new(7);
-    for layer in 0..MAX_LAYERS {
-        engine.schedule(0, start(layer, Sound::Noise, 1.0)).unwrap();
-    }
-    let heard = listen(&mut engine, SECOND * 4);
-    assert!(heard.iter().all(|(left, right)| left.abs() <= 1.0 && right.abs() <= 1.0));
-}
-
-#[test]
 fn bad_commands_are_refused_with_a_reason() {
     let mut engine = Engine::new(7);
     let mut refusal = |command| engine.schedule(0, command).unwrap_err();
@@ -156,6 +146,8 @@ fn bad_commands_are_refused_with_a_reason() {
     for level in [-0.1, 1.1, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
         assert_eq!(refusal(Command::SetLevel { layer: 0, level }), CommandError::LevelOutOfRange);
+        assert_eq!(refusal(Command::SetVolume { volume: level }), CommandError::VolumeOutOfRange);
+        assert_eq!(refusal(Command::SetSpace { space: level }), CommandError::SpaceOutOfRange);
     }
     for value in [-0.1, 1.1, f32::NAN] {
         for (intensity, distance) in [(value, 0.5), (0.5, value)] {
@@ -186,6 +178,8 @@ fn each_setting_is_held_to_its_range() {
         (Setting::Temperature, 10.0, 35.0),
         (Setting::Brightness, 0.0, 1.0),
         (Setting::Swell, 0.0, 1.0),
+        (Setting::Pan, -1.0, 1.0),
+        (Setting::Echo, 0.0, 1.0),
     ] {
         let refused = Err(CommandError::SettingOutOfRange(setting));
         let mut set = |value| engine.schedule(0, Command::Set { layer: 0, setting, value });

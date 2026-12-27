@@ -478,7 +478,6 @@ details.panel {
 /* One rocker plate. The half that was pressed last stays down. */
 .flipper {
   display: flex;
-  flex: 0 1 auto;
   padding: 0.3rem;
   border-radius: 0.4rem;
   background: linear-gradient(#5a544c, #221e1a);
@@ -919,7 +918,6 @@ details.panel {
   display: grid;
   flex: 1;
   gap: 0.35rem;
-  min-width: 0;
 }
 
 .transport,
@@ -927,7 +925,8 @@ details.panel {
   padding-inline: 1.1rem;
 }
 
-.dials {
+.dials,
+.mix {
   display: flex;
   gap: 0.5rem;
 }
@@ -1060,6 +1059,9 @@ details.panel {
   border-radius: 50%;
   cursor: grab;
   touch-action: none;
+
+  /* How far from the middle the marks begin */
+  --hole: 2.15rem;
 }
 
 .knob .control:active {
@@ -1075,7 +1077,7 @@ details.panel {
   content: "";
   mask:
     conic-gradient(from 223deg, #000 0 274deg, #0000 274deg) intersect,
-    radial-gradient(circle, #0000 2.1rem, #000 2.15rem);
+    radial-gradient(circle, #0000 calc(var(--hole) - 0.05rem), #000 var(--hole));
 }
 
 /* The knob itself: ribbed bakelite with a colored cap and a painted pointer. */
@@ -1115,11 +1117,6 @@ details.panel {
   flex: 1;
 }
 
-.mix {
-  display: flex;
-  gap: 0.5rem;
-}
-
 #master {
   --cap: #c8352b;
 }
@@ -1140,12 +1137,8 @@ details.panel {
 .mix .control {
   width: 3.25rem;
   height: 3.25rem;
-}
 
-.mix .control::before {
-  mask:
-    conic-gradient(from 223deg, #000 0 274deg, #0000 274deg) intersect,
-    radial-gradient(circle, #0000 1.35rem, #000 1.4rem);
+  --hole: 1.4rem;
 }
 
 .mix .control::after {

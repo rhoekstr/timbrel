@@ -1,6 +1,7 @@
 //! One echo that every layer shares, so they all seem to be in the same place.
 //!
-//! Sixteen delay lines feed one another. Each pass mixes them all, so a single clap grows
+//! A delay line gives back what it was given a moment ago. Sixteen of them feed one
+//! another. Each pass mixes them all, so a single clap grows
 //! into thousands of echoes too close together to tell apart. The mix neither adds nor
 //! loses loudness, and every line gives back a little less than it got, so it always dies
 //! away.
@@ -35,12 +36,13 @@ pub(crate) struct Echo {
     /// All the lines, one after another.
     memory: [f32; MEMORY],
     /// Where each line reads next and then writes, from its own start.
-    places: [usize; LINES],
+    positions: [usize; LINES],
     /// How much each line gives back.
     returns: [f32; LINES],
     /// What each line gave back last, less its highs. Air and leaves soak those up first.
     softened: [f32; LINES],
-    /// The lowest part of the sound in each ear. It gets no echo, which would only boom.
+    /// The lowest part of the sound in each ear. It is taken out of what the echo gets,
+    /// because it would boom.
     lows: [f32; 2],
     /// From 0, a room, to 1, a valley.
     space: Glide,
@@ -54,7 +56,7 @@ impl Echo {
     pub(crate) const fn new(space: f32) -> Self {
         Self {
             memory: [0.0; MEMORY],
-            places: [0; LINES],
+            positions: [0; LINES],
             returns: [0.0; LINES],
             softened: [0.0; LINES],
             lows: [0.0; 2],
@@ -92,7 +94,7 @@ impl Echo {
         let mut lines = [0.0; LINES];
         let mut start = 0;
         for line in 0..LINES {
-            let heard = self.memory[start + self.places[line]] * self.returns[line];
+            let heard = self.memory[start + self.positions[line]] * self.returns[line];
             // Softens what is above about 9,000 Hz, on every pass.
             self.softened[line] += 0.7 * (heard - self.softened[line]);
             lines[line] = self.softened[line];
@@ -104,6 +106,9 @@ impl Echo {
         let loudest = lines.iter().chain(&input).fold(0.0_f32, |most, part| most.max(part.abs()));
         if loudest > SILENCE {
             self.quiet_frames = 0;
+        } else if self.is_over() {
+            // Too quiet to wake it.
+            return [0.0; 2];
         } else {
             self.quiet_frames += 1;
             if self.is_over() {
@@ -115,11 +120,11 @@ impl Echo {
         mix(&mut lines);
         let mut start = 0;
         for line in 0..LINES {
-            let place = &mut self.places[line];
+            let position = &mut self.positions[line];
             // The signs alternate, so the first echoes do not all push the same way.
             let sign = if line % 4 < 2 { 1.0 } else { -1.0 };
-            self.memory[start + *place] = lines[line] + input[line % 2] * sign;
-            *place = if *place + 1 == LENGTHS[line] { 0 } else { *place + 1 };
+            self.memory[start + *position] = lines[line] + input[line % 2] * sign;
+            *position = if *position + 1 == LENGTHS[line] { 0 } else { *position + 1 };
             start += LENGTHS[line];
         }
         output
@@ -134,7 +139,8 @@ impl Echo {
             // 60 dB is a factor of 1,000, or 2 to the power of 9.966.
             *returns = exp2(-9.966 * length as f32 / (seconds * SAMPLE_RATE as f32));
         }
-        // A long echo piles up on itself. This keeps every space about as loud.
+        // A long echo piles up on itself. With these two numbers, the
+        // echo of steady noise measures 4.5 to 6 dB under the noise in every space.
         self.input_gain.go_to(0.44 * exp2(-0.42 * doublings), UPDATE_FRAMES);
     }
 }

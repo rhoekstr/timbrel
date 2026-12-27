@@ -44,6 +44,8 @@ class Part extends EventTarget {
 let peaks = [0, 0];
 let drawFrame;
 let engineNode;
+/** What the page told the engine since it was opened, and at last that it closed it. */
+let told;
 
 const page = Object.assign(new Part(), { createElement: () => new Part(), body: new Part() });
 Object.assign(globalThis, {
@@ -59,11 +61,14 @@ Object.assign(globalThis, {
     state = "running";
     audioWorklet = { addModule() {} };
     async resume() {}
-    async close() {}
+    async close() {
+      told.push("close");
+    }
   },
   AudioWorkletNode: class {
-    port = { postMessage() {} };
+    port = { postMessage: (command) => told.push(command) };
     constructor(context) {
+      told = [];
       this.context = context;
       engineNode = this;
     }
@@ -164,6 +169,23 @@ test("a lamp says whether the Python still makes the sound that is playing", asy
   assert.deepEqual(says(), ["Ready to play", false, false], "the engine stopped by itself");
 });
 
+test("the mixer's dials reach the engine", async () => {
+  const turn = async (dial, valueAsNumber) => {
+    Object.assign(dial.querySelector("input"), { valueAsNumber }).dispatchEvent(new Event("input"));
+    await new Promise(setImmediate);
+  };
+  flip(1, true);
+  await press("#play");
+  told = [];
+  await turn(page.querySelector("#master").children[1], 0.75);
+  await turn(modules[1].querySelector(".mix").children[0], 1);
+  assert.deepEqual(told, [
+    { do: "set_space", space: 0.75 },
+    { do: "set", layer: 1, setting: "pan", value: 1 },
+  ]);
+  await press("#stop");
+});
+
 test("Signal and Hot light with either ear, and go out soon after it", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const start = performance.now();
@@ -196,4 +218,18 @@ test("the page has every part the console looks for", () => {
   for (const [, id] of read("console.js").matchAll(/"#([a-z-]+)"/g)) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
+});
+
+test("Stop fades every sound, then the echo, and only then closes the speakers", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await press("#play");
+  await press("#stop");
+  assert.deepEqual(told, [...SOUNDS.keys()].map((layer) => ({ do: "stop", layer })));
+  told = [];
+  t.mock.timers.tick(1_499);
+  assert.deepEqual(told, []);
+  t.mock.timers.tick(100);
+  assert.deepEqual(told, [{ do: "set_volume", volume: 0 }]);
+  t.mock.timers.tick(200);
+  assert.equal(told.at(-1), "close");
 });

@@ -134,13 +134,13 @@ extern "C" fn right() -> *const f32 {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn refused_starts() -> u32 {
-    with_module(|module| module.engine.refused_starts())
+extern "C" fn broken_layers() -> u32 {
+    with_module(|module| module.engine.broken_layers())
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn broken_layers() -> u32 {
-    with_module(|module| module.engine.broken_layers())
+extern "C" fn refused_starts() -> u32 {
+    with_module(|module| module.engine.refused_starts())
 }
 
 #[cfg(target_arch = "wasm32")]

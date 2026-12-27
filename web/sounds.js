@@ -10,7 +10,7 @@ const wholeNumbers = (lowest, highest) => ({
   toDial: (value) => (value - lowest) / (highest - lowest),
 });
 
-/** Where a sound is. Every sound has these, except any it already has among its settings. */
+/** Where a sound is in the mix. Every sound has these, except any it already has among its settings. */
 const PLACE = [
   {
     name: "pan",
@@ -33,8 +33,8 @@ export const MASTER = [
 ];
 
 /**
- * Add new sounds at the end: a sound's place is its layer, and the layer is part of what
- * the seed decides. Its color comes from its place too, in style.css.
+ * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
+ * the seed decides. Its color comes from its index too, in style.css.
  *
  * `name` matches the command in web/engine.js and in Python, and so does the name of
  * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
@@ -112,8 +112,8 @@ export const SOUNDS = [
   },
 ];
 
-/** The place settings that the sound on `layer` does not already have. */
-export function placeOf(layer) {
+/** The settings in `PLACE` that the sound on `layer` does not already have. */
+export function placeSettings(layer) {
   const taken = SOUNDS[layer].settings.map(({ name }) => name);
   return PLACE.filter(({ name }) => !taken.includes(name));
 }
@@ -129,26 +129,36 @@ export function firstState() {
       name,
       on: layer === 0,
       settings: firstValues(settings),
-      place: firstValues(placeOf(layer)),
+      place: firstValues(placeSettings(layer)),
     })),
   };
 }
 
-/** The commands that start the sound on `layer` and put it in its place. */
-export function startSound({ sounds }, layer) {
-  const { name, settings, place } = sounds[layer];
-  const moves = Object.entries(place).map(([setting, value]) => changeCommand(layer, setting, value));
-  return [{ do: `start_${name}`, layer, ...settings }, ...moves];
+/** Each name and value in `values` that is no longer the first one in `settings`. */
+const changed = (settings, values) =>
+  settings.filter(({ name, value }) => values[name] !== value).map(({ name }) => [name, values[name]]);
+
+const startCommand = ({ name, settings }, layer) => ({ do: `start_${name}`, layer, ...settings });
+
+/**
+ * The commands that start the sound on `layer` and put it in its place. The layer may still be
+ * fading out somewhere else, so this gives every place setting, changed or not.
+ */
+export function soundCommands({ sounds }, layer) {
+  const moves = Object.entries(sounds[layer].place).map((move) => changeCommand(layer, ...move));
+  return [startCommand(sounds[layer], layer), ...moves];
 }
 
-/** The commands that make the whole mix, without any that would change nothing. */
-export function startCommands(state) {
-  const master = MASTER.filter(({ name, value }) => state.master[name] !== value).map(({ name }) =>
-    masterCommand(name, state.master[name]),
-  );
-  const layers = [...state.sounds.keys()].filter((layer) => state.sounds[layer].on);
-  const sounds = layers.flatMap((layer) => startSound(state, layer));
-  return [...master, ...sounds.filter(({ do: action, value }) => action !== "set" || value !== 0)];
+/** The commands that make the whole mix on a new engine, without any that would change nothing. */
+export function startCommands({ master, sounds }) {
+  return [
+    ...changed(MASTER, master).map((change) => masterCommand(...change)),
+    ...sounds.flatMap((sound, layer) => {
+      if (!sound.on) return [];
+      const moves = changed(placeSettings(layer), sound.place);
+      return [startCommand(sound, layer), ...moves.map((move) => changeCommand(layer, ...move))];
+    }),
+  ];
 }
 
 /** The command that moves one setting of a playing sound. */
@@ -189,13 +199,11 @@ const LINK_VERSION = "1";
 /** The part of a web address after the #, which browsers never send to a server. */
 export function linkFor({ seed, master, sounds }) {
   const words = new URLSearchParams({ v: LINK_VERSION, seed });
-  for (const { name, value } of MASTER) {
-    if (master[name] !== value) words.set(name, master[name]);
-  }
-  for (const { name, on, settings, place } of sounds) {
+  for (const [setting, value] of changed(MASTER, master)) words.set(setting, value);
+  for (const [layer, { name, on, settings, place }] of sounds.entries()) {
     if (!on) continue;
-    const moved = Object.entries(place).filter(([, value]) => value !== 0);
-    for (const [setting, value] of [...Object.entries(settings), ...moved]) {
+    const moves = changed(placeSettings(layer), place);
+    for (const [setting, value] of [...Object.entries(settings), ...moves]) {
       words.set(`${name}.${setting}`, value);
     }
   }
@@ -229,8 +237,10 @@ export function stateFromLink(link) {
   readSettings(words, "", MASTER, state.master);
   for (const [layer, sound] of state.sounds.entries()) {
     const prefix = `${sound.name}.`;
-    const isPlaced = readSettings(words, prefix, placeOf(layer), sound.place);
-    sound.on = readSettings(words, prefix, SOUNDS[layer].settings, sound.settings) || isPlaced;
+    // Both are read before either is asked about, so that `||` cannot skip one.
+    const hasSettings = readSettings(words, prefix, SOUNDS[layer].settings, sound.settings);
+    const hasPlace = readSettings(words, prefix, placeSettings(layer), sound.place);
+    sound.on = hasSettings || hasPlace;
   }
   return state;
 }

@@ -12,7 +12,7 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - Stickers fill leftover room. They never touch words or controls, and make way when there are more sounds. No sticker appears twice on the page.
 - Dense, like real equipment. Space is there to group things, not to fill the page.
 - One style of control for each kind of action. The list is at the top of `web/style.css`.
-- On a wide screen there are two sides. The left has Play and Stop, the seed, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the screens stay in view.
+- On a wide screen there are two sides. The left has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the screens stay in view.
 - A phone, or any window under 992 pixels wide, gets its own layout: small screens pinned at the top, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
 
 ## How to look
@@ -28,7 +28,7 @@ You review how the Timbrel console looks and feels to use. You look at the real 
    ```
 
 3. Take screenshots at 1024×768, 1440×900, 1920×1080, 768×1024, 375×812 and 812×375. Scroll each side to its end.
-4. Look at every state: silent, playing, every sound on, every sound off, a problem message showing, the longest values, keyboard focus, and the Check this device section open with results. Check each lamp lit and unlit: a tone above 85% volume lights Hot, and moving a dial while playing changes the lamp by the Python.
+4. Look at every state: silent, playing, every sound on, every sound off, a problem message showing, the longest values, keyboard focus, and the Check this device section open with results. Check each lamp lit and unlit: a tone above 89% volume lights Hot, and moving a dial while playing changes the lamp by the Python.
 5. On a phone size, switch sounds on and off. A sound that is off keeps its name and switch and hides its dials. No test checks this.
 6. Zoom in on each kind of control.
 7. Close your tab and stop your server.

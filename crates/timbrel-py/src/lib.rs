@@ -116,12 +116,16 @@ impl Engine {
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
     /// "intensity" or "distance", the "count" or "temperature" of crickets, or the
     /// "brightness" or "swell" of brown noise. It takes a quarter of a second, except that
-    /// each cricket takes up a new temperature at its next chirp. It does nothing if the
-    /// layer's sound has no such setting. For volume, use `set_level`.
+    /// each cricket takes up a new temperature at its next chirp. For loudness, use
+    /// `set_level`.
     ///
-    /// Every sound also has a "pan", from -1 on the left to 1 on the right, a "distance"
-    /// from 0 to 1, and an "echo" from 0 to 1. They are 0 when a sound starts on a silent
-    /// layer. Far sounds are softer, duller and echo more.
+    /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
+    /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,
+    /// but far rain adds no echo. All three are 0 when a sound starts on a silent layer,
+    /// except the distance that `start_rain` is given.
+    ///
+    /// Start the sound first. This does nothing to a silent layer, or if the layer's sound
+    /// has no such setting.
     #[pyo3(signature = (layer, setting, value, *, at = 0))]
     fn set(&mut self, layer: i64, setting: &str, value: f32, at: i64) -> PyResult<()> {
         let setting =
@@ -131,7 +135,8 @@ impl Engine {
         self.schedule(at, Command::Set { layer: layer_index(layer), setting, value })
     }
 
-    /// Glide a playing layer to a new level.
+    /// Glide a playing layer to a new level, from 0 to 1, over 50 ms or over what is left of
+    /// its fade-in.
     #[pyo3(signature = (layer, level, *, at = 0))]
     fn set_level(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetLevel { layer: layer_index(layer), level })
@@ -144,13 +149,14 @@ impl Engine {
     }
 
     /// Glide the place that every echo comes from to a new size: from 0, a room whose echo
-    /// lasts 0.4 seconds, to 1, a valley where it lasts 6. It starts at 0.5.
+    /// lasts 0.4 seconds, to 1, a valley where it lasts 6. It starts at 0.5. Only sounds
+    /// with some echo change.
     #[pyo3(signature = (space, *, at = 0))]
     fn set_space(&mut self, space: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetSpace { space })
     }
 
-    /// Fade a layer out over 1.5 seconds.
+    /// Fade a layer out over 1.5 seconds. Its echo dies away by itself.
     #[pyo3(signature = (layer, *, at = 0))]
     fn stop(&mut self, layer: i64, at: i64) -> PyResult<()> {
         self.schedule(at, Command::Stop { layer: layer_index(layer) })

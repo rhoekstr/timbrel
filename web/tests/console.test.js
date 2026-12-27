@@ -13,7 +13,7 @@ import {
   firstState,
   linkFor,
   masterCommand,
-  placeOf,
+  placeSettings,
   pythonFor,
   startCommands,
   stateFromLink,
@@ -27,7 +27,7 @@ test("the engine accepts every sound and setting on the console", () => {
   const engine = new Engine(bytes, state.seed);
   for (const command of startCommands(state)) engine.send(command);
   for (const [layer, { settings }] of SOUNDS.entries()) {
-    for (const { name, toValue = (dial) => dial } of [...settings, ...placeOf(layer)]) {
+    for (const { name, toValue = (dial) => dial } of [...settings, ...placeSettings(layer)]) {
       for (const dial of [0, 0.5, 1]) engine.send(changeCommand(layer, name, toValue(dial)));
       engine.render();
     }
@@ -38,8 +38,12 @@ test("the engine accepts every sound and setting on the console", () => {
 });
 
 test("each sound has every place dial once", () => {
-  const places = SOUNDS.map((_, layer) => placeOf(layer).map(({ name }) => name).join(" "));
-  assert.deepEqual(places, ["pan echo", ...Array(4).fill("pan distance echo")]);
+  for (const [layer, { name: sound, settings }] of SOUNDS.entries()) {
+    const names = [...settings, ...placeSettings(layer)].map(({ name }) => name);
+    for (const dial of ["pan", "distance", "echo"]) {
+      assert.equal(names.filter((name) => name === dial).length, 1, `${dial} of ${sound}`);
+    }
+  }
 });
 
 test("moving a sound or the whole mix adds a line to the Python, and a word to the link", () => {
@@ -153,7 +157,7 @@ test("a hostile link cannot leave the allowed ranges", () => {
   const values = ["1e999", "-1e999", "-5", "NaN", "", "0x10", "loud", "1,5", "%00", "9".repeat(400)];
   for (const value of values) {
     const words = SOUNDS.flatMap(({ name, settings }, layer) =>
-      [...settings, ...placeOf(layer)].map((setting) => `${name}.${setting.name}=${value}`),
+      [...settings, ...placeSettings(layer)].map((setting) => `${name}.${setting.name}=${value}`),
     );
     words.push(...MASTER.map(({ name }) => `${name}=${value}`));
     const state = stateFromLink(`#v=2&seed=${value}&__proto__.level=1&whale.level=1&${words.join("&")}`);

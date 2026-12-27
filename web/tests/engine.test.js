@@ -46,11 +46,14 @@ test("bad commands say why", () => {
   const rain = { do: "start_rain", layer: 0, intensity: 0.5, distance: 0.5, level: 0.5 };
   assert.throws(() => engine.send({ ...rain, distance: undefined }), /distance must be/);
   const set = { do: "set", layer: 0, setting: "intensity", value: 0.5 };
-  const settings = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell"];
+  const settings = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
+    "pan", "echo"];
   for (const setting of settings) {
     const reason = new RegExp(`^RangeError: ${setting} must be`);
-    assert.throws(() => engine.send({ ...set, setting, value: -1 }), reason);
+    assert.throws(() => engine.send({ ...set, setting, value: -2 }), reason);
   }
+  assert.throws(() => engine.send({ do: "set_volume", volume: 2 }), /volume must be/);
+  assert.throws(() => engine.send({ do: "set_space" }), /space must be/);
   assert.throws(() => engine.send({ ...set, setting: "color" }), /no setting called color/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {

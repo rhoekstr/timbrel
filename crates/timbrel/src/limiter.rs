@@ -4,8 +4,8 @@
 /// speakers a little room.
 const CEILING: f32 = 0.891;
 
-/// How much the volume comes back with each frame, about 3 dB a second. Slow enough that
-/// nobody hears it breathe.
+/// How much the gain comes back with each frame, about 3 dB a second. It is slow so that
+/// the change is hard to hear.
 const RECOVERY: f32 = 1.000_007_2;
 
 /// Turns the whole mix down when it would pass the ceiling, then slowly back up.

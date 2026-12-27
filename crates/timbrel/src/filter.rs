@@ -22,6 +22,14 @@ impl Smoother {
         self.amount = 1.0 - exp2(-(TAU * LOG2_E) * hertz / SAMPLE_RATE as f32);
     }
 
+    /// Ends a tail far too soft to hear, before its numbers get so small that some
+    /// processors slow down.
+    pub(crate) fn settle(&mut self) {
+        if self.value.abs() < 1e-20 {
+            self.value = 0.0;
+        }
+    }
+
     pub(crate) fn next(&mut self, input: f32) -> f32 {
         self.value += self.amount * (input - self.value);
         self.value

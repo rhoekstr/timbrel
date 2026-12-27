@@ -21,11 +21,13 @@ fn measure(name: &str, sound: fn(usize) -> Sound, commands_per_block: usize, is_
             engine
                 .schedule(0, Command::Start { layer, sound: sound(layer), level: 0.1 })
                 .expect("the start is valid");
-            for setting in [Setting::Pan, Setting::Distance, Setting::Echo] {
-                let value = if is_placed { 0.5 } else { 0.0 };
-                engine
-                    .schedule(0, Command::Set { layer, setting, value })
-                    .expect("the setting is valid");
+            // Even a move to where it already is would cost time in the first blocks.
+            if is_placed {
+                for setting in [Setting::Pan, Setting::Distance, Setting::Echo] {
+                    engine
+                        .schedule(0, Command::Set { layer, setting, value: 0.5 })
+                        .expect("the setting is valid");
+                }
             }
         }
         for fastest in &mut fastest {
