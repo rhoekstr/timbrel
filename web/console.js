@@ -1,7 +1,7 @@
 // The console: switches and dials in, sound, pictures and Python out.
 import { measureSpeed, matchesGolden } from "./checks.js";
 import { makeKnob } from "./knob.js";
-import { createAnalyser, runMeters } from "./meters.js";
+import { createAnalysers, runMeters } from "./meters.js";
 import {
   SOUNDS,
   changeCommand,
@@ -25,7 +25,7 @@ const state = stateFromLink(location.hash);
 /** What is playing now, as a promise, because the speakers take a moment to open. */
 let playing;
 /** What the screens show. It outlasts `playing`, so they follow the fade. */
-let analyser;
+let analysers;
 /** The Python on the page. */
 let python;
 
@@ -46,7 +46,7 @@ async function openSpeakers() {
     commands: startCommands(state),
     onProblem: showProblem,
   });
-  return { ...timbrel, analyser: createAnalyser(timbrel.output) };
+  return { ...timbrel, analysers: createAnalysers(timbrel.output) };
 }
 
 async function play() {
@@ -62,7 +62,7 @@ async function play() {
     const timbrel = await opening;
     // Someone may have pressed Stop in the meantime.
     if (playing !== opening) return;
-    analyser = timbrel.analyser;
+    analysers = timbrel.analysers;
     showProblem("");
   } catch (error) {
     if (playing !== opening) return;
@@ -88,7 +88,7 @@ async function stop() {
   for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
   setTimeout(() => {
     timbrel.close();
-    if (analyser === timbrel.analyser) analyser = undefined;
+    if (analysers === timbrel.analysers) analysers = undefined;
   }, FADE_TIME);
 }
 
@@ -96,23 +96,27 @@ function showPlaying() {
   playButton.setAttribute("aria-pressed", String(Boolean(playing)));
   stopButton.setAttribute("aria-pressed", String(!playing));
   document.body.classList.toggle("playing", Boolean(playing));
+  find("#power").classList.toggle("lit", Boolean(playing));
   // Play starts from exactly what the Python says.
-  showMatch(true);
+  if (playing) showMatch("Matches what you hear", true);
+  else showMatch("Ready to play");
 }
 
-/** Says whether the Python still makes the sound that is playing. */
-function showMatch(matches) {
-  find("#match").classList.toggle("lit", Boolean(playing) && matches);
-  find("#match").textContent = !playing
-    ? "Ready to play"
-    : matches ? "Matches what you hear" : "Changed since you pressed Play";
+/** Says how the Python compares with the sound. The lamp is lit only while they match. */
+function showMatch(words, isLit = false) {
+  const match = find("#match");
+  match.classList.toggle("lit", isLit);
+  // The same words written again could be read aloud again.
+  if (match.textContent !== words) match.textContent = words;
 }
 
 function showPython() {
   const before = python;
   python = pythonFor(state);
+  // The dials of a sound that is off are not in the Python, so moving them changes nothing.
   if (python === before) return;
-  if (playing) showMatch(false);
+  // Turning a dial back does not restore the match: the sound has already moved.
+  if (playing) showMatch("Changed since you pressed Play");
   // A line too long for the page wraps with an indent, so each line is its own block.
   const lines = python.split("\n").map((line) => {
     const block = document.createElement("span");
@@ -122,19 +126,18 @@ function showPython() {
   find("#python").replaceChildren(...lines);
 }
 
-/** Adds a sound's stick on one side of the set, and its dials on the other. */
-function addSound({ label, settings }, layer) {
-  const [stick, module] = ["#stick", "#module"].map(
-    (name) => find(name).content.cloneNode(true).firstElementChild,
-  );
+/** Adds a box with a sound's switch and its dials. */
+function addSound({ label, switchStyle, settings }, layer) {
+  const module = find("#module").content.cloneNode(true).firstElementChild;
   const title = module.querySelector("h2");
   title.textContent = label;
   title.id = `sound-${layer}`;
   module.setAttribute("aria-labelledby", title.id);
   module.querySelector(".dials").append(...settings.map((setting) => buildDial(setting, layer)));
 
-  const power = stick.querySelector("input");
-  stick.querySelector(".name").textContent = label;
+  const power = module.querySelector("input");
+  power.setAttribute("aria-label", label);
+  power.classList.add(switchStyle);
   power.checked = state.sounds[layer].on;
   module.classList.toggle("on", power.checked);
   power.addEventListener("change", () => {
@@ -145,7 +148,6 @@ function addSound({ label, settings }, layer) {
       send(power.checked ? startCommand(state, layer) : { do: "stop", layer }),
     );
   });
-  find("#bank").append(stick);
   find("#modules").append(module);
 }
 
@@ -236,7 +238,7 @@ find("#copy-link").addEventListener("click", () => {
 addEventListener("hashchange", () => location.reload());
 find("#run").addEventListener("click", runCheck);
 runMeters(find("#scope"), find("#spectrum"), () => ({
-  analyser,
+  analysers,
   holdWave: find("#hold").checked,
   showPeaks: find("#peaks").checked,
 }), ({ isSounding, isHot }) => {

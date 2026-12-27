@@ -4,7 +4,7 @@
  *
  * Each kind of action has its own kind of control, everywhere on the set:
  *   flipper      starts and stops the whole desk
- *   stick        turns one sound on or off
+ *   switch       turns one sound on or off: a lever, a rocker or a latch, to suit the sound
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   slide        changes what a screen shows, never the sound
@@ -13,7 +13,6 @@
  */
 :root {
   color-scheme: dark;
-  --ground: #14110f;
   --cream: #f4ead2;
   --soot: #1b1511;
   --steel-dark: #4b4640;
@@ -30,7 +29,7 @@
 
 body {
   margin: 0;
-  background: var(--ground);
+  background: var(--black);
   color: var(--cream);
 }
 
@@ -43,13 +42,13 @@ pre {
 }
 
 /*
- * Two sides. On the left, Play and the screens stay put, and the sticks, Python and links
- * scroll below them. On the right, the dials scroll. The style for phones is at the end.
+ * Two sides. On the left, Play, the seed and the screens stay put, and the Python and links
+ * scroll below them. On the right, a box for each sound scrolls. The style for phones is at the end.
  */
 .set {
   --gap: 0.6rem;
   display: grid;
-  grid-template: "header header" "watch settings" "papers settings" minmax(12rem, 1fr) / 1fr 1fr;
+  grid-template: "header header" "watch modules" "papers modules" minmax(12rem, 1fr) / 1fr 1fr;
   gap: var(--gap);
   max-width: 100rem;
   height: 100dvh;
@@ -72,21 +71,20 @@ header {
 .watch {
   display: grid;
   grid-area: watch;
+  grid-template-columns: 1fr auto;
   gap: var(--gap);
 }
 
-.settings,
+#problem,
+.screens {
+  grid-column: 1 / -1;
+}
+
+.modules,
 .papers {
   overflow-y: auto;
   scrollbar-color: var(--steel-dark) var(--black);
   scrollbar-width: thin;
-}
-
-.settings {
-  display: grid;
-  grid-area: settings;
-  grid-template-rows: auto 1fr;
-  gap: var(--gap);
 }
 
 .papers {
@@ -125,8 +123,7 @@ summary {
  * has chipped, and the screws sit on top.
  */
 
-.panel,
-.stick {
+.panel {
   --paint: #26211d;
   --ink: var(--cream);
   position: relative;
@@ -134,6 +131,8 @@ summary {
   border-radius: 0.3rem;
   background:
     linear-gradient(170deg, #ffffff1f, #0000 30% 65%, #00000038),
+    var(--spill, linear-gradient(#0000, #0000)),
+    url("wear.svg") var(--place, 0 0),
     url("grime.svg"),
     var(--paint);
   box-shadow:
@@ -156,68 +155,53 @@ details.panel {
 }
 
 /*
- * Each sound has its own color, on its stick and on its dials. New sounds get the next one,
- * and after six they start again. `--cap` is for the parts you hold and `--glow` for its lamp.
+ * Each sound has one color, on its switch and on its dials. There are six, handed out in
+ * order, and a seventh sound starts again at the first. `--cap` is for the parts you hold and
+ * `--glow` for its lamp.
  */
-.stick:nth-of-type(6n + 1),
-.module:nth-of-type(6n + 1) {
+.module:nth-child(6n + 1) {
   --paint: #17616a;
-  --ink: var(--cream);
   --cap: #f07a2e;
   --glow: #7df3ff;
+  --first: 5;
 }
 
-.stick:nth-of-type(6n + 2),
-.module:nth-of-type(6n + 2) {
+.module:nth-child(6n + 2) {
   --paint: #b02a45;
-  --ink: var(--cream);
   --cap: #f2d64b;
   --glow: #ff9ec4;
+  --first: 0;
 }
 
-.stick:nth-of-type(6n + 3),
-.module:nth-of-type(6n + 3) {
+.module:nth-child(6n + 3) {
   --paint: #dfa42a;
   --ink: var(--soot);
   --cap: #c8352b;
   --glow: #fff27a;
+  --first: 3;
 }
 
-.stick:nth-of-type(6n + 4),
-.module:nth-of-type(6n + 4) {
+.module:nth-child(6n + 4) {
   --paint: #5b3f7d;
-  --ink: var(--cream);
   --cap: #8fd14f;
   --glow: #d9a8ff;
+  --first: 6;
 }
 
-.stick:nth-of-type(6n + 5),
-.module:nth-of-type(6n + 5) {
+.module:nth-child(6n + 5) {
   --paint: #e0703a;
   --ink: var(--soot);
   --cap: #2f8f96;
   --glow: #ffc48a;
+  --first: 1;
 }
 
-.stick:nth-of-type(6n),
-.module:nth-of-type(6n) {
+.module:nth-child(6n) {
   --paint: #86ab55;
   --ink: var(--soot);
   --cap: #e0558f;
   --glow: #c6ff7d;
-}
-
-/* Chips on the rim only, so they never touch a word. */
-.panel::before,
-.stick::before,
-.panel::after {
-  position: absolute;
-  inset: 0;
-  border: 1.5rem solid #0000;
-  border-image: url("chips.svg") 60 repeat;
-  content: "";
-  clip-path: inset(0 round 0.3rem);
-  pointer-events: none;
+  --first: 8;
 }
 
 /* Different rolls of tape */
@@ -233,14 +217,38 @@ details.panel {
   --tape: #1f5f8b;
 }
 
+/* Chips on the rim only, so they never touch a word. */
+.panel::before,
+.panel::after {
+  position: absolute;
+  inset: 0;
+  border: 1.5rem solid #0000;
+  border-image: url("chips.svg") 60 repeat;
+  content: "";
+  clip-path: inset(0 round 0.3rem);
+  pointer-events: none;
+}
+
 /* No two neighbors wear in the same place. */
-.panel:nth-child(even)::before,
-.stick:nth-child(even)::before {
+.panel:nth-child(even) {
+  --place: -37rem -11rem;
+}
+
+.panel:nth-child(3n) {
+  --place: -14rem -28rem;
+}
+
+/* Somebody put a cup down. */
+.module:nth-child(3n) {
+  --spill:
+    radial-gradient(circle at 0.5rem calc(100% - 0.3rem), #0000 2.55rem, #3b1d0a70 2.65rem 2.75rem, #3b1d0a30 2.85rem, #0000 3rem);
+}
+
+.panel:nth-child(even)::before {
   scale: -1 1;
 }
 
-.panel:nth-child(3n)::before,
-.stick:nth-child(3n)::before {
+.panel:nth-child(3n)::before {
   scale: 1 -1;
 }
 
@@ -286,13 +294,18 @@ h1 svg {
 }
 
 header p {
-  flex: 1;
+  flex: 0 1 34rem;
   text-wrap: balance;
+}
+
+header .stickers {
+  --size: 3.25rem;
 }
 
 /* The same mark, in the same corner, as every Awry Labs site. */
 .home {
   order: 1;
+  margin-left: auto;
   padding: 0.75rem 0;
   font: 1.125rem system-ui, sans-serif;
   text-decoration: none;
@@ -300,6 +313,66 @@ header p {
 
 .home:hover {
   text-decoration: underline;
+}
+
+/*
+ * Stickers fill whatever room is left over. One that does not fit wraps out of sight, so they
+ * make way for more sounds. `--first` picks where on the sheet of ten a panel starts.
+ */
+.stickers {
+  --size: 4.25rem;
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-content: start;
+  justify-content: end;
+  align-self: center;
+  min-width: 0;
+  height: var(--size);
+  overflow: hidden;
+}
+
+.stickers i {
+  width: var(--size);
+  height: var(--size);
+  background: url("stickers.svg") calc((var(--first, 0) + var(--shift, 0) + var(--next, 0)) * 100% / 9) 0 / 1000% 100% repeat-x;
+  filter: drop-shadow(0 1px 1px #00000090);
+  scale: 0.92;
+  rotate: -7deg;
+}
+
+.stickers i:nth-child(2) {
+  --next: 1;
+  rotate: 6deg;
+}
+
+.stickers i:nth-child(3) {
+  --next: 2;
+  rotate: -3deg;
+}
+
+.stickers i:nth-child(4) {
+  --next: 3;
+  rotate: 9deg;
+}
+
+.stickers i:nth-child(5) {
+  --next: 4;
+  rotate: -5deg;
+}
+
+.stickers i:nth-child(6) {
+  --next: 5;
+  rotate: 4deg;
+}
+
+/* Not even one fits. */
+@container (width < 5rem) {
+  .stickers i {
+    display: none;
+  }
 }
 
 /* Screens */
@@ -377,12 +450,16 @@ button:disabled {
 
 :focus-visible,
 .knob .control:has(:focus-visible) {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--focus, var(--amber));
   outline-offset: 3px;
 }
 
+/* Amber would be lost on the paler paints, whose words are dark too. */
+.panel {
+  --focus: var(--ink);
+}
+
 /* Clear of the words above and below. */
-.stick input:focus-visible,
 .fader input:focus-visible {
   outline-offset: -3px;
 }
@@ -409,6 +486,7 @@ button:disabled {
   flex: 1;
   min-height: 3rem;
   border: 0;
+  padding: 0;
   font-size: 1.125rem;
   translate: 0;
 }
@@ -440,7 +518,9 @@ button:disabled {
   color: var(--amber);
 }
 
-/* A glass jewel in a steel ring, in front of what it reports. */
+/* Lamps */
+
+/* A glass jewel in a steel ring, in front of what it reports. Each needs a `--glow`. */
 .lamp {
   display: flex;
   gap: 0.5rem;
@@ -459,15 +539,13 @@ button:disabled {
 }
 
 .lit.lamp::before,
-.on > .lamp::before,
-.stick:has(:checked) .lamp::before {
+.on .lamp::before {
   background: radial-gradient(circle at 40% 35%, #fff, var(--glow) 55%);
 }
 
-/* On, and really sounding. */
+/* Between Play and Stop, a lit lamp also glows. Only the Signal lamp checks for sound. */
 .playing .lit.lamp::before,
-.playing .on > .lamp::before,
-.playing .stick:has(:checked) .lamp::before {
+.playing .on .lamp::before {
   box-shadow:
     0 0 0 1px var(--edge),
     0 0 0.8rem 0.15rem var(--glow);
@@ -475,7 +553,7 @@ button:disabled {
 
 .lamps {
   display: flex;
-  gap: 0.9rem;
+  gap: 0.6rem;
 }
 
 .lamps .lamp {
@@ -495,13 +573,6 @@ button:disabled {
   --glow: #5dff8f;
 }
 
-.playing #power::before {
-  background: radial-gradient(circle at 40% 35%, #fff, var(--glow) 55%);
-  box-shadow:
-    0 0 0 1px var(--edge),
-    0 0 0.8rem 0.15rem var(--glow);
-}
-
 #signal {
   --glow: #5fb4ff;
 }
@@ -514,17 +585,23 @@ button:disabled {
   --glow: #ffd75e;
 }
 
+/* Wide enough for the largest seed */
 #seed {
-  width: 12.5rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
+  width: 9.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  /* No little arrows, which would cover the end of a long one. */
+  appearance: textfield;
   border: 2px solid var(--edge);
   border-radius: 0.2rem;
   background: var(--black);
   color: var(--amber);
   font: inherit;
-  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
+}
+
+#seed::-webkit-inner-spin-button {
+  display: none;
 }
 
 #problem:empty {
@@ -538,60 +615,49 @@ button:disabled {
   color: #fff;
 }
 
-/* A stick for each sound, side by side */
-
-.bank {
+/*
+ * A switch, with its lamp beside it, in the same place in every box. All three styles are
+ * checkboxes underneath.
+ */
+.switch {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
-  gap: 0.35rem;
-  padding: 0.5rem;
-}
-
-/* The sticks fill their panel, so there is no rim to screw down. */
-.bank::before,
-.bank::after {
-  content: none;
-}
-
-/* A stick: a chrome lever through a hex nut. Up is on. */
-.stick {
-  display: grid;
-  padding: 0.6rem 0.25rem 0.5rem;
-  grid-template-columns: 100%;
-  align-content: start;
+  gap: 0.2rem;
   justify-items: center;
-  text-align: center;
   font-size: 0.75rem;
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-.stick .name {
-  gap: 0.3rem;
-  margin-top: 0.45rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
+.switch .lamp {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  left: calc(50% - 3.35rem);
 }
 
-.stick input {
+.switch input {
   position: relative;
   appearance: none;
-  width: 3rem;
-  height: 4.25rem;
   margin: 0;
   cursor: inherit;
 }
 
-.stick input::before,
-.stick input::after {
+/* A lever: chrome, through a hex nut. Up is on. */
+.lever {
+  width: 3rem;
+  height: 4.25rem;
+}
+
+.lever::before,
+.lever::after {
   position: absolute;
   left: 50%;
   content: "";
 }
 
 /* The nut, with the dark hole that the lever comes out of. */
-.stick input::before {
+.lever::before {
   top: 50%;
   width: 2.1rem;
   height: 1.85rem;
@@ -603,7 +669,7 @@ button:disabled {
 }
 
 /* The lever tapers toward the nut. Flattening it on the way over looks like a flip. */
-.stick input::after {
+.lever::after {
   bottom: 50%;
   width: 0.85rem;
   height: 2.05rem;
@@ -615,8 +681,57 @@ button:disabled {
   transition: transform 90ms ease-in;
 }
 
-.stick input:checked::after {
+.lever:checked::after {
   transform: translateX(-50%);
+}
+
+/* A rocker, like the one on the back of an amplifier. The half that is down is dark. */
+.rocker {
+  width: 2.5rem;
+  height: 4rem;
+  border: 0.25rem solid #0f0d0b;
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(#fff, #fff) center 22% / 0.18rem 0.7rem no-repeat,
+    radial-gradient(circle, #0000 0.25rem, #fff 0.27rem 0.4rem, #0000 0.43rem) center 0.85rem / 100% 100% no-repeat,
+    linear-gradient(#7a1812, #a3231b 48%, #e2513f 52%, #c5382b 88%, #ff9a86);
+  box-shadow: 0 1px 0 #ffffff50;
+}
+
+.rocker:checked {
+  background:
+    linear-gradient(#fff, #fff) center 22% / 0.18rem 0.7rem no-repeat,
+    radial-gradient(circle, #0000 0.25rem, #fff 0.27rem 0.4rem, #0000 0.43rem) center 0.85rem / 100% 100% no-repeat,
+    linear-gradient(#ffb09c, #ff6a4d 12%, #ff5338 48%, #c02a1c 52%, #8d1d14);
+}
+
+/* A latch: a round button that stays in, and lights up, until it is pressed again. */
+.latch {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-block: 0.25rem;
+  border: 0.35rem solid #8d897e;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fffbe6, #d9cfae 55%, #a3987a);
+  box-shadow:
+    0 0 0 2px var(--edge),
+    inset 0 -0.25rem 0.3rem #00000060,
+    0 0.25rem 0.3rem #00000090;
+}
+
+.latch:checked {
+  border-color: #6f6b62;
+  background: radial-gradient(circle, #fff 15%, var(--glow) 60%, #e0a02c);
+  box-shadow:
+    0 0 0 2px var(--edge),
+    inset 0 0.25rem 0.4rem #00000080;
+}
+
+.playing .latch:checked {
+  box-shadow:
+    0 0 0 2px var(--edge),
+    inset 0 0.25rem 0.4rem #00000080,
+    0 0 1rem 0.2rem var(--glow);
 }
 
 /* A slide: a ribbed tab in a slot. */
@@ -648,7 +763,7 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stick input::after {
+  .lever::after {
     transition: none;
   }
 }
@@ -658,48 +773,72 @@ button:disabled {
 /* The rows share whatever height there is, and the faders grow to fill it. */
 .modules {
   display: flex;
+  grid-area: modules;
   flex-wrap: wrap;
   gap: var(--gap);
 }
 
+/*
+ * One channel strip for each sound: its name and switch, its dials, and stickers in any
+ * room that is left. Dials grow with the panel, up to a long fader.
+ */
 .module {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
 }
 
-.module h2 {
-  align-self: start;
-  margin-bottom: 0.35rem;
+.controls {
+  display: grid;
+  flex: 1000 1 auto;
+  grid-template-columns: auto minmax(max-content, 1fr) minmax(0, 2fr);
+  gap: 0.75rem;
+  max-height: 28rem;
 }
 
-/* As tall as the panel with Play, so that the two sides line up. */
+.strip {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+  min-width: 6.5rem;
+}
+
+.module h2 {
+  max-width: 8rem;
+}
+
+.controls > .stickers {
+  --size: 5rem;
+  justify-content: space-evenly;
+  height: calc(2 * var(--size) + 0.75rem);
+}
+
+/* As many whole rows as fit, even if that is none */
+.rest {
+  --shift: 6;
+  container-type: size;
+  flex: 1 1 0;
+}
+
+.rest .stickers {
+  --size: 5rem;
+  justify-content: space-evenly;
+  height: round(down, 100cqh, var(--size) + 0.75rem);
+}
+
 .general {
-  display: flex;
-  gap: 1rem;
-  min-height: 5.1rem;
-  align-items: center;
+  display: grid;
+  gap: 0.35rem;
+  align-content: center;
 }
 
-.general p {
-  flex: 1;
-  text-wrap: balance;
-}
-
-/* The lamp goes after the name here, where there is room for it. */
-.module h2 {
-  flex-direction: row-reverse;
-}
-
-.hint {
-  display: none;
+.transport,
+.general {
+  padding-inline: 1.25rem;
 }
 
 .dials {
   display: flex;
-  flex: 1;
-  max-height: 18rem;
-  margin-block: auto;
   gap: 0.5rem;
   justify-content: space-evenly;
 }
@@ -761,7 +900,7 @@ button:disabled {
   white-space: nowrap;
 }
 
-/* The little windows light up when their sound is playing. */
+/* The little windows light up when their sound is switched on and Play is pressed. */
 .playing .on .value {
   color: var(--amber);
   text-shadow: 0 0 0.5rem #ffb43c80;
@@ -890,13 +1029,15 @@ button:disabled {
   gap: 0.75rem;
 }
 
-/* Stickers from bands nobody remembers, in the empty corner by the title */
-.readout::after {
-  inset: 0.5rem 2rem auto auto;
-  width: 11rem;
-  height: 4.4rem;
-  border: 0;
-  background: url("stickers.svg") center / contain no-repeat;
+.heading {
+  display: grid;
+  grid-template: "title stickers" auto "match stickers" auto / auto 1fr;
+  gap: 0.5rem 1.5rem;
+}
+
+.heading .stickers {
+  --first: 7;
+  grid-area: stickers;
 }
 
 pre {
@@ -942,8 +1083,16 @@ a {
 }
 
 footer.panel {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
   min-height: 3.25rem;
   padding-block: 0;
+}
+
+footer .stickers {
+  --size: 3.25rem;
+  --first: 4;
 }
 
 footer a {
@@ -955,7 +1104,7 @@ footer a {
  * A phone, or any narrow window: one page to scroll. The screens stay at the top and
  * Play at the bottom, in reach of a thumb. Only sounds that are on show their dials.
  */
-@media (width < 56rem) {
+@media (width < 62rem) {
   .set {
     display: flex;
     flex-direction: column;
@@ -970,12 +1119,13 @@ footer a {
     display: contents;
   }
 
-  .settings {
+  .general,
+  .modules {
     order: 1;
     overflow: visible;
   }
 
-  .papers > :not(.bank) {
+  .papers > * {
     order: 2;
   }
 
@@ -989,17 +1139,18 @@ footer a {
   }
 
   .general {
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    min-height: 0;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  #seed {
+    width: 100%;
+    min-height: 2.75rem;
   }
 
   .panel {
     padding: 0.6rem 1rem;
-  }
-
-  .bank {
-    padding: 0.4rem;
   }
 
   /* No room for screws. */
@@ -1030,6 +1181,20 @@ footer a {
     flex-basis: 100%;
   }
 
+  header .stickers,
+  .controls > .stickers,
+  .rest {
+    display: none;
+  }
+
+  .heading {
+    grid-template: "title" auto "match" auto / auto;
+  }
+
+  .heading .stickers {
+    display: none;
+  }
+
   .screens {
     position: sticky;
     top: 0;
@@ -1058,23 +1223,40 @@ footer a {
     margin-top: auto;
   }
 
+  /* The switch goes to the right of the name. A sound that is off is only that one row. */
   .module {
     flex-basis: 100%;
   }
 
-  .module:not(.on) {
+  .controls {
+    grid-template: auto / auto;
+    max-height: none;
+  }
+
+  .strip {
+    grid-template: auto / 1fr auto;
+    align-items: center;
+  }
+
+  .module h2 {
+    max-width: none;
+  }
+
+  .switch {
+    width: 7rem;
+  }
+
+  .switch span:not(.lamp) {
     display: none;
   }
 
-  .settings:not(:has(.on)) .hint {
-    display: block;
-    flex-basis: 100%;
+  .module:not(.on) .dials {
+    display: none;
   }
 
   .dials {
     flex-direction: column;
     gap: 0.4rem;
-    max-height: none;
   }
 
   .dial.fader,
@@ -1120,7 +1302,7 @@ footer a {
   /* A phone on its side has no height to spare for pinned screens. */
   @media (height < 30rem) {
     .screens {
-      position: static;
+      position: relative;
     }
   }
 }

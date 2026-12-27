@@ -6,27 +6,31 @@ const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"
 
 /**
  * Add new sounds at the end: a sound's place is its layer, and the layer is part of what
- * the seed decides.
+ * the seed decides. Its color comes from its place too, in style.css.
  *
  * `name` matches the command in web/engine.js and in Python, and so does the name of
  * each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the
  * two differ, and `toDial` turns it back. An amount gets a fader. Something you tune
- * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`.
+ * gets a knob, marked `isTuned`. A setting runs from 0 to 1
+ * unless it has a `range`. `switchStyle` is the look of its on/off switch, whichever suits
+ * the sound: a `lever`, a `rocker` or a `latch`.
  */
 export const SOUNDS = [
   {
     name: "rain",
     label: "Rain",
+    switchStyle: "lever",
     settings: [
       { name: "intensity", label: "Intensity", ends: ["Drizzle", "Downpour"], value: 0.45, show: percent },
       { name: "distance", label: "Distance", ends: ["All around", "Far away"], value: 0.1, show: percent },
       level(0.8),
     ],
   },
-  { name: "noise", label: "Noise", settings: [level(0.1)] },
+  { name: "noise", label: "Noise", switchStyle: "rocker", settings: [level(0.1)] },
   {
     name: "tone",
     label: "Tone",
+    switchStyle: "latch",
     settings: [
       {
         name: "hertz",

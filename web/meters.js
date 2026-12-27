@@ -18,6 +18,8 @@ const PEAK_FALL = 7;
 /** How far a bar falls each second, in lights. */
 const BAR_FALL = 40;
 
+/** How many of the latest samples the scope and the lamps look at. */
+const WAVE = 2048;
 /** How many samples cross the scope. */
 const SHOWN = 1024;
 /** The most a quiet sound is magnified. */
@@ -25,19 +27,35 @@ const MAX_ZOOM = 12;
 
 /** The quietest peak that counts as a sound, about 60 decibels below full. */
 const SOUNDING = 0.001;
-/** Peaks above this are close to the limit of 1, where a sound starts to break up. */
+/** A peak above this, in either ear, is close to the limit of 1, where sound breaks up. */
 const HOT = 0.85;
-/** How long a lamp stays lit after a peak, in milliseconds, so nobody misses it. */
+/**
+ * How long a lamp stays lit after a peak, in milliseconds, so that it can be seen. For
+ * people who ask for less movement the page looks less often, and can miss a short one.
+ */
 const LAMP_TIME = 700;
 
-/** Listens to an audio node on behalf of the screens. */
-export function createAnalyser(output) {
-  const analyser = new AnalyserNode(output.context, {
-    fftSize: 2 * SLICES,
-    smoothingTimeConstant: 0.6,
+/**
+ * Listens to an audio node on behalf of the screens and lamps. An analyser hears the average
+ * of both ears, which hides one that is too loud, so each ear has its own as well.
+ */
+export function createAnalysers(output) {
+  const { context } = output;
+  const both = new AnalyserNode(context, { fftSize: 2 * SLICES, smoothingTimeConstant: 0.6 });
+  output.connect(both);
+  const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
+  output.connect(splitter);
+  const ears = [0, 1].map((ear) => {
+    const analyser = new AnalyserNode(context, { fftSize: WAVE });
+    splitter.connect(analyser, ear);
+    return analyser;
   });
-  output.connect(analyser);
-  return analyser;
+  return { both, ears };
+}
+
+/** The furthest the wave gets from zero. */
+export function peakOf(wave) {
+  return wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
 }
 
 /** The loudness of each band in decibels. Each one is an equal step for the ear. */
@@ -61,12 +79,12 @@ export function findTrigger(wave, latest) {
 }
 
 /**
- * Draws both screens until the page closes. `getView` gives the analyser to listen
+ * Draws both screens until the page closes. `getView` gives the analysers to listen
  * to, or none if all is silent, and how the two switches under the screens are set.
  * `showLamps` hears whether there is a sound and whether it is close to the limit.
  */
 export function runMeters(scope, spectrum, getView, showLamps) {
-  const wave = new Float32Array(2048);
+  const wave = new Float32Array(WAVE);
   const slices = new Float32Array(SLICES);
   const heights = new Float32Array(BANDS);
   const peaks = new Float32Array(BANDS);
@@ -83,22 +101,27 @@ export function runMeters(scope, spectrum, getView, showLamps) {
     const seconds = Math.min(now - before, 500) / 1000;
     before = now;
 
-    const { analyser, holdWave, showPeaks } = getView();
-    // Once everything has faded, the picture stays as it is, which saves battery.
-    const isStill = !analyser && !holdWave && peaks.every((peak) => peak === 0) && now - lastSound > LAMP_TIME;
+    const { analysers, holdWave, showPeaks } = getView();
+    // Once everything has faded and the lamps are out, the picture stays as it is, which saves battery.
+    const isStill = !analysers && !holdWave && peaks.every((peak) => peak === 0) && now - lastSound > LAMP_TIME;
     if (isStill && wasStill && fits(scope) && fits(spectrum)) return;
     wasStill = isStill;
-    if (analyser) {
-      analyser.getFloatTimeDomainData(wave);
-      analyser.getFloatFrequencyData(slices);
+    let loudestEar = 0;
+    if (analysers) {
+      for (const ear of analysers.ears) {
+        ear.getFloatTimeDomainData(wave);
+        loudestEar = Math.max(loudestEar, peakOf(wave));
+      }
+      analysers.both.getFloatTimeDomainData(wave);
+      analysers.both.getFloatFrequencyData(slices);
     } else {
       wave.fill(0);
       slices.fill(-Infinity);
     }
-    const loudest = wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
-    if (loudest > SOUNDING) lastSound = now;
-    if (loudest > HOT) lastHot = now;
+    if (loudestEar > SOUNDING) lastSound = now;
+    if (loudestEar > HOT) lastHot = now;
     showLamps({ isSounding: now - lastSound < LAMP_TIME, isHot: now - lastHot < LAMP_TIME });
+    const loudest = peakOf(wave);
     // Quiet sounds are magnified, slowly enough that single drops still stand out.
     zoom += (Math.min(0.8 / Math.max(loudest, 1e-6), MAX_ZOOM) - zoom) * Math.min(1, seconds * 1.5);
     if (!holdWave) drawScope(scope, wave, Math.min(zoom, 0.95 / Math.max(loudest, 1e-6)));

@@ -30,7 +30,7 @@ Check each finding before acting on it. Fix the real ones, rerun every test, and
 
 ## The console
 
-`web/` holds a console styled as the battered mixing desk of a punk studio. No sound or setting is finished until it has a switch or knob there, and the Python shown beside it matches. To add a sound: write it in `crates/timbrel/src`, add it to `command.rs` and `layer.rs`, pass it through `crates/timbrel-py`, `_engine.pyi`, `crates/timbrel-wasm` and `web/engine.js`, add a file to `tests/golden`, then add an entry to `web/sounds.js`. Each kind of action has one style of control, listed at the top of `web/style.css`. Each sound has its own color there, and every lamp reports something true.
+`web/` holds a console styled as the battered mixing desk of a punk studio. No sound or setting is finished until it has a switch or knob there, and the Python shown beside it matches. To add a sound: write it in `crates/timbrel/src`, add it to `command.rs` and `layer.rs`, pass it through `crates/timbrel-py`, `_engine.pyi`, `crates/timbrel-wasm` and `web/engine.js`, add a file to `tests/golden`, then add an entry to `web/sounds.js`. Each kind of action has one style of control, listed at the top of `web/style.css`. On/off switches are the exception: Robert wants each sound to have one that suits it, in the same box as its dials. Each sound gets the next of six colors there by itself, for its whole box, and every lamp reports something true.
 
 ## Checking your work
 
