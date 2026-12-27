@@ -42,7 +42,8 @@ export const MASTER = [
  * gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
  * with no `ends`, the words at each end of its scale, gets a small knob.
  * `switchStyle` is the look of its on/off switch, whichever suits the sound: a `lever`,
- * a `rocker`, a `latch`, a `chain`, a `breaker`, a `vane` or a `float`.
+ * a `rocker`, a `latch`, a `chain`, a `breaker`, a `vane`, a `float`,
+ * a `spigot` or a `burner`.
  */
 export const SOUNDS = [
   {
@@ -126,6 +127,25 @@ export const SOUNDS = [
     switchStyle: "float",
     settings: [
       { name: "size", label: "Wave size", ends: ["Lapping", "Crashing"], value: 0.6, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "stream",
+    label: "Stream",
+    switchStyle: "spigot",
+    settings: [
+      { name: "flow", label: "Flow", ends: ["Trickle", "Rush"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "fire",
+    label: "Fire",
+    switchStyle: "burner",
+    settings: [
+      { name: "size", label: "Size", ends: ["Embers", "Bonfire"], value: 0.5, show: percent },
+      { name: "crackle", label: "Crackle", ends: ["None", "Snapping"], value: 0.5, show: percent },
       level(0.7),
     ],
   },

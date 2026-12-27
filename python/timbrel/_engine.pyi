@@ -26,6 +26,10 @@ class Engine:
         self, layer: int, *, strength: float, gustiness: float, level: float, at: int = 0
     ) -> None: ...
     def start_surf(self, layer: int, *, size: float, level: float, at: int = 0) -> None: ...
+    def start_stream(self, layer: int, *, flow: float, level: float, at: int = 0) -> None: ...
+    def start_fire(
+        self, layer: int, *, size: float, crackle: float, level: float, at: int = 0
+    ) -> None: ...
     def set(
         self,
         layer: int,
@@ -40,6 +44,8 @@ class Engine:
             "strength",
             "gustiness",
             "size",
+            "flow",
+            "crackle",
             "pan",
             "echo",
         ],

@@ -4,10 +4,12 @@ use crate::SAMPLE_RATE;
 use crate::brown_noise::BrownNoise;
 use crate::command::{Setting, Sound};
 use crate::crickets::Crickets;
+use crate::fire::Fire;
 use crate::glide::Glide;
 use crate::place::Place;
 use crate::rain::Rain;
 use crate::random::Random;
+use crate::stream::Stream;
 use crate::surf::Surf;
 use crate::tone::Tone;
 use crate::wind::Wind;
@@ -37,6 +39,8 @@ enum Voice {
     BrownNoise(BrownNoise),
     Wind(Wind),
     Surf(Surf),
+    Stream(Stream),
+    Fire(Fire),
 }
 
 impl Voice {
@@ -57,6 +61,8 @@ impl Voice {
                 Self::Wind(Wind::new(strength, gustiness, random))
             }
             Sound::Surf { size } => Self::Surf(Surf::new(size, random)),
+            Sound::Stream { flow } => Self::Stream(Stream::new(flow, random)),
+            Sound::Fire { size, crackle } => Self::Fire(Fire::new(size, crackle, random)),
         }
     }
 }
@@ -98,6 +104,11 @@ impl Layer {
                 wind.set_gustiness(gustiness);
             }
             (Voice::Surf(surf), Sound::Surf { size }) => surf.set_size(size),
+            (Voice::Stream(stream), Sound::Stream { flow }) => stream.set_flow(flow),
+            (Voice::Fire(fire), Sound::Fire { size, crackle }) => {
+                fire.set_size(size);
+                fire.set_crackle(crackle);
+            }
             _ => return false,
         }
         self.stopping = false;
@@ -117,6 +128,9 @@ impl Layer {
             (Voice::Wind(wind), Setting::Strength) => wind.set_strength(value),
             (Voice::Wind(wind), Setting::Gustiness) => wind.set_gustiness(value),
             (Voice::Surf(surf), Setting::Size) => surf.set_size(value),
+            (Voice::Stream(stream), Setting::Flow) => stream.set_flow(value),
+            (Voice::Fire(fire), Setting::Size) => fire.set_size(value),
+            (Voice::Fire(fire), Setting::Crackle) => fire.set_crackle(value),
             (_, Setting::Distance) => self.place.set_distance(value),
             (_, Setting::Pan) => self.place.set_pan(value),
             (_, Setting::Echo) => self.place.set_echo(value),
@@ -173,6 +187,8 @@ impl Layer {
             Voice::BrownNoise(noise) => fill(frames, gain, || noise.next()),
             Voice::Wind(wind) => fill(frames, gain, || wind.next()),
             Voice::Surf(surf) => fill(frames, gain, || surf.next()),
+            Voice::Stream(stream) => fill(frames, gain, || stream.next()),
+            Voice::Fire(fire) => fill(frames, gain, || fire.next()),
         }
         // Infinity and NaN each turn a sum into something that is not finite.
         if !frames.iter().flatten().sum::<f32>().is_finite() {

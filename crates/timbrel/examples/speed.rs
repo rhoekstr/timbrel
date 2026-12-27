@@ -56,6 +56,8 @@ fn main() {
     let brown_noise = |_: usize| Sound::BrownNoise { brightness: 0.5, swell: 1.0 };
     let wind = |_: usize| Sound::Wind { strength: 1.0, gustiness: 1.0 };
     let surf = |_: usize| Sound::Surf { size: 0.0 };
+    let stream = |_: usize| Sound::Stream { flow: 1.0 };
+    let fire = |_: usize| Sound::Fire { size: 1.0, crackle: 1.0 };
     measure("16 noises", noise, 0, false);
     measure("16 tones", tone, 0, false);
     measure("16 downpours", downpour, 0, false);
@@ -64,6 +66,8 @@ fn main() {
     measure("16 brown noises", brown_noise, 0, false);
     measure("16 winds", wind, 0, false);
     measure("16 shores", surf, 0, false);
+    measure("16 streams", stream, 0, false);
+    measure("16 fires", fire, 0, false);
     measure("16 noises, all placed", noise, 0, true);
     measure("16 fields of 24 crickets, all placed", crickets, 0, true);
     measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS, false);

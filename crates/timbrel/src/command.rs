@@ -53,6 +53,18 @@ pub enum Sound {
         /// From small waves every 4 to 8 seconds, to big ones every 8 to 14.
         size: f32,
     },
+    /// Water running over stones.
+    Stream {
+        /// From a trickle, about 40 bubbles a second, to a rush, about 400 and deeper.
+        flow: f32,
+    },
+    /// A wood fire. Both settings run from 0 to 1.
+    Fire {
+        /// From a few flames to a bonfire: louder and deeper.
+        size: f32,
+        /// From flames alone to wood that never stops snapping.
+        crackle: f32,
+    },
 }
 
 /// Something about a sound that can change while it plays.
@@ -78,8 +90,12 @@ pub enum Setting {
     Strength,
     /// How much the wind comes in gusts, from 0 to 1.
     Gustiness,
-    /// How big the waves are, from 0 to 1.
+    /// How big the waves or the fire are, from 0 to 1.
     Size,
+    /// How much water runs in the stream, from 0 to 1.
+    Flow,
+    /// How much the fire crackles, from 0 to 1.
+    Crackle,
     /// Where any sound is, from -1, all on the left, to 1, all on the right.
     Pan,
     /// How much of any sound goes to the echo they share, from 0 to 1.
@@ -217,6 +233,11 @@ impl Command {
                         Setting::Gustiness.check(gustiness)
                     }
                     Sound::Surf { size } => Setting::Size.check(size),
+                    Sound::Stream { flow } => Setting::Flow.check(flow),
+                    Sound::Fire { size, crackle } => {
+                        Setting::Size.check(size)?;
+                        Setting::Crackle.check(crackle)
+                    }
                 }
             }
             Self::SetLevel { level, .. } => check(level, CommandError::LevelOutOfRange),
@@ -230,7 +251,7 @@ impl Command {
 
 impl Setting {
     /// Every setting there is.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 14] = [
         Self::Hertz,
         Self::Intensity,
         Self::Distance,
@@ -241,6 +262,8 @@ impl Setting {
         Self::Strength,
         Self::Gustiness,
         Self::Size,
+        Self::Flow,
+        Self::Crackle,
         Self::Pan,
         Self::Echo,
     ];
@@ -258,6 +281,8 @@ impl Setting {
             Self::Strength => "strength",
             Self::Gustiness => "gustiness",
             Self::Size => "size",
+            Self::Flow => "flow",
+            Self::Crackle => "crackle",
             Self::Pan => "pan",
             Self::Echo => "echo",
         }

@@ -101,6 +101,16 @@ extern "C" fn start_surf(at: f64, layer: usize, size: f32, level: f32) -> u32 {
     schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
 }
 
+#[unsafe(no_mangle)]
+extern "C" fn start_stream(at: f64, layer: usize, flow: f32, level: f32) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::Stream { flow }, level })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn start_fire(at: f64, layer: usize, size: f32, crackle: f32, level: f32) -> u32 {
+    schedule(at, Command::Start { layer, sound: Sound::Fire { size, crackle }, level })
+}
+
 /// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
 #[unsafe(no_mangle)]
 extern "C" fn set(at: f64, layer: usize, setting: usize, value: f32) -> u32 {

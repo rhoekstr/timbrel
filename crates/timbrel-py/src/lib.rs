@@ -137,11 +137,35 @@ impl Engine {
         self.schedule(at, Command::Start { layer, sound: Sound::Surf { size }, level })
     }
 
+    /// Fade in a stream over 1.5 seconds. Flow runs from a trickle at 0 to a rush at 1.
+    #[pyo3(signature = (layer, *, flow, level, at = 0))]
+    fn start_stream(&mut self, layer: i64, flow: f32, level: f32, at: i64) -> PyResult<()> {
+        let layer = layer_index(layer);
+        self.schedule(at, Command::Start { layer, sound: Sound::Stream { flow }, level })
+    }
+
+    /// Fade in a wood fire over 1.5 seconds. Size runs from a few flames at 0 to a bonfire
+    /// at 1, and crackle from flames alone at 0 to wood that never stops snapping at 1.
+    #[pyo3(signature = (layer, *, size, crackle, level, at = 0))]
+    fn start_fire(
+        &mut self,
+        layer: i64,
+        size: f32,
+        crackle: f32,
+        level: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        let layer = layer_index(layer);
+        let sound = Sound::Fire { size, crackle };
+        self.schedule(at, Command::Start { layer, sound, level })
+    }
+
     /// Glide one setting of a playing sound to a new value: a tone's "hertz", rain's
     /// "intensity" or "distance", the "count" or "temperature" of crickets, the
-    /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, or
-    /// the "size" of surf. It takes a quarter of a second, except that each cricket takes
-    /// up a new temperature at its next chirp. For loudness, use `set_level`.
+    /// "brightness" or "swell" of brown noise, the "strength" or "gustiness" of wind, the
+    /// "size" of surf or a fire, the "crackle" of a fire, or the "flow" of a stream. It takes
+    /// a quarter of a second, except that each cricket takes up a new temperature at its next
+    /// chirp. For loudness, use `set_level`.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
     /// 0 to 1, and a "distance" from 0 to 1. Far sounds are softer, duller and echo more,

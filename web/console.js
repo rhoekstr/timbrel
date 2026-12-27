@@ -216,7 +216,7 @@ async function runCheck({ currentTarget: button }) {
   try {
     const [bytes, ...goldens] = await Promise.all([
       fetchBytes("timbrel.wasm"),
-      ...["plumbing.json", "rain.json", "night.json", "mix.json", "shore.json"].map(async (name) => (await fetch(name)).json()),
+      ...["plumbing.json", "rain.json", "night.json", "mix.json", "shore.json", "camp.json"].map(async (name) => (await fetch(name)).json()),
     ]);
     const matches = await Promise.all(goldens.map((golden) => matchesGolden(bytes, golden)));
     const speed = await measureSpeed(bytes);

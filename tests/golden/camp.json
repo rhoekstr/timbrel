@@ -1,0 +1,20 @@
+{
+  "about": "A stream and a fire with changing settings, some of them placed.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start_stream", "layer": 0, "flow": 0.5, "level": 0.7 },
+    { "at": 1003, "do": "start_fire", "layer": 1, "size": 0.5, "crackle": 0.5, "level": 0.7 },
+    { "at": 90001, "do": "set", "layer": 0, "setting": "flow", "value": 1 },
+    { "at": 120000, "do": "set", "layer": 1, "setting": "crackle", "value": 1 },
+    { "at": 150000, "do": "set", "layer": 0, "setting": "echo", "value": 0.5 },
+    { "at": 200000, "do": "set", "layer": 1, "setting": "size", "value": 1 },
+    { "at": 250000, "do": "stop", "layer": 0 },
+    { "at": 260000, "do": "start_stream", "layer": 0, "flow": 0, "level": 1 },
+    { "at": 300000, "do": "set", "layer": 1, "setting": "crackle", "value": 0 },
+    { "at": 400000, "do": "start_fire", "layer": 1, "size": 0.2, "crackle": 0.7, "level": 1 }
+  ],
+  "blocks_to_sha256": {
+    "3750": "79bb9825375e9386330a33197b26a9903c9d749b5c47fd4e244b9439ec63990b",
+    "675000": "c927d194bba2edf001333d76e805c615277a6b38f097dbdfc8560962421b99fe"
+  }
+}

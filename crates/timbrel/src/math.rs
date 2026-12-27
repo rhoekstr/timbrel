@@ -3,6 +3,9 @@
 /// A quarter of a turn, for phases where the full range of `u32` is one turn.
 pub(crate) const QUARTER_TURN: u32 = 1 << 30;
 
+/// A whole turn, in the same units.
+pub(crate) const TURN: f32 = 4_294_967_296.0;
+
 /// Cosine of a phase. See [`sine`].
 pub(crate) fn cosine(phase: u32) -> f32 {
     sine(phase.wrapping_add(QUARTER_TURN))

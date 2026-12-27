@@ -23,13 +23,15 @@ const REFUSALS = [
   "strength must be from 0 to 1",
   "gustiness must be from 0 to 1",
   "size must be from 0 to 1",
+  "flow must be from 0 to 1",
+  "crackle must be from 0 to 1",
   "pan must be from -1 to 1",
   "echo must be from 0 to 1",
 ];
 
 /** Settings that `set` can change, in the order the engine lists them. */
 const SETTINGS = ["hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
-  "strength", "gustiness", "size", "pan", "echo"];
+  "strength", "gustiness", "size", "flow", "crackle", "pan", "echo"];
 
 export class Engine {
   #wasm;
@@ -55,11 +57,12 @@ export class Engine {
   /**
    * Queues a command for the frame `at`. Leave `at` out to mean the next block.
    * @param {{do: "start_tone" | "start_noise" | "start_rain" | "start_crickets" |
-   *   "start_brown_noise" | "start_wind" | "start_surf" | "set" | "set_level" | "stop" | "set_volume" | "set_space",
+   *   "start_brown_noise" | "start_wind" | "start_surf" | "start_stream" |
+   *   "start_fire" | "set" | "set_level" | "stop" | "set_volume" | "set_space",
    *   layer?: number, at?: number, volume?: number, space?: number,
    *   level?: number, hertz?: number, intensity?: number, distance?: number, count?: number,
    *   temperature?: number, brightness?: number, swell?: number, strength?: number,
-   *   gustiness?: number, size?: number, setting?: string, value?: number}} command `setting` is one of `SETTINGS`.
+   *   gustiness?: number, size?: number, flow?: number, crackle?: number, setting?: string, value?: number}} command `setting` is one of `SETTINGS`.
    */
   send({ do: action, layer, at = 0, ...settings }) {
     const isForAll = action === "set_volume" || action === "set_space";
@@ -90,6 +93,10 @@ export class Engine {
         return this.#wasm.start_wind(at, layer, sound.strength, sound.gustiness, level);
       case "start_surf":
         return this.#wasm.start_surf(at, layer, sound.size, level);
+      case "start_stream":
+        return this.#wasm.start_stream(at, layer, sound.flow, level);
+      case "start_fire":
+        return this.#wasm.start_fire(at, layer, sound.size, sound.crackle, level);
       case "set":
         if (!SETTINGS.includes(setting)) {
           throw new RangeError(`there is no setting called ${setting}`);

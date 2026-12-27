@@ -2,8 +2,10 @@
 
 mod brown_noise;
 mod crickets;
+mod fire;
 mod mixer;
 mod rain;
+mod stream;
 mod surf;
 mod wind;
 

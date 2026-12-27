@@ -12,14 +12,11 @@ use crate::drift::Drift;
 use crate::filter::Resonator;
 use crate::glide::Glide;
 use crate::layer::{SETTING_FRAMES, UPDATE_FRAMES, UPDATES_PER_SECOND};
-use crate::math::{QUARTER_TURN, cosine, exp2, sine};
+use crate::math::{QUARTER_TURN, TURN, cosine, exp2, sine};
 use crate::random::Random;
 
 /// The most crickets there can be. `Setting::Count` has the same limit.
 pub(crate) const MAX_CRICKETS: usize = 24;
-
-/// A whole turn, in the units of a phase.
-const TURN: f32 = 4_294_967_296.0;
 
 pub(crate) struct Crickets {
     /// Whole crickets, and a last one that is part of the way in.

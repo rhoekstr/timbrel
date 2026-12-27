@@ -110,7 +110,7 @@ function moveDial(layer, valueAsNumber) {
 }
 
 test("each sound has a box with its name, its own switch and its dials", () => {
-  const names = ["Rain", "White noise", "Tone", "Crickets", "Brown noise", "Wind", "Surf"];
+  const names = ["Rain", "White noise", "Tone", "Crickets", "Brown noise", "Wind", "Surf", "Stream", "Fire"];
   assert.deepEqual(modules.map((module) => module.querySelector("h2").textContent), names);
   assert.deepEqual(switches.map((power) => power.attributes["aria-label"]), names);
   const styles = SOUNDS.map(({ switchStyle }) => switchStyle);
@@ -119,8 +119,8 @@ test("each sound has a box with its name, its own switch and its dials", () => {
   for (const module of modules) {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
-  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 3, 3, 2]);
-  assert.deepEqual(modules.map((module) => module.querySelector(".mix").children.length), [2, 3, 3, 3, 3, 3, 3]);
+  assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 3, 3, 2, 2, 3]);
+  assert.deepEqual(modules.map((module) => module.querySelector(".mix").children.length), [2, 3, 3, 3, 3, 3, 3, 3, 3]);
   assert.equal(page.querySelector("#master").children.length, 2);
 });
 
