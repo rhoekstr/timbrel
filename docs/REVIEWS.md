@@ -200,6 +200,8 @@ Robert listened first. A hot, crowded field sounded mechanical, so each cricket'
 | Three cricket tests passed with every chirp alike, every cricket dead center, or a chirp cut off | New tests measure whole chirps, and compare a changed field with an unchanged twin. They catch all three |
 | A swell that jumped at once got past every test | A test for it |
 | Swapping two of the web's error messages got past every test | A test sends every setting a bad number |
+| No test held the four new settings to their ranges, or started brown noise a second time | Tests for both. The `night` test piece has one more command, so its fingerprints changed though the engine did not |
+| "Same sound as on file" never checked the new sounds | It checks the `night` piece too |
 | "Check this device" timed downpours, though crickets take longer | It times sixteen full fields of crickets |
 | The engine mixed in the zeros of crickets that were silent | It skips them, with the same bits |
 | Tests took 45 seconds, because they ran the engine unoptimized | It is optimized for tests, and overflow is still checked. They take 3 |
@@ -226,6 +228,8 @@ In WebAssembly, crickets take about 112 on average and 140 at worst. The engine 
 
 Waves come every 7 to 13 seconds. Their tops are as loud as steady brown noise, and the lulls are 9 decibels softer at half Swell and 18 at full.
 
+To look for anything loud or broken, the review rendered 96 hours of both sounds in every corner of their dials, then eight hours without a break for each of eight seeds. Every sample was a number, and the highest peaks were 0.74 for brown noise and 0.38 for crickets, where 1 is the limit. Forty random scripts gave the same bits in Rust and WebAssembly. No phone, Safari or Firefox has been tried.
+
 ### Left alone, and why
 
 | Suggestion | Reason |
@@ -233,3 +237,4 @@ Waves come every 7 to 13 seconds. Their tops are as loud as steady brown noise, 
 | Work out one cricket at a time, which takes a third off in WebAssembly | Forty more lines and a second way to write a sound. Waiting for a phone that struggles |
 | Stop crickets that are turned down | They keep time while silent, so stopping them would change the sound |
 | Four ways to shorten the code that change the sound a little | Robert liked what he heard |
+| Make a new temperature take hold at once | It waits for each cricket's next chirp, so none is cut off. With one cricket on a cold night that can take 14 seconds, which is for Robert to judge |
