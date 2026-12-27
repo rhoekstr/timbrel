@@ -96,3 +96,49 @@ One full downpour peaked at 0.955 in 40 hours of sound, so it does not clip, but
 | Lay drops out field by field | A third faster native, but 45% slower in WebAssembly. Look again if an iPhone app needs it |
 | Name every number that shapes the rain | They are tuned together. A comment says how to read them, and Robert's ears come first |
 | Test the page's Play and Stop in Node | It would mostly test stand-ins. They are tried in a real browser, with the output muted |
+
+## The downpour and the two-sided console, December 26, 2026
+
+Robert heard static in a downpour, and asked for a layout that keeps the screens in view. Six reviewers looked at the result, one of them new: it looks only at the page's spacing and style.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| On a small laptop, or with 14 sounds, the screens scrolled out of view | The switches scroll with the Python. The page fits its window down to 576 pixels tall |
+| On a phone, a problem message appeared where nobody would see it | It stays just above Play |
+| Long names of sounds ran into each other, and a long seed was cut off | Smaller names, a wider seed box |
+| Some words were too faint, and the focus ring crossed out others | Darker paint, a tighter ring |
+| Before Play, sounds that are on and off looked the same on the right side | A small lamp by each name |
+| Dials took more room than they needed | About a fifth less with 14 sounds |
+| One control had three names, and the fader's cap was drawn in four places | One name, one place |
+| The code said a downpour never reaches the ceiling. It can, very rarely | The comment gives the measured figure |
+| Notes said a downpour has fewer drops than lighter rain, and that the screens never leave a phone | Corrected |
+| 23 of 32 deliberate bugs in the new code got past every test, fingerprints aside. The whole patter could vanish | New tests catch 17 of them. Most of the rest are matters of taste |
+| The design reviewer was told to mute the page too late, in a way that would have blanked the screens | It mutes first, and only the speakers |
+
+### Measured
+
+High ticks that stand out by more than 6 decibels, each second: 17 in medium rain, 2 in the old downpour, and about 26 in the new one. White noise has none. The new downpour is about 4 decibels quieter than the old. Up to half intensity the samples did not change, but medium rain that swells past half by itself picks up a little of the new layers.
+
+On an Apple M4, one block of sixteen layers, in microseconds. A block has 2,667.
+
+| | Average | Slowest |
+| --- | --- | --- |
+| Downpours, native | 42 | 51 |
+| Downpours, WebAssembly in Node | 52 | 62 |
+| Medium rain, native | 20 | 22 |
+
+The old downpour took 74 native and 102 in WebAssembly. The engine shrank from 64 kilobytes to 50, and the web file from 76 to 63. The new layout does no extra work while playing. No phone, Safari or Firefox has been tried.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| The patter is faint. It sits 4 to 8 decibels under the rest in the highest sounds, and further under below | A louder patter could sound like static again, and measurements cannot settle that. Robert compares three strengths by ear |
+| Make the close drops softer, so a full downpour can never clip | Three moments in 240 hours, each a sample or two. Softer drops would lose what Robert asked for, and the limiter in step 1.2 will catch them |
+| On a phone, someone moving by keyboard or screen reader meets the Python before the dials | The page has one order in its code and two layouts. Swapping it would make the desktop order jump from side to side |
+| Smaller switches on phones | Three sounds fit well. Look again when there are ten |
+| Two ways to speed up the rain | Measured, no gain |
+
+Also removed: styles for buttons and phones that never took effect.

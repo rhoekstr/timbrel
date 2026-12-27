@@ -55,6 +55,8 @@ fn harder_rain_is_louder_and_closes_the_gaps_between_drops() {
     assert!(spikiness(&light) > spikiness(&heavy) + 4.0);
     // Without close drops of its own, a downpour is just static.
     assert!(spikiness(&heavy) > 16.0);
+    // And its wash is farther off, so duller.
+    assert!(brightness(&heavy) + 2.0 < brightness(&medium));
 }
 
 #[test]

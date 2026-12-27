@@ -295,11 +295,42 @@ mod tests {
     }
 
     #[test]
+    fn a_downpour_has_room_for_every_drop() {
+        let mut rain = Rain::new(1.0, 0.0, Random::new(7));
+        for _ in 0..480_000 {
+            rain.next();
+            assert!(rain.drop_count < MAX_DROPS);
+        }
+    }
+
+    #[test]
     fn rain_far_away_has_no_single_drops() {
         let mut rain = Rain::new(1.0, 1.0, Random::new(7));
         for _ in 0..48_000 {
             rain.next();
             assert_eq!(rain.drop_count, 0);
         }
+    }
+
+    #[test]
+    fn only_hard_rain_close_by_has_a_patter() {
+        for (intensity, distance, expected) in
+            [(0.0, 0.0, false), (0.4, 0.0, false), (1.0, 0.0, true), (1.0, 1.0, false)]
+        {
+            let mut rain = Rain::new(intensity, distance, Random::new(7));
+            rain.update();
+            assert_eq!(rain.patter_gain > 0.0, expected, "{intensity} {distance}");
+        }
+    }
+
+    #[test]
+    fn the_patter_is_separate_bursts_and_each_ear_has_its_own() {
+        let [mut left, mut right] = Rain::new(1.0, 0.0, Random::new(7)).patter;
+        let heard = [(); 48_000].map(|()| (left.next(), right.next()));
+        assert!(heard.iter().any(|(left, right)| left != right));
+        let power = heard.iter().map(|(left, _)| left * left).sum::<f32>() / 48_000.0;
+        let peak = heard.iter().fold(0.0_f32, |peak, (left, _)| peak.max(left.abs()));
+        // Steady noise gives about 9, and that is static.
+        assert!(peak * peak > 40.0 * power);
     }
 }

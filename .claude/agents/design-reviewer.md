@@ -27,8 +27,9 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 
 3. Take screenshots at 1024×768, 1440×900, 1920×1080, 768×1024, 375×812 and 812×375. Scroll each side to its end.
 4. Look at every state: silent, playing, every sound on, every sound off, a problem message showing, the longest values, keyboard focus, and the Check this device section open with results.
-5. Zoom in on each kind of control.
-6. Close your tab and stop your server.
+5. On a phone size, switch sounds on and off. Only the sounds that are on show their dials. No test checks this.
+6. Zoom in on each kind of control.
+7. Close your tab and stop your server.
 
 ## What to check
 
