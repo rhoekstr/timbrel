@@ -114,6 +114,8 @@ test("each sound has a box with its name, its own switch and its dials", () => {
     assert.equal(module.attributes["aria-labelledby"], module.querySelector("h2").id);
   }
   assert.deepEqual(modules.map((module) => module.querySelector(".dials").children.length), [3, 1, 2, 3, 3]);
+  assert.deepEqual(modules.map((module) => module.querySelector(".mix").children.length), [2, 3, 3, 3, 3]);
+  assert.equal(page.querySelector("#master").children.length, 2);
 });
 
 test("no sticker is ever used twice, and each sound has six of its own", () => {
@@ -170,7 +172,7 @@ test("Signal and Hot light with either ear, and go out soon after it", async (t)
   await press("#play");
   assert.deepEqual(lampsAt(0, 0.0005, 0.0005), [false, false]);
   assert.deepEqual(lampsAt(100, 0.0015, 0), [true, false]);
-  assert.deepEqual(lampsAt(200, 0.8, 0.8), [true, false]);
+  assert.deepEqual(lampsAt(200, 0.88, 0.88), [true, false]);
   assert.deepEqual(lampsAt(300, 0.9, 0), [true, true], "the left ear alone");
   assert.deepEqual(lampsAt(900, 0, 0.8), [true, true], "long enough to notice");
   assert.deepEqual(lampsAt(1_100, 0, 0.8), [true, false]);

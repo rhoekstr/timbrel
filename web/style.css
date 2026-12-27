@@ -7,6 +7,7 @@
  *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain or a breaker
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
+ *   small knob   mixes: where a sound is, and the volume and space of the whole mix
  *   slide        changes what a screen shows, never the sound
  *   push button  does one thing, once
  * A lamp only ever reports. Each one says something true, and none is a decoration.
@@ -70,7 +71,7 @@ header {
 .watch {
   display: grid;
   grid-area: watch;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(12.5rem, 1fr) minmax(0, 23rem);
   gap: var(--gap);
 }
 
@@ -468,14 +469,15 @@ details.panel {
 
 .transport {
   display: flex;
-  gap: 1rem;
-  align-items: center;
+  flex-direction: column;
+  gap: 0.4rem;
+  justify-content: center;
 }
 
 /* One rocker plate. The half that was pressed last stays down. */
 .flipper {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   padding: 0.3rem;
   border-radius: 0.4rem;
   background: linear-gradient(#5a544c, #221e1a);
@@ -588,7 +590,7 @@ details.panel {
 
 /* Wide enough for the largest seed */
 #seed {
-  width: 9.5rem;
+  width: 100%;
   min-height: 2.25rem;
   padding: 0 0.5rem;
   /* No little arrows, which would cover the end of a long one. */
@@ -907,13 +909,21 @@ details.panel {
 }
 
 .general {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.seed {
   display: grid;
+  flex: 1;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .transport,
 .general {
-  padding-inline: 1.25rem;
+  padding-inline: 1.1rem;
 }
 
 .dials {
@@ -978,8 +988,8 @@ details.panel {
   white-space: nowrap;
 }
 
-/* The little windows light up when their sound is switched on and Play is pressed. */
-.playing .on .value {
+/* The little windows light up when Play is pressed and their sound, if they have one, is on. */
+.playing :is(.on, #master) .value {
   color: var(--amber);
   text-shadow: 0 0 0.5rem #ffb43c80;
 }
@@ -1091,6 +1101,62 @@ details.panel {
   margin: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Small knobs: a row under each sound's own dials, and two for the whole mix. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.settings .dials {
+  flex: 1;
+}
+
+.mix {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#master {
+  --cap: #c8352b;
+}
+
+#master .dial {
+  width: 4.25rem;
+}
+
+.settings .mix {
+  padding-top: 0.6rem;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 35%, #0000);
+}
+
+.mix .dial.knob {
+  grid-template: "name" auto "control" auto "output" auto / 1fr;
+}
+
+.mix .control {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.mix .control::before {
+  mask:
+    conic-gradient(from 223deg, #000 0 274deg, #0000 274deg) intersect,
+    radial-gradient(circle, #0000 1.35rem, #000 1.4rem);
+}
+
+.mix .control::after {
+  inset: 0.35rem;
+  background:
+    linear-gradient(#fff, #fff) center 0.1rem / 0.15rem 0.6rem no-repeat,
+    radial-gradient(circle, var(--cap) 0 0.7rem, #0b0b08 0.74rem 0.8rem, #0000 0.84rem),
+    repeating-conic-gradient(#33332b 0 9deg, #14140f 9deg 18deg);
+}
+
+.mix :is(.from, .to) {
+  display: none;
 }
 
 /* Typed, photocopied, and taped to the desk */
@@ -1219,14 +1285,15 @@ footer a {
     order: 3;
   }
 
-  .general {
-    grid-template-columns: auto 1fr;
-    gap: 1rem;
-    align-items: center;
+  .settings .mix {
+    justify-content: space-around;
+  }
+
+  .flipper {
+    flex: 1;
   }
 
   #seed {
-    width: 100%;
     min-height: 2.75rem;
   }
 
@@ -1293,6 +1360,9 @@ footer a {
 
   .transport {
     position: sticky;
+    flex-direction: row;
+    gap: 1rem;
+    align-items: center;
     bottom: 0;
     z-index: 1;
     order: 3;
@@ -1329,7 +1399,7 @@ footer a {
     display: none;
   }
 
-  .module:not(.on) .dials {
+  .module:not(.on) .settings {
     display: none;
   }
 
@@ -1338,18 +1408,17 @@ footer a {
     gap: 0.4rem;
   }
 
-  .dial.fader,
-  .dial.knob {
+  .dials .dial {
     grid-template: "name name output" auto "from control to" auto / 4.5rem 1fr 4.5rem;
     align-items: center;
     width: 100%;
   }
 
-  .dial .name {
+  .dials .name {
     justify-self: start;
   }
 
-  .dial .value {
+  .dials .value {
     justify-self: end;
   }
 

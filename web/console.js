@@ -3,18 +3,23 @@ import { measureSpeed, matchesGolden } from "./checks.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
 import {
+  MASTER,
   SOUNDS,
   changeCommand,
   linkFor,
+  masterCommand,
+  placeOf,
   pythonFor,
-  startCommand,
   startCommands,
+  startSound,
   stateFromLink,
 } from "./sounds.js";
 import { fetchBytes, startTimbrel } from "./timbrel.js";
 
-/** How long to wait for the engine's own 1.5 second fade, in milliseconds. */
-const FADE_TIME = 1_600;
+/** How long the engine takes to fade out its sounds, in milliseconds. */
+const FADE_TIME = 1_500;
+/** Long enough after that to turn down an echo that is still going, in milliseconds. */
+const ECHO_FADE_TIME = 150;
 /** How long the speakers may take to open before the page says so, in milliseconds. */
 const SLOW_START = 5_000;
 
@@ -87,10 +92,11 @@ async function stop() {
   const timbrel = await opening?.catch(() => undefined);
   if (!timbrel) return;
   for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
+  setTimeout(() => timbrel.send(masterCommand("volume", 0)), FADE_TIME);
   setTimeout(() => {
     timbrel.close();
     if (analysers === timbrel.analysers) analysers = undefined;
-  }, FADE_TIME);
+  }, FADE_TIME + ECHO_FADE_TIME);
 }
 
 function showPlaying() {
@@ -127,6 +133,16 @@ function showPython() {
   find("#python").replaceChildren(...lines);
 }
 
+/** Dials that change one sound, whenever it is playing. */
+function buildSoundDials(layer, settings, values) {
+  return settings.map((setting) =>
+    buildDial(setting, values, (value) => {
+      if (!state.sounds[layer].on) return;
+      whilePlaying(({ send }) => send(changeCommand(layer, setting.name, value)));
+    }),
+  );
+}
+
 /** Adds a box with a sound's switch and its dials. */
 function addSound({ label, switchStyle, settings }, layer) {
   const module = find("#module").content.cloneNode(true).firstElementChild;
@@ -136,48 +152,50 @@ function addSound({ label, switchStyle, settings }, layer) {
   // The first three rows of stickers belong to the header, the Python and the footer.
   module.style.setProperty("--row", 3 + layer);
   module.setAttribute("aria-labelledby", title.id);
-  module.querySelector(".dials").append(...settings.map((setting) => buildDial(setting, layer)));
+  const sound = state.sounds[layer];
+  module.querySelector(".dials").append(...buildSoundDials(layer, settings, sound.settings));
+  module.querySelector(".mix").append(...buildSoundDials(layer, placeOf(layer), sound.place));
 
   const power = module.querySelector("input");
   power.setAttribute("aria-label", label);
   power.classList.add(switchStyle);
-  power.checked = state.sounds[layer].on;
+  power.checked = sound.on;
   module.classList.toggle("on", power.checked);
   power.addEventListener("change", () => {
-    state.sounds[layer].on = power.checked;
+    sound.on = power.checked;
     module.classList.toggle("on", power.checked);
     showPython();
-    whilePlaying(({ send }) =>
-      send(power.checked ? startCommand(state, layer) : { do: "stop", layer }),
-    );
+    const commands = power.checked ? startSound(state, layer) : [{ do: "stop", layer }];
+    whilePlaying(({ send }) => commands.forEach((command) => send(command)));
   });
   find("#modules").append(module);
 }
 
-function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, layer) {
+/** A dial that keeps `values` up to date, and calls `onTurn` with each new value. */
+function buildDial({ name, label, ends, show, isTuned, toValue, toDial }, values, onTurn) {
   const dial = find("#dial").content.cloneNode(true);
   const input = dial.querySelector("input");
   const output = dial.querySelector(".value");
-  const { settings } = state.sounds[layer];
   const showValue = () => {
-    output.textContent = show(settings[name]);
+    output.textContent = show(values[name]);
     input.setAttribute("aria-valuetext", output.textContent);
   };
 
   dial.querySelector(".name").textContent = label;
   input.setAttribute("aria-label", label);
-  [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends;
-  input.value = toDial ? toDial(settings[name]) : settings[name];
+  // The small knobs have no room for words at the ends of their scales.
+  const isSmall = !ends;
+  [dial.querySelector(".from").textContent, dial.querySelector(".to").textContent] = ends ?? ["", ""];
+  input.value = toDial ? toDial(values[name]) : values[name];
   showValue();
-  dial.querySelector(".dial").classList.add(isTuned ? "knob" : "fader");
-  if (isTuned) makeKnob(dial.querySelector(".control"), input);
+  const isKnob = isTuned || isSmall;
+  dial.querySelector(".dial").classList.add(isKnob ? "knob" : "fader");
+  if (isKnob) makeKnob(dial.querySelector(".control"), input);
   input.addEventListener("input", () => {
-    settings[name] = toValue ? toValue(input.valueAsNumber) : input.valueAsNumber;
+    values[name] = toValue ? toValue(input.valueAsNumber) : input.valueAsNumber;
     showValue();
     showPython();
-    if (state.sounds[layer].on) {
-      whilePlaying(({ send }) => send(changeCommand(layer, name, settings[name])));
-    }
+    onTurn(values[name]);
   });
   return dial;
 }
@@ -224,6 +242,13 @@ function showResults(rows) {
 }
 
 SOUNDS.forEach(addSound);
+find("#master").append(
+  ...MASTER.map((setting) =>
+    buildDial(setting, state.master, (value) => {
+      whilePlaying(({ send }) => send(masterCommand(setting.name, value)));
+    }),
+  ),
+);
 showPython();
 showPlaying();
 seedInput.value = state.seed;

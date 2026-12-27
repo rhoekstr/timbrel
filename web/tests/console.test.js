@@ -7,10 +7,13 @@ import { Engine } from "../engine.js";
 import { dialAt, makeKnob } from "../knob.js";
 import { HERTZ_PER_SLICE, SLICES, bandLevels, findTrigger } from "../meters.js";
 import {
+  MASTER,
   SOUNDS,
   changeCommand,
   firstState,
   linkFor,
+  masterCommand,
+  placeOf,
   pythonFor,
   startCommands,
   stateFromLink,
@@ -24,10 +27,47 @@ test("the engine accepts every sound and setting on the console", () => {
   const engine = new Engine(bytes, state.seed);
   for (const command of startCommands(state)) engine.send(command);
   for (const [layer, { settings }] of SOUNDS.entries()) {
-    for (const { name, toValue = (dial) => dial } of settings) {
+    for (const { name, toValue = (dial) => dial } of [...settings, ...placeOf(layer)]) {
       for (const dial of [0, 0.5, 1]) engine.send(changeCommand(layer, name, toValue(dial)));
+      engine.render();
     }
   }
+  for (const { name } of MASTER) {
+    for (const dial of [0, 0.5, 1]) engine.send(masterCommand(name, dial));
+  }
+});
+
+test("each sound has every place dial once", () => {
+  const places = SOUNDS.map((_, layer) => placeOf(layer).map(({ name }) => name).join(" "));
+  assert.deepEqual(places, ["pan echo", ...Array(4).fill("pan distance echo")]);
+});
+
+test("moving a sound or the whole mix adds a line to the Python, and a word to the link", () => {
+  const state = firstState();
+  state.master.volume = 0.7;
+  state.master.space = 0.9;
+  state.sounds[0].place.pan = -0.4;
+  state.sounds[3].on = true;
+  state.sounds[3].place.echo = 0.5;
+  state.sounds[1].place.pan = 1;
+  assert.equal(
+    pythonFor(state),
+    `from timbrel import Engine
+
+engine = Engine(seed=7)
+engine.set_volume(0.7)
+engine.set_space(0.9)
+engine.start_rain(0, intensity=0.45, distance=0.1, level=0.8)
+engine.set(0, "pan", -0.4)
+engine.start_crickets(3, count=12, temperature=20, level=0.4)
+engine.set(3, "echo", 0.5)
+sound = engine.render(seconds=10)
+sound.save("timbrel.wav")`,
+  );
+  const link = linkFor(state);
+  assert.match(link, /^#v=1&seed=7&volume=0\.7&space=0\.9&rain\..*&rain\.pan=-0\.4&crickets\..*&crickets\.echo=0\.5$/);
+  state.sounds[1].place.pan = 0;
+  assert.deepEqual(stateFromLink(link), state, "all but the sound that was off");
 });
 
 test("a dial shows the value it was given", () => {
@@ -112,9 +152,10 @@ test("a hostile link cannot leave the allowed ranges", () => {
   const engine = new Engine(bytes, 7);
   const values = ["1e999", "-1e999", "-5", "NaN", "", "0x10", "loud", "1,5", "%00", "9".repeat(400)];
   for (const value of values) {
-    const words = SOUNDS.flatMap(({ name, settings }) =>
-      settings.map((setting) => `${name}.${setting.name}=${value}`),
+    const words = SOUNDS.flatMap(({ name, settings }, layer) =>
+      [...settings, ...placeOf(layer)].map((setting) => `${name}.${setting.name}=${value}`),
     );
+    words.push(...MASTER.map(({ name }) => `${name}=${value}`));
     const state = stateFromLink(`#v=2&seed=${value}&__proto__.level=1&whale.level=1&${words.join("&")}`);
     assert.ok(state.sounds.every(({ on }) => on));
     for (const command of startCommands(state)) engine.send(command);

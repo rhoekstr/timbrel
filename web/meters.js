@@ -32,8 +32,8 @@ const MAX_ZOOM = 12;
 
 /** The quietest peak that counts as a sound, about 60 decibels below full. */
 const SOUNDING = 0.001;
-/** A peak above this, in either ear, is close to the limit of 1, where sound breaks up. */
-const HOT = 0.85;
+/** A peak above this, in either ear, has reached 0.891, where the engine holds the mix back. */
+const HOT = 0.89;
 /** How long a lamp stays lit after a peak, in milliseconds, so that it can be seen. */
 const LAMP_TIME = 700;
 
