@@ -4,6 +4,8 @@
 //! place from left to right and near to far, and a share of one echo. It can go on without
 //! ever repeating, or loop. Sounds that play notes share one key and one scale.
 //!
+//! [`Engine::from_scene`] opens a file with a seed and the sounds to start with.
+//!
 //! The same seed and the same commands give the same samples, bit for bit, on
 //! every platform. The crate has no standard library, which guards two promises:
 //!
@@ -40,6 +42,7 @@ mod filter;
 mod fire;
 mod glide;
 mod harmony;
+mod json;
 mod layer;
 mod limiter;
 mod math;
@@ -47,6 +50,7 @@ mod place;
 mod pool;
 mod rain;
 mod random;
+mod scene;
 mod stream;
 mod strings;
 mod surf;
@@ -56,6 +60,7 @@ mod wind;
 
 pub use command::{Command, CommandError, Setting, Sound};
 pub use engine::Engine;
+pub use scene::SceneError;
 
 /// Samples per second, on every platform. Hosts convert if a device differs.
 pub const SAMPLE_RATE: u32 = 48_000;
@@ -68,3 +73,6 @@ pub const MAX_LAYERS: usize = 16;
 
 /// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;
+
+/// The most bytes a scene file can have. One with every layer and setting needs about 5,000.
+pub const MAX_SCENE_BYTES: usize = 65_536;

@@ -298,7 +298,7 @@ impl Layer {
 
     fn set_loop(&mut self, seconds: f32) {
         // It repeats already, and two rounds that are out of step could cancel each other.
-        if matches!(self.sound, Sound::Tone { .. }) {
+        if !self.sound.can_be_placed_by(Setting::Loop) {
             return;
         }
         self.repeat.round_frames =

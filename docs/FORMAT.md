@@ -1,0 +1,101 @@
+# The scene file
+
+A scene file says which sounds play together, and how. It is JSON, so any program can write one. It holds settings and never code or recordings.
+
+```json
+{
+  "format": "timbrel-scene/0.1",
+  "about": "Rain on a summer night, with crickets to one side.",
+  "seed": 7,
+  "mix": { "space": 0.3 },
+  "sounds": [
+    { "sound": "rain", "intensity": 0.45, "distance": 0.1, "level": 0.8 },
+    { "sound": "crickets", "count": 12, "temperature": 20, "level": 0.4, "pan": 0.4, "echo": 0.5 }
+  ]
+}
+```
+
+All the sounds fade in together at the start, and play until the program stops. [`scenes/`](../scenes) has two files to start from.
+
+| Language | Open a file with |
+| --- | --- |
+| Python | `Engine.open("night.json")`, or `Engine.from_scene(contents)` for bytes |
+| JavaScript | `startTimbrel({ scene: text })` from `web/timbrel.js` for the speakers, or `Engine.fromScene(wasm, bytes)` from `web/engine.js` for samples |
+| Rust | `Engine::from_scene(bytes)?` |
+
+**The same file gives the same samples** in all three, on every platform. A later version of Timbrel may improve a sound, and then the same file plays the improved one. [Getting an earlier sound back](OLD-SOUNDS.md) says what can be undone.
+
+**It is version 0.1, so it can still change.** It stays at 0 until notes and instruments have used it. A version of Timbrel reads only the format it was made for, and names it when it refuses another. New sounds, and new settings that can be left out, do not change the version.
+
+**To put a scene in a link,** encode the text of the file and give it to the same reader. The console's own links are shorter and only for the console.
+
+## The whole file
+
+| Name | What it is | |
+| --- | --- | --- |
+| `format` | Always `"timbrel-scene/0.1"` | Required |
+| `seed` | A whole number from 0 to 9007199254740991. Another seed gives other raindrops | Required |
+| `sounds` | A list of up to 16 sounds. It can be empty | Required |
+| `mix` | Settings of the whole mix | |
+| `about` | Any text, for people. Timbrel ignores it | |
+| `app` | Anything at all, for the program that wrote the file: a sleep timer, or sounds that are switched off. Timbrel ignores it | |
+
+## The mix
+
+| Name | Range | If left out |
+| --- | --- | --- |
+| `volume` | 0 to 1 | 1 |
+| `space` | 0, a room, to 1, a valley: how long the echo lasts. Heard only on sounds with some `echo`, or some `distance` other than rain's own | 0.5 |
+| `key` | 0 for C to 11 for B, in half steps. It moves the drone, the chimes and the strings | 0 |
+| `scale` | 0 major, 1 minor, 2 hirajoshi, 3 slendro. It picks the notes of the chimes and the strings | 0 |
+
+## Each sound
+
+Every sound needs its `sound`, its `level` from 0 to 1, and all of its own settings:
+
+| `sound` | Its own settings |
+| --- | --- |
+| `rain` | `intensity`, `distance` |
+| `crickets` | `count` from 1 to 24, `temperature` from 10 to 35 °C |
+| `brown_noise` | `brightness`, `swell` |
+| `wind` | `strength`, `gustiness` |
+| `surf` | `size` |
+| `stream` | `flow` |
+| `fire` | `size`, `crackle` |
+| `fan` | `speed` |
+| `drone` | `warmth`, `movement` |
+| `chimes` | `pace`, `size` |
+| `strings` | `tune` from 0 to 3, `tempo` from 40 to 200 beats a minute, `melody`, `touch`, `timing` |
+| `tone` | `hertz` from 20 to 20000 |
+| `noise` | None |
+
+Those without a range here run from 0 to 1. `tune` and `scale` are rounded to a whole number, and everything else can have a fraction. Turn the dials on the [console](https://timbrel.awrylabs.com/) to hear what each does. Its Python shows their names as they are written here.
+
+Any sound can also have these:
+
+| Name | Range | If left out |
+| --- | --- | --- |
+| `pan` | -1, left, to 1, right | 0 |
+| `distance` | 0, close, to 1, far away. Rain has its own, above | 0 |
+| `echo` | 0 to 1 | 0 |
+| `loop` | How many seconds until it starts over, from 1 to 600. Under 1, it never does. A tone has none | 0 |
+| `layer` | A whole number from 0 to 15. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
+
+**Loop strings** for a whole number of rounds, or the beat will jump. A round lasts 480 / `tempo` seconds.
+
+**The layer** is the number that commands use once the scene plays, as in `engine.set(1, "pan", 0.4)`. With the seed, it also decides a sound's random numbers: rain on another layer is the same rain with other drops.
+
+## On the console
+
+Save scene writes every setting of the sounds that are on. Open scene sets the dials from a file, with a few limits:
+
+- There is one box for each sound, so it refuses a scene that has a sound twice.
+- Each sound has a layer of its own there, so a file with other layers gets other drops and chirps.
+- Loops stop at 60 seconds, and some dials stop only at whole numbers.
+- `about` and `app` are gone if you save again.
+
+It says so when what you hear will differ from the file.
+
+## When something is wrong
+
+Timbrel refuses the whole file and says what to fix, such as `line 7: intensity must be from 0 to 1`. A name that it does not know, or one that is there twice, is a mistake too, so a slip in spelling cannot pass unseen. A file can have 65536 bytes at most. A full one needs about 5000.

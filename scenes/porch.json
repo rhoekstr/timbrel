@@ -1,0 +1,11 @@
+{
+  "format": "timbrel-scene/0.1",
+  "about": "Someone plays strings on a porch in a breeze, and the chimes answer in the same key.",
+  "seed": 12,
+  "mix": { "volume": 0.9, "space": 0.3, "key": 7, "scale": 1 },
+  "sounds": [
+    { "sound": "strings", "tune": 0, "tempo": 84, "melody": 0.3, "touch": 0.5, "timing": 0.5, "level": 0.7, "echo": 0.2 },
+    { "sound": "chimes", "pace": 0.3, "size": 0.2, "level": 0.3, "pan": -0.6, "echo": 0.4 },
+    { "sound": "wind", "strength": 0.3, "gustiness": 0.6, "level": 0.5 }
+  ]
+}

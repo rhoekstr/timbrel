@@ -113,6 +113,52 @@ pub enum Sound {
 const MOST_SETTINGS: usize = 5;
 
 impl Sound {
+    /// Every sound there is, with each of its settings at 0.
+    pub(crate) const ALL: [Self; 13] = [
+        Self::Tone { hertz: 0.0 },
+        Self::Noise,
+        Self::Rain { intensity: 0.0, distance: 0.0 },
+        Self::Crickets { count: 0.0, temperature: 0.0 },
+        Self::BrownNoise { brightness: 0.0, swell: 0.0 },
+        Self::Wind { strength: 0.0, gustiness: 0.0 },
+        Self::Surf { size: 0.0 },
+        Self::Stream { flow: 0.0 },
+        Self::Fire { size: 0.0, crackle: 0.0 },
+        Self::Fan { speed: 0.0 },
+        Self::Drone { warmth: 0.0, movement: 0.0 },
+        Self::Chimes { pace: 0.0, size: 0.0 },
+        Self::Strings { tune: 0.0, tempo: 0.0, melody: 0.0, touch: 0.0, timing: 0.0 },
+    ];
+
+    /// What the sound is called in a file. Python and JavaScript put `start_` before it.
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Tone { .. } => "tone",
+            Self::Noise => "noise",
+            Self::Rain { .. } => "rain",
+            Self::Crickets { .. } => "crickets",
+            Self::BrownNoise { .. } => "brown_noise",
+            Self::Wind { .. } => "wind",
+            Self::Surf { .. } => "surf",
+            Self::Stream { .. } => "stream",
+            Self::Fire { .. } => "fire",
+            Self::Fan { .. } => "fan",
+            Self::Drone { .. } => "drone",
+            Self::Chimes { .. } => "chimes",
+            Self::Strings { .. } => "strings",
+        }
+    }
+
+    /// Whether `setting` is one that places or loops any sound, and this sound allows it. A
+    /// tone does not loop, because it repeats already.
+    pub(crate) fn can_be_placed_by(self, setting: Setting) -> bool {
+        match setting {
+            Setting::Pan | Setting::Distance | Setting::Echo => true,
+            Setting::Loop => !matches!(self, Self::Tone { .. }),
+            _ => false,
+        }
+    }
+
     /// Each setting it starts with, and its value.
     pub(crate) fn settings(mut self) -> impl Iterator<Item = (Setting, f32)> {
         self.settings_mut()
@@ -332,6 +378,16 @@ pub enum CommandError {
     TooManyPending,
 }
 
+/// Every range is in whole numbers, so that a message can print it as it is.
+const _: () = {
+    let mut index = 0;
+    while index < Setting::ALL.len() {
+        let (lowest, highest) = Setting::ALL[index].range();
+        assert!(lowest as i32 as f32 == lowest && highest as i32 as f32 == highest);
+        index += 1;
+    }
+};
+
 impl fmt::Display for CommandError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -339,10 +395,16 @@ impl fmt::Display for CommandError {
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
             Self::VolumeOutOfRange => formatter.write_str("volume must be from 0 to 1"),
             Self::SpaceOutOfRange => formatter.write_str("space must be from 0 to 1"),
-            Self::KeyOutOfRange => write!(formatter, "key must be from 0 to {HIGHEST_KEY}"),
-            Self::ScaleOutOfRange => write!(formatter, "scale must be from 0 to {LAST_SCALE}"),
+            Self::KeyOutOfRange => {
+                write!(formatter, "key must be from 0 to {}", HIGHEST_KEY as i32)
+            }
+            Self::ScaleOutOfRange => {
+                write!(formatter, "scale must be from 0 to {}", LAST_SCALE as i32)
+            }
             Self::SettingOutOfRange(setting) => {
+                // They are all whole. Printing decimals would add 20 kilobytes to a page.
                 let (lowest, highest) = setting.range();
+                let (lowest, highest) = (lowest as i32, highest as i32);
                 write!(formatter, "{} must be from {lowest} to {highest}", setting.name())
             }
             Self::TooManyPending => {
@@ -410,7 +472,7 @@ impl Setting {
         Self::Loop,
     ];
 
-    /// What the setting is called in Python and JavaScript.
+    /// What the setting is called in Python, JavaScript and files.
     pub const fn name(self) -> &'static str {
         match self {
             Self::Hertz => "hertz",

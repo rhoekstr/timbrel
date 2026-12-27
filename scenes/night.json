@@ -1,0 +1,10 @@
+{
+  "format": "timbrel-scene/0.1",
+  "about": "Rain on a summer night, with crickets to one side and waves far off that start over every 45 seconds.",
+  "seed": 7,
+  "sounds": [
+    { "sound": "rain", "intensity": 0.45, "distance": 0.1, "level": 0.8 },
+    { "sound": "crickets", "count": 12, "temperature": 20, "level": 0.4, "pan": 0.4, "echo": 0.5 },
+    { "sound": "surf", "size": 0.6, "level": 0.5, "distance": 0.3, "loop": 45 }
+  ]
+}

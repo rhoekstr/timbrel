@@ -19,6 +19,10 @@ undocumented_unsafe_blocks = "deny"
 [profile.release]
 lto = true
 
+# Function names take up 2 kilobytes of a page, and no page shows them.
+[profile.release.package.timbrel-wasm]
+strip = "symbols"
+
 # Tests render minutes of sound. They still check for overflow.
 [profile.dev.package.timbrel]
 opt-level = 2
