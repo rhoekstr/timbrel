@@ -63,7 +63,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what today's sounds and its own mixer need. The rest arrives with the phase that needs it. A crate, its web and Python versions and the console change together, so they share one repository.
+Today only the first three crates, `python/`, `web/`, `scenes/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what today's sounds and its own mixer need. The rest arrives with the phase that needs it. A crate, its web and Python versions and the console change together, so they share one repository.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -112,7 +112,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) is the part of the engine that puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
 
-**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until the format exists, each sound is plain Rust.
+**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until sound files exist, each sound is plain Rust.
 
 | Step | Done when |
 | --- | --- |
@@ -120,15 +120,20 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
 | 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
 | 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Done |
-| **Listen 1** | **Robert says keep, change or drop for each** |
-| 1.4 File format and reader | All ten sounds move to files with their fingerprints unchanged. Broken files give a clear message |
+| **Listen 1** | **Robert says keep, change or drop for each. Done on December 27: he keeps all ten** |
+| 1.4a Scene files: which sounds play together, and their settings | A file gives the same samples as the commands it stands for, in Rust, Python and the browser. Broken files give a clear message. The console saves and opens them. Done: see [the format](FORMAT.md) |
+| 1.4b Sound files: how one sound is made | All eleven sounds move to files with their fingerprints unchanged |
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings. Done, in `crates/timbrel/tests/eight_hours.rs` |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 
 **The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
 
-**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
+**Links carry the settings.** Robert asked for this on December 26. "Copy link" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one. Robert decided on December 27 that Timbrel keeps no old versions of its sounds. When settings can bring an earlier one back, [this page](OLD-SOUNDS.md) says how.
+
+**Scene files came before sound files.** Step 1.4 covers two kinds of file, and Robert asked to start on December 27. A scene names the sounds it wants, so it is small, useful at once, and ready to name sounds from files later. Sound files are the hard half: ten sounds with parts of their own have to be described without changing one bit. One reader, in the engine, serves Rust, Python and the browser, so they cannot disagree about a file. It claims no memory, and it runs before the first block, so change 4 above is not needed yet.
+
+**To settle before the format reaches 1.0:** whether an app can ask for as much of a scene as this version understands, with a list of what was skipped. Today one mistake refuses the whole file, which is what catches a slip in spelling. An app that shares scenes will want this, and should help decide what it does.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
 
@@ -136,7 +141,7 @@ Rain came first, so that Robert could judge one sound before the others copied i
 
 ## Phase 1b: loop or vary
 
-Robert asked on December 27 to go on with the library, before his verdicts on the ten sounds. So this phase came ahead of step 1.4, which waits for them.
+Robert asked on December 27 to go on with the library, before his verdicts on the ten sounds. So this phase came ahead of step 1.4.
 
 | Step | Done when |
 | --- | --- |
@@ -152,7 +157,7 @@ Robert asked on December 27 to go on with the library, before his verdicts on th
 
 **Timing** wanders the way a person's does. Six slow wanderings add up, the quickest new at each note and the slowest new every 32 notes, so a late note is mostly followed by late ones. The beat underneath never moves.
 
-Left for later: several sets of strings that share a tempo and wander together, and tunes of your own. Tunes of your own need the file format.
+Left for later: several sets of strings that share a tempo and wander together, and tunes of your own. Tunes of your own need a place in a file.
 
 ## Later: a realism round
 
@@ -189,5 +194,4 @@ Each has a default, so none holds up the work.
 
 | Question | Default | Needed by |
 | --- | --- | --- |
-| Swap the fan for katydids? | Keep the fan, since steady noise is what many people sleep to. Katydids would be a cheap extra, close to crickets | Listen 1 |
 | Who takes the listening test? | Five people with headphones, about 15 minutes each | Step 1.7 |

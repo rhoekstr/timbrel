@@ -4,7 +4,7 @@ A Rust library that makes sound from code instead of playing recordings.
 
 **Early days.** Eleven sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
-- **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
+- **Same seed, same sound.** That holds within one version, and [a page](docs/OLD-SOUNDS.md) says what changed since earlier ones. Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone can also loop, with the same samples each time before any echo. And the strings can play a tune the same way every time or a little differently, like a person.
 - **Private by design.** No server, no tracking, no recordings.
 
@@ -32,6 +32,12 @@ engine.set(2, "loop", 45)
 engine.render(seconds=60).save("night.wav")
 ```
 
+A scene file holds the same settings, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is this very mix:
+
+```python
+Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
+```
+
 Or open the console at <http://localhost:8000>:
 
 ```sh
@@ -45,6 +51,7 @@ python3 -m http.server --bind 127.0.0.1 --directory web/dist
 | `crates/timbrel` | Makes every sound. Start here to change one |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
 | `crates/timbrel-wasm`, `web` | Does the same for a web page, and holds the console |
+| `scenes` | Example scene files |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 
 Run `./scripts/check.sh` again after a change.

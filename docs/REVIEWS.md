@@ -448,3 +448,53 @@ The engine grew from 189 to 277 kilobytes, because each layer has room for a sec
 An old link whose only drone setting was the key moved the key of the mix but left the drone off, and the same went for chimes and their scale. The session that keeps the Awry Labs website found it. The test had tried only an old link with other settings in it. Now a former name switches its sound on, and the test tries each alone. Every setting that a link could hold before was then compared one at a time, in the old console and the new one: 469 links, and all switch on the same sound.
 
 That does not mean every old link sounds the same. The drone used to start in D and the chimes in hirajoshi, and the whole mix now starts in C major. Links that the console made always named both, so they keep them. A link written by hand that left them out needs `key=2` or `scale=2` added.
+
+## Scene files, December 27, 2026
+
+Six separate reviewers. Hardening compared 300,000 damaged files with a second reader written from the format page, and 15,000 of them in Rust, Python and WebAssembly. There was no disagreement, no crash and nothing loud. The look review found the worst problems, on phones.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| At the end of the page on a phone, a problem message covered Play, and Play was the only thing that cleared it | The message stays above Play |
+| A long file name made the page wider than a phone | Names wrap, and are cut at 60 letters. Marks that turn text around are taken out |
+| After a file opened, the note about it was off the screen, so it looked as if nothing had happened | The page goes back to the button, with the note in view |
+| Old and new messages stayed side by side and disagreed | Each new action clears them |
+| A file opened during a fade cut the sound off, and with two files the first could win | The page waits for every fade, and the last file chosen wins. The same goes for a link pasted over the page |
+| A pan, distance or echo written out as 0 gave samples that differed by up to 0.00000002 from a file that left it out | It is the same as none |
+| A loop under a second means never, and the console made it a second | It means never there too |
+| `Engine.open` read a file of any size into memory before it refused it | It reads one byte past the limit and stops |
+| The line number was wrong for a file that is not UTF-8, and 17 sounds gave a message about layers | Both say what is wrong, and where |
+| A saved scene left out settings at their defaults, so a new default would have changed it | It has every setting |
+| The format page left out what the console changes, how to loop strings, what the layer is for, and more | Rewritten. A test compares its table of sounds with the engine, and opens its example |
+| The help said that a stack of one megabyte is enough to open a scene. A box or a lock around the engine needs up to 1.6, and 3.4 without optimizing | It says two, and four |
+| The test for rounding could not fail, and nothing tested `startTimbrel({ scene })`, Save scene or the note after opening | New tests. 14 of 32 planted mistakes had got through |
+| A comparison in a web test took minutes to fail, and another compiled the engine 20,000 times | Bytes are compared, and one engine reads all 20,000 texts, in under half a second |
+
+Also removed: the `Scene` type, which only stood between a file and an engine, the array of commands inside it, and two tests that others covered. Function names no longer go into the web build. Together this took 2.7 KB off the page's download.
+
+### Measured
+
+On an Apple M4, while other programs ran. A block has 2,667 microseconds.
+
+| | Before | After |
+| --- | --- | --- |
+| Native, slowest block of any sound, 16 at once | 112 | 120. The averages are within 2% |
+| The web engine, compressed | 27.5 KB | 54.7 KB |
+| The web engine, compiled and started in Node | 0.16 ms | 0.18 ms, or 1 ms with a scene |
+| Reading `night.json` once warm, native and web | | 0.010 and 0.013 ms |
+| Reading the worst file found, 65 KB of brackets | | 1.0 ms |
+
+Reading time grows in step with the size of a file. Half of what the web engine gained is code, and half is the table that exact numbers need. No phone has been measured.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Read numbers without Rust's own `parse`, to save 13.7 KB | It would be 50 lines of careful arithmetic in place of one line that everyone uses. The engine is well under its limit of 100 KB. **Look again** if that gets close |
+| Build the web engine for size, to save 3 KB | Sixteen sets of chimes would be 18% slower |
+| Read `\/` and no other escapes, to save 15 lines | Any program may write a name with escapes, and that is valid JSON |
+| One function for lists and objects, and names inside the list of sounds | Shorter, but harder to follow |
+| Build links and scene files from one list | Links leave out defaults to stay short, and scenes keep them |
+| Open a scene without a large stack | An engine is large wherever it is made. The help for `Engine::from_scene` says so |
