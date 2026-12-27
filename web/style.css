@@ -127,6 +127,8 @@ summary {
   --paint: #26211d;
   --ink: var(--cream);
   position: relative;
+  /* Keeps the chips and screws below behind the words, and in front of the paint. */
+  isolation: isolate;
   min-width: 0;
   border-radius: 0.3rem;
   background:
@@ -160,13 +162,13 @@ details.panel {
  * `--glow` for its lamp.
  */
 .module:nth-child(6n + 1) {
-  --paint: #17616a;
+  --paint: #13545d;
   --cap: #f07a2e;
   --glow: #7df3ff;
 }
 
 .module:nth-child(6n + 2) {
-  --paint: #b02a45;
+  --paint: #a02039;
   --cap: #f2d64b;
   --glow: #ff9ec4;
 }
@@ -185,7 +187,7 @@ details.panel {
 }
 
 .module:nth-child(6n + 5) {
-  --paint: #e0703a;
+  --paint: #ea8650;
   --ink: var(--soot);
   --cap: #2f8f96;
   --glow: #ffc48a;
@@ -204,7 +206,7 @@ details.panel {
 }
 
 .readout {
-  --tape: #b8306c;
+  --tape: #a32a5f;
 }
 
 details.panel {
@@ -215,12 +217,20 @@ details.panel {
 .panel::before,
 .panel::after {
   position: absolute;
+  z-index: -1;
   inset: 0;
   border: 1.5rem solid #0000;
   border-image: url("chips.svg") 60 repeat;
   content: "";
   clip-path: inset(0 round 0.3rem);
   pointer-events: none;
+}
+
+/* A picture stretched along a border can leave a faint line on its inner edge. Hide it. */
+.panel::before {
+  mask:
+    linear-gradient(90deg, #000 1.4rem, #0000 0 calc(100% - 1.4rem), #000 0),
+    linear-gradient(#000 1.4rem, #0000 0 calc(100% - 1.4rem), #000 0);
 }
 
 /* No two neighbors wear in the same place. */
@@ -462,10 +472,6 @@ details.panel {
   outline-offset: -3px;
 }
 
-.latch:focus-visible {
-  outline-offset: 0;
-}
-
 .transport {
   display: flex;
   gap: 1rem;
@@ -624,12 +630,19 @@ details.panel {
 .switch {
   position: relative;
   display: grid;
+  grid-template-rows: auto 4.5rem auto;
   gap: 0.2rem;
-  justify-items: center;
+  place-items: center;
   font-size: 0.75rem;
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+/* In front of the glow of a lit button */
+.switch span:not(.lamp) {
+  position: relative;
+  z-index: 1;
 }
 
 .switch .lamp {
@@ -640,6 +653,7 @@ details.panel {
 
 .switch input {
   position: relative;
+  grid-row: 2;
   appearance: none;
   margin: 0;
   cursor: inherit;
@@ -687,7 +701,7 @@ details.panel {
   transform: translateX(-50%);
 }
 
-/* A rocker, like the one on the back of an amplifier. The half that is down is dark. */
+/* A rocker, like the one on the back of an amplifier. The half that was pressed lights up. */
 .rocker {
   width: 2.5rem;
   height: 4rem;
@@ -714,7 +728,7 @@ details.panel {
   margin-block: 0.25rem;
   border: 0.35rem solid #8d897e;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, #fffbe6, #d9cfae 55%, #a3987a);
+  background: radial-gradient(circle at 40% 30%, #a89f86, #7d745b 55%, #554e3d);
   box-shadow:
     0 0 0 2px var(--edge),
     inset 0 -0.25rem 0.3rem #00000060,
@@ -786,14 +800,19 @@ details.panel {
  */
 .module {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 100%;
   flex-direction: column;
+}
+
+/* With many sounds, two boxes share a row if both fit. */
+.modules:has(> :nth-child(5)) .module {
+  flex-basis: auto;
 }
 
 .controls {
   display: grid;
   flex: 1;
-  grid-template-columns: auto minmax(max-content, 1fr) minmax(0, 2fr);
+  grid-template-columns: auto max-content minmax(0, 1fr);
   gap: 0.75rem;
   max-height: 28rem;
 }
@@ -806,7 +825,7 @@ details.panel {
 }
 
 .module h2 {
-  max-width: 8rem;
+  width: min-content;
 }
 
 .controls > .stickers {
@@ -829,7 +848,6 @@ details.panel {
 .dials {
   display: flex;
   gap: 0.5rem;
-  justify-content: space-evenly;
 }
 
 /* Faders and knobs */
@@ -1052,6 +1070,10 @@ summary {
   cursor: pointer;
 }
 
+details[open] summary {
+  margin-bottom: 0.6rem;
+}
+
 details > :not(summary) {
   margin-bottom: 0.75rem;
 }
@@ -1081,7 +1103,7 @@ footer.panel {
 
 footer .stickers {
   --row: 2;
-  --size: 3.25rem;
+  --size: 2.75rem;
 }
 
 footer a {
@@ -1212,7 +1234,10 @@ footer a {
   }
 
   /* The switch goes to the right of the name. A sound that is off is only that one row. */
-  .module {
+  .modules .module {
+    /* The ring of a cup would run through the words here. */
+    --spill: initial;
+
     flex-basis: 100%;
   }
 
@@ -1227,7 +1252,7 @@ footer a {
   }
 
   .module h2 {
-    max-width: none;
+    width: auto;
   }
 
   .switch {
