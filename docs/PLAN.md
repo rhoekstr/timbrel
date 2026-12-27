@@ -125,6 +125,8 @@ Rain came first, so that Robert can judge one sound before the others copy its p
 
 **The console** replaces the plain test page. Robert asked for it on December 26: a page that looks like a rugged Vietnam-era field radio, with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer stays small and calm.
 
+**Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
+
 **The mixer** is a small static page with no framework. It works offline, keeps mixes on the device and collects nothing. By default its sounds always vary, because its whole promise is that you never hear a loop. Exact looping stays an engine feature.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
