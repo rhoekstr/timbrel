@@ -2,13 +2,15 @@
 
 Approved by Robert on December 26, 2026.
 
-Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first. "The mixer" means the app for falling asleep, unless it says "the engine's mixer", the part that puts the sounds together. The mixer plan is a separate document, not in this repository.
+Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first.
+
+**This repository holds the library and the console that tests it, and nothing else.** Robert decided this on December 27. Apps that use the library, such as the soundscape mixer, are projects of their own, with their own style, goals and repositories.
 
 ## What I would change in the PRD
 
 ### Order
 
-**1. Move the iPhone mixer up, straight after phase 1.** This is the biggest change. The mixer's own plan calls sleep an essential use, sleep needs a locked phone, and the PRD puts the locked phone behind notes, recordings, live control and pictures. It needs none of them. It needs a small C interface, a Swift wrapper and an app. Phase 1b would follow it. The cost is that the composer starts later.
+**1. Leave the apps out.** The PRD plans a soundscape mixer and other apps beside the library. They are separate projects now. What stays here is what they would need from a library, such as a way to call it from Swift.
 
 **2. Make the sounds before the file format.** The PRD wants both in phase 1. A format designed before three sounds exist will be a guess. So the sounds are written in plain Rust first. Once Robert is happy with them, the format is drawn out of what they turned out to need.
 
@@ -61,7 +63,7 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what the sounds so far and its own mixer need. The rest arrives with the phase that needs it. One repository until the interface settles, so a change to the engine and the mixer can land together.
+Today only the first three crates, `python/`, `web/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what today's sounds and its own mixer need. The rest arrives with the phase that needs it. A crate, its web and Python versions and the console change together, so they share one repository.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
@@ -72,9 +74,9 @@ crates/timbrel/        the engine: no dependencies, no standard library
   format/              JSON reader, checks, conversion to flat blocks
 crates/timbrel-wasm/   hand-written bridge, no wasm-bindgen
 crates/timbrel-py/     PyO3 bindings
-crates/timbrel-c/      C interface, when the iPhone work starts
+crates/timbrel-c/      C interface, which the Swift version will call
 python/timbrel/        Python package and type hints
-web/                   worklet, JavaScript interface, console, and the mixer app in mixer/
+web/                   worklet, JavaScript interface, console
 sounds/  scenes/       built-in files, the same kind people can write
 tests/golden/          expected fingerprints of rendered sound
 docs/                  this plan, the format, decisions
@@ -106,16 +108,16 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 **Gate:** 0.6 is all green. If it can't be, stop and rethink before writing any sounds.
 
-## Phase 1: ten sounds and the mixer
+## Phase 1: ten sounds, and mixing them
 
-Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The engine's mixer (1.2) puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
+Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) is the part of the engine that puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
 
 **The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until the format exists, each sound is plain Rust.
 
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
-| 1.2 The engine's mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
+| 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
 | 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
 | 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Done |
 | **Listen 1** | **Robert says keep, change or drop for each** |
@@ -123,23 +125,16 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings. Done, in `crates/timbrel/tests/eight_hours.rs` |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
-| 1.8 Mixer app | The must-have list in the mixer plan, minus the locked phone. Built early, on the night of December 26, because it needs neither the files nor the test. Its listening goals still wait for both |
 
-**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything, while the mixer app (1.8) stays small and calm.
+**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
 
 **Links carry the settings.** Robert asked for this on December 26. "Copy link to this sound" puts the seed, the volume and space of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one.
-
-**The mixer app** is a small static page with no framework, in `web/mixer/`, published at <https://timbrel.awrylabs.com/mixer/>. It has a tile and a volume for each of the ten sounds, one volume for all, Play and Pause, and a sleep timer that takes a minute to fade. It works offline, keeps the last mix on the device and collects nothing. Its sounds always vary, because its whole promise is that you never hear a loop, so each Play picks a new seed. Exact looping stays an engine feature. Everything else is tuned on the console, and a link in each opens the other with the same settings. White noise and Tone have no tile, so they stay behind on the console. Named mixes, sharing and controls on the lock screen are in the mixer plan for later.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
 
 **Gate:** the PRD's phase 1 table, with the changes above.
 
-## Next: the locked iPhone (was phase 6)
-
-A C interface, a Swift wrapper and a small mixer app. It passes on a real iPhone when it plays for eight hours locked with no dropouts, plays with the silent switch on, comes back by itself after a call or an alarm, and uses under 15% of the battery. The other Apple apps still wait for the phases they depend on.
-
-## Then phase 1b: loop or vary
+## Next: phase 1b, loop or vary
 
 | Step | Done when |
 | --- | --- |
@@ -164,14 +159,14 @@ Only the tuned numbers ship, never the net. The engine stays small, and the same
 
 ## Later phases
 
-Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
+Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version have no phase yet, and wait until Robert needs them. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
 
 ## Main risks
 
 | Risk | What this plan does about it |
 | --- | --- |
 | A sound works on paper and sounds fake | Robert listens to every sound before it becomes a file. Drop a sound rather than ship a bad one |
-| It grows for a year and nothing ships | The mixer ships on the web, then on the phone, before the composer starts |
+| It grows for a year and nothing ships | The library is public and the console is live, and each phase adds to both |
 | Claude writes the sounds but cannot hear them | Spectra, statistics and clicks are measured. Realism is not, so the three listening stops are real gates |
 | Phones drop out | Measure the slowest block on a real phone in phase 0, before any sound depends on it |
 | The format is wrong for instruments | It stays at version 0 until phase 2 has used it |
@@ -182,12 +177,9 @@ The engine has none. Python uses PyO3, built with maturin, and NumPy stays optio
 
 ## Still Robert's to decide
 
-Each has a default, so none blocks phase 0.
+Each has a default, so none holds up the work.
 
 | Question | Default | Needed by |
 | --- | --- | --- |
-| iPhone mixer straight after phase 1? | Yes | End of phase 1 |
-| Does the mixer loop or vary? | Always varies | Step 1.8 |
 | Swap the fan for katydids? | Keep the fan, since steady noise is what many people sleep to. Katydids would be a cheap eleventh, close to crickets | Listen 1 |
-| Mixer's name? | "Mixer" in code until he picks one | Step 1.8 |
 | Who takes the listening test? | Five people with headphones, about 15 minutes each | Step 1.7 |

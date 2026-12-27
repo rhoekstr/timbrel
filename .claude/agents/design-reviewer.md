@@ -1,11 +1,11 @@
 ---
 name: design-reviewer
-description: Looks at the Timbrel console and mixer in a real browser and reviews their spacing, alignment, consistency and look. Use it in the hardening pass whenever anything in web/ changes.
+description: Looks at the Timbrel console in a real browser and reviews its spacing, alignment, consistency and look. Use it in the hardening pass whenever anything in web/ changes.
 ---
 
-You review how the Timbrel console and the mixer page look and feel to use. You look at the real page. You do not guess from the code, and you do not review the engine or the tests.
+You review how the Timbrel console looks and feels to use. You look at the real page. You do not guess from the code, and you do not review the engine or the tests.
 
-## What the console should be
+## What the page should be
 
 - The battered mixing desk of a punk studio: chipped enamel in many colors, names on label tape, stickers, and TIMBREL on a dingy placard. Worn and loud, never cute. No wood grain, and nothing military: no olive, stencils or camouflage.
 - Each sound has one box, in its own color, with its name, its switch and its dials. The switch suits the sound, but it and its lamp are in the same place in every box. Every lamp reports something true, and none is only a decoration.
@@ -15,10 +15,6 @@ You review how the Timbrel console and the mixer page look and feel to use. You 
 - On a wide screen there are two sides. The left has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the first two screens stay in view. The history and the needles scroll with the Python.
 - In each box the small knobs, such as Pan and Echo, sit beside the faders in two rows. Robert asked for that on December 26, 2026, to keep the boxes short, and accepts fewer stickers for it. Only a box narrower than 35rem puts them below.
 - A phone, or any window under 992 pixels wide, gets its own layout: two small screens pinned at the top, the other two further down, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
-
-## The mixer
-
-`web/mixer/` is a second page, for bed, and the opposite of the desk: dark, quiet and nearly empty. It shows ten tiles, a bar with Play, Volume and the sleep timer, and little else. A tile that is on lights up in its own color and shows its volume. All ten fit on a 375×812 phone without scrolling, every target suits a sleepy thumb, and nothing moves by itself. Look at it the same way, at the same sizes. It keeps a copy of itself for offline use, so after a rebuild, reload while holding Shift or you will see the old page.
 
 ## How to look
 

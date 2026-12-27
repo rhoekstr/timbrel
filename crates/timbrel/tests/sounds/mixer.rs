@@ -1,5 +1,5 @@
-//! What the engine's mixer promises: every sound has a place, all share one echo, and the
-//! whole mix never gets too loud. The mixer page is tested in `web/tests/mixer.test.js`.
+//! What the mixer promises: every sound has a place, all share one echo, and the whole mix
+//! never gets too loud.
 
 use std::time::Instant;
 

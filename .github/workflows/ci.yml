@@ -37,13 +37,13 @@ jobs:
           python-version: "3.11"
       - name: Run every check
         run: ./scripts/check.sh
-      - name: Keep the web pages for publishing
+      - name: Keep the console for publishing
         if: matrix.os == 'ubuntu-24.04' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: web/dist
 
-  # Publishes the console and the mixer page, so phones can open it. Only main, and only when every check passes.
+  # Publishes the console, so phones can open it. Only main, and only when every check passes.
   publish:
     needs: check
     if: github.ref == 'refs/heads/main'
