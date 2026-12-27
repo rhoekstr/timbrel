@@ -2,7 +2,7 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-**Early days.** Seven nature sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream and a fire. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
+**Early days.** Ten sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone and chimes. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Nothing loops.** Sound is made fresh as it plays.

@@ -12,8 +12,9 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - Stickers fill leftover room. They never touch words or controls, and make way when there are more sounds. No sticker appears twice on the page.
 - Dense, like real equipment. Space is there to group things, not to fill the page.
 - One style of control for each kind of action. The list is at the top of `web/style.css`.
-- On a wide screen there are two sides. The left has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the screens stay in view.
-- A phone, or any window under 992 pixels wide, gets its own layout: small screens pinned at the top, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
+- On a wide screen there are two sides. The left has Play and Stop, the seed, the volume and space of the whole mix, the screens, the Python and the links. The right has the sounds. The two sides scroll separately, so the first two screens stay in view. The history and the needles scroll with the Python.
+- In each box the small knobs, such as Pan and Echo, sit beside the faders in two rows. Robert asked for that on December 26, 2026, to keep the boxes short, and accepts fewer stickers for it. Only a box narrower than 35rem puts them below.
+- A phone, or any window under 992 pixels wide, gets its own layout: two small screens pinned at the top, the other two further down, Play and Stop pinned at the bottom, faders that run sideways, and dials only for sounds that are on. A phone on its side is too short for pinned screens, so there they scroll away.
 
 ## How to look
 
@@ -41,7 +42,7 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - **Order:** the eye goes first to Play, then the screens, then the dials.
 - **Consistency:** the same action has the same control, size, wording and lighting everywhere.
 - **Touch and reading:** targets are at least 44 pixels on a phone, words are at least 12 pixels, and text contrast is at least 4.5 to 1.
-- **Room to grow:** it still works with twelve or more sounds. Try it by adding copies in the browser.
+- **Room to grow:** it still works with sixteen sounds, one for each layer. Try it by adding copies in the browser.
 
 ## Report
 

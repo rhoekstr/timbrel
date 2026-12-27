@@ -333,3 +333,54 @@ In a new page the very first block can take up to 1,300, while the browser compi
 | Let a wave already rolling in follow the size dial | It would swell or shrink halfway. The docs say that it keeps its size |
 | Time streams, not crickets, in "Check this device" | In WebAssembly the two cost the same |
 | More than six box colors | One for Robert. Repeats are never side by side |
+
+## Fan, drone, chimes, two more screens and eight-hour checks, December 26, 2026
+
+Seven reviewers again, one of them comparing the sounds with published measurements.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| A new key made the drone slide there like a siren | Each note fades out, moves while it is silent, and fades back in at its own pace |
+| On one speaker the drone's lowest note vanished every eight seconds or so, when its two tones canceled | They are no longer equally loud, so it only dips |
+| The fan had more hiss than any fan in the published figures, by about 6 decibels at 4,000 Hz and 8 at 8,000 | Its highs now fall off as theirs do |
+| Rounded to half steps, slendro had the same five notes as the major scale | It uses the average that people measured in Java, which falls between our half steps |
+| All eight chimes rang equally long | High ones die away sooner |
+| Many bowls at once reached 1.39, so the limiter would have ducked the whole mix | Each is softer. The highest peak in 15 minutes was 1.05 |
+| The night check for rain failed, and would have failed every night | Rain has weather that lasts a quarter of an hour, so its hours differ by up to 1.3 decibels in either direction, measured with six seeds. The check allows for that |
+| The night checks heard only the left ear, and missed clicks in the first hour | They hear both, and compare with the smoothest hour |
+| Of 20 mistakes planted in the new sounds, 14 got past `cargo test` | New tests catch the worst: a silent right ear, a scale that was ignored, and only one chime ever struck |
+| The second pair of screens made the page taller than a laptop | They scroll with the Python. The page fits its window again |
+| The history could say "a minute ago" over a picture of ten seconds, or join two pictures across a pause | It starts afresh |
+| In a browser without `OffscreenCanvas`, every screen and lamp was dead | It uses an ordinary canvas |
+| The fan's switch kept spinning for people who ask for less movement | It stands still for them, and for everyone when nothing plays |
+| Needle pivots cut off on a phone on its side, a focus ring behind the bell, a caption that ran into the next | Fixed |
+| Small chimes "above the top of a flute", and other facts that were wrong | Corrected |
+| Four small knobs in a row ran past the edge of the narrowest phones, so the page scrolled sideways | They make two rows there |
+
+Robert also asked for shorter boxes, with the small knobs beside the faders and not below. They went from 326 pixels to 229 on a 1440 by 900 screen. The design reviewer looked again afterward. A drone's key and the scale of chimes are now small knobs too.
+
+### Measured
+
+Microseconds for one block, on an Apple M4, as average, 99.9% and slowest. A block has 2,667. Each figure is the fastest of 7 to 20 identical runs.
+
+| | Native | WebAssembly in Node |
+| --- | --- | --- |
+| 16 fans | 25, 26, 26 | 30, 32, 105 |
+| 16 drones | 97, 98, 98 | 140, 141, 216 |
+| 16 sets of the biggest bowls | 110, 126, 130 | 143, 164, 168 |
+| Ten nature sounds, placed and echoing | 43, 50, 51 | 60, 67, 131 |
+| For comparison: 16 fields of 24 crickets | 72, 96, 96 | 139, 173, 224 |
+
+With the new screens the page needs 0.6 milliseconds of script a frame, up from 0.4, and holds 60 frames a second even with the processor slowed six times. "Check this device" now times bowls, the heaviest sound.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Chimes with a knock of the clapper, softer overtones, and harder strikes in a gust | Choices of sound, for Robert |
+| Numbers on the needles, and paper edges on the new stickers | Taste, for Robert |
+| Split the function that draws all four screens | It is long but reads in order. Worth doing with the next screen |
+| Plain loops for the loudness meters | They would save a tenth of a millisecond |
+| A click that comes back every hour would pass the night checks | The short tests look for clicks |
