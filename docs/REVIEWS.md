@@ -384,3 +384,48 @@ With the new screens the page needs 0.6 milliseconds of script a frame, up from 
 | Split the function that draws all four screens | It is long but reads in order. Worth doing with the next screen |
 | Plain loops for the loudness meters | They would save a tenth of a millisecond |
 | A click that comes back every hour would pass the night checks | The short tests look for clicks |
+
+## The mixer app, December 27, 2026
+
+Six reviewers looked at a small page with ten tiles and a sleep timer. It plays beside a sleeping person, so a sudden sound was the worst thing they could find.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| After a phone call the sound came back at full level within a tenth of a second | It rises over 2 seconds |
+| The sleep timer stood still during a phone call, so picking up the phone hours later started the sound again | If the timer has run out by the clock on the wall, it stays quiet |
+| If a device visited while a new version was half published, it kept the mixture until the next release | Each file is checked against a checksum, and nothing is kept unless all of them match |
+| The very first visit could not start a sound without a network | The offline copy serves the first visit too |
+| Of 29 mistakes planted in the new page, 27 got past the tests, one of which left the timer fading nothing | New tests catch all but one, a message that stays too long |
+| Opening a link, or any address with a `#`, replaced the mix kept on the device | Only a real link counts, and only once it is played or changed |
+| "Forget it" reloaded the page and cut the sound off | It only forgets |
+| The button for Play moved 30 pixels when the timer's text appeared, and the bar hid the control that had the keyboard's focus | The text has a place of its own, and nothing moves |
+| Two names were hard to read on their lit tiles, and scratches ran through some | Lighter colors, and the scratches lie behind the words |
+| The page told people with an iPhone to keep the screen on, which nobody can do asleep | It says to turn Auto-Lock off |
+| A message told people to press Stop, which the mixer does not have | Reworded |
+| The worn paint took half a second to draw on ten tiles, each time the page opened | The mixer keeps only the scratches, and draws them in 18 milliseconds. The desk keeps all of its wear |
+| Both page tests built the same stand-in for a browser | They share one |
+
+### Measured
+
+In headless Chromium on an Apple M4 that was busy with other work, so the times are rough.
+
+| | |
+| --- | --- |
+| Processor while playing, as a share of one core | 0.8% for one sound, 1% for three, 2.3% for all ten |
+| One block of all ten sounds, average and slowest | 35 and 60 microseconds, of 2,667 |
+| Dropouts with ten sounds, half of the time beside a busy page | None in 63 seconds |
+| From a tap to sound | About 0.1 seconds, or 0.2 on a first visit |
+| Download, with everything kept for offline use | 45 kilobytes. The mixer plan allows 300 |
+| 50 rounds of Play and Pause | Every audio context closed, and memory did not grow |
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| A tile for white noise, since a link from the console drops it | The plan has ten sounds. This one is for Robert |
+| Say when a new version is ready, because a tab left open keeps the old one | Closing the tab brings the new one. Worth adding if people pin it |
+| Keep the screen on while it plays | A feature, and it uses battery. The iPhone app is the real answer |
+| Light a tile before the browser has opened its audio, which takes up to 0.3 seconds the first time | Safari counts the tap only if the audio is opened at once |
+| Nobody has tried Safari, Firefox, a real phone or a real phone call | Robert will |
