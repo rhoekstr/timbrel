@@ -9,6 +9,8 @@ class Engine:
     def position(self) -> int: ...
     @property
     def refused_starts(self) -> int: ...
+    @property
+    def broken_layers(self) -> int: ...
     def start_tone(self, layer: int, *, hertz: float, level: float, at: int = 0) -> None: ...
     def start_noise(self, layer: int, *, level: float, at: int = 0) -> None: ...
     def start_rain(
@@ -24,8 +26,15 @@ class Engine:
         self,
         layer: int,
         setting: Literal[
-            "hertz", "intensity", "distance", "count", "temperature", "brightness", "swell",
-            "pan", "echo",
+            "hertz",
+            "intensity",
+            "distance",
+            "count",
+            "temperature",
+            "brightness",
+            "swell",
+            "pan",
+            "echo",
         ],
         value: float,
         *,

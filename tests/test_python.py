@@ -77,11 +77,26 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.set_level(0, 1.5), "level must be"),
         (lambda engine: engine.set(0, "color", 0.5), "no setting called color"),
         (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "hertz must be"),
+        (lambda engine: engine.set(0, "pan", -2), "pan must be from -1 to 1"),
+        (lambda engine: engine.set_volume(1.5), "volume must be from 0 to 1"),
+        (lambda engine: engine.set_space(-1), "space must be from 0 to 1"),
     ],
 )
 def test_bad_commands_say_why(command: Callable[[Engine], None], reason: str) -> None:
     with pytest.raises(ValueError, match=reason):
         command(Engine(seed=7))
+
+
+def test_the_mixer_can_move_a_sound_and_turn_it_all_down() -> None:
+    engine = Engine(seed=7)
+    engine.start_noise(0, level=0.3)
+    engine.set(0, "pan", -1)
+    left, right = engine.render(seconds=3).numpy()[-4_800:].T
+    assert abs(left).max() > 0.1
+    assert abs(right).max() < 1e-6
+    engine.set_volume(0)
+    assert abs(engine.render(seconds=1).numpy()[-4_800:]).max() == 0
+    assert engine.broken_layers == 0
 
 
 def test_ignored_starts_are_counted() -> None:

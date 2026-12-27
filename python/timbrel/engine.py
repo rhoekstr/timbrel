@@ -24,6 +24,10 @@ class Engine(_engine.Engine):
     ``start_noise`` and ``start_tone``. While one plays, ``set`` moves its settings,
     ``set_level`` its volume, and ``stop`` fades it out.
 
+    ``set`` also places a sound: its "pan" from left to right, its "distance", and how
+    much "echo" it gets. ``set_volume`` and ``set_space`` change the whole mix. A mix that
+    would be too loud is turned down before it can break up.
+
     Starting a different kind of sound on a busy layer is ignored and counted in
     ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
 
