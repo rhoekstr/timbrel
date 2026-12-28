@@ -542,6 +542,9 @@ export function masterCommand(setting, value) {
 /** What the page calls the file of a song when it saves one. */
 export const SONG_FILE = "song.json";
 
+/** And of one saved as sheet music. */
+export const SHEET_FILE = "song.musicxml";
+
 /** What the page calls the file of a sound that you wrote, when it saves one. */
 export const fileName = (name) => `${name}.json`;
 

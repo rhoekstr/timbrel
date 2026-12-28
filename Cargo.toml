@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/timbrel", "crates/timbrel-musicxml", "crates/timbrel-notes", "crates/timbrel-notes-wasm", "crates/timbrel-wasm", "crates/timbrel-py"]
+members = ["crates/timbrel", "crates/timbrel-musicxml", "crates/timbrel-musicxml-wasm", "crates/timbrel-notes", "crates/timbrel-notes-wasm", "crates/timbrel-wasm", "crates/timbrel-py"]
 
 [workspace.package]
 version = "0.0.1"
@@ -12,6 +12,7 @@ authors = ["Robert Hoekstra <rhoekstr@gmail.com>"]
 
 [workspace.dependencies]
 timbrel = { path = "crates/timbrel", default-features = false }
+timbrel-musicxml = { path = "crates/timbrel-musicxml" }
 timbrel-notes = { path = "crates/timbrel-notes" }
 
 [workspace.lints.clippy]
@@ -28,6 +29,9 @@ codegen-units = 1
 
 # Function names take up 2 kilobytes of a page, and no page shows them.
 [profile.web.package.timbrel-wasm]
+strip = "symbols"
+
+[profile.web.package.timbrel-musicxml-wasm]
 strip = "symbols"
 
 [profile.web.package.timbrel-notes-wasm]

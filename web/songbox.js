@@ -1,6 +1,7 @@
 // The box that plays a song: its switch, the text of its file, and a few songs to start from.
+import { readScore, writeScore } from "./musicxml.js";
 import { readSong } from "./notes.js";
-import { EXPRESSION, SONG_FILE } from "./sounds.js";
+import { EXPRESSION, SHEET_FILE, SONG_FILE } from "./sounds.js";
 import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
@@ -18,7 +19,20 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   const [box, power, text] = [find("#song"), find("#song-on"), find("#song-text")];
   find("#modules").append(box);
   const dial = { expression: EXPRESSION.value };
-  const problem = (words) => (find("#song-problem").textContent = words);
+  /** Says what is wrong, or, with no words, that nothing is. Either way the list goes. */
+  const problem = (words) => {
+    find("#song-problem").textContent = words;
+    find("#song-left-out").hidden = true;
+  };
+  const showLeftOut = (lines) => {
+    const list = find("#song-left-out");
+    list.hidden = lines.length === 0;
+    list.open = false;
+    list.querySelector("summary").textContent = `Left out: ${lines.length}`;
+    list.querySelector("ul").replaceChildren(
+      ...lines.map((line) => Object.assign(document.createElement("li"), { textContent: line })),
+    );
+  };
   const showState = () => {
     const isUsed = song.on && text.value === song.text && dial.expression === song.read.expression;
     find("#song-state").classList.toggle("lit", isUsed);
@@ -55,10 +69,11 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   find("#song-dial").append(buildDial(dial, showState));
   let lastLoaded = "";
   /** Asks first if that would lose something that was typed. */
-  const load = (contents) => {
+  const load = (contents, leftOut = []) => {
     if (text.value !== lastLoaded && !confirm("This replaces the song in the box. Go on?")) return;
     lastLoaded = text.value = contents;
     problem("");
+    showLeftOut(leftOut);
     showState();
   };
   const loadOurs = async (name) => {
@@ -76,12 +91,31 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
     loadOurs(name);
   });
   find("#song-save").addEventListener("click", () => save(text.value, SONG_FILE));
+  find("#song-sheet").addEventListener("click", async () => {
+    try {
+      const { file, left_out } = await writeScore(text.value);
+      save(file, SHEET_FILE);
+      problem("");
+      showLeftOut(left_out);
+    } catch ({ message }) {
+      problem(message);
+    }
+  });
   find("#song-open").addEventListener("click", () => find("#song-file").click());
   find("#song-file").addEventListener("change", async ({ target }) => {
     const [file] = target.files;
     // So that choosing the same file again counts as a change.
     target.value = "";
-    if (file) load(await file.text());
+    if (!file) return;
+    try {
+      const contents = await file.text();
+      // A song file starts with a brace. "PK" is how a compressed sheet starts.
+      if (!/^\s*<|^PK/.test(contents)) return load(contents);
+      const { file: song, left_out } = await readScore(contents);
+      load(song, left_out);
+    } catch ({ message }) {
+      problem(message);
+    }
   });
   text.value = "";
   loadOurs("frere_jacques");

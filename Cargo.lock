@@ -195,6 +195,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "timbrel-musicxml-wasm"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "timbrel-musicxml",
+ "timbrel-notes",
+]
+
+[[package]]
 name = "timbrel-notes"
 version = "0.0.1"
 dependencies = [
@@ -219,6 +229,7 @@ version = "0.0.1"
 dependencies = [
  "pyo3",
  "timbrel",
+ "timbrel-musicxml",
  "timbrel-notes",
 ]
 

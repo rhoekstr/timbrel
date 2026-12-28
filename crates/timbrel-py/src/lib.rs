@@ -5,6 +5,7 @@ use pyo3::prelude::*;
 use pyo3::pybacked::{PyBackedBytes, PyBackedStr};
 use pyo3::types::{PyBytes, PyDict, PyType};
 use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, MAX_FILE_BYTES, SAMPLE_RATE};
+use timbrel_musicxml::{ReadScore, WrittenScore};
 use timbrel_notes::{Player, Song, SongError};
 
 /// Left and right, four bytes each.
@@ -289,6 +290,27 @@ impl Engine {
     }
 }
 
+/// Turn sheet music in MusicXML into a song. `contents` is what the file holds, as text.
+///
+/// Returns the song file, for `play_song`, and a list of what the sheet says that a song cannot.
+/// docs/SONGS.md in the source describes both. Raises `ValueError` if it cannot be read.
+#[pyfunction]
+fn read_score(contents: &str) -> PyResult<(String, Vec<String>)> {
+    let ReadScore { song, left_out } = timbrel_musicxml::read(contents).map_err(value_error)?;
+    Ok((song.to_string(), left_out))
+}
+
+/// Turn a song into sheet music. `song` is what a song file holds, as text.
+///
+/// Returns the sheet as MusicXML, and a list of what the song says that the sheet does not.
+/// Raises `ValueError` if something in the song is wrong.
+#[pyfunction]
+fn write_score(song: &str) -> PyResult<(String, Vec<String>)> {
+    let song: Song = song.parse().map_err(|error: SongError| value_error(error))?;
+    let WrittenScore { xml, left_out } = timbrel_musicxml::write(&song).map_err(value_error)?;
+    Ok((xml, left_out))
+}
+
 #[pymodule]
 fn _engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("SAMPLE_RATE", SAMPLE_RATE)?;
@@ -299,5 +321,7 @@ fn _engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
         sounds.set_item(name, file)?;
     }
     module.add("BUILT_IN_SOUNDS", sounds)?;
+    module.add_function(wrap_pyfunction!(read_score, module)?)?;
+    module.add_function(wrap_pyfunction!(write_score, module)?)?;
     module.add_class::<Engine>()
 }

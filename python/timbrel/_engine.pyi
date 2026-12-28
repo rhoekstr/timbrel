@@ -6,6 +6,9 @@ BLOCK_FRAMES: int
 MAX_FILE_BYTES: int
 BUILT_IN_SOUNDS: dict[str, str]
 
+def read_score(contents: str) -> tuple[str, list[str]]: ...
+def write_score(song: str) -> tuple[str, list[str]]: ...
+
 class Engine:
     def __new__(cls, seed: int) -> Self: ...
     @classmethod
