@@ -11,6 +11,12 @@ use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS, USUAL_LAYERS}
 /// What a sound is called, and its settings.
 type Sound = (&'static str, &'static [(&'static str, f32)]);
 
+/// The sounds in `docs/sounds` that take notes.
+const INSTRUMENTS: [&str; 2] = [
+    include_str!("../../../docs/sounds/small_organ.json"),
+    include_str!("../../../docs/sounds/thumb_piano.json"),
+];
+
 const BLOCKS: usize = 2_500;
 const RUNS: usize = 5;
 
@@ -33,6 +39,12 @@ fn new_key(index: usize) -> Command<'static> {
     Command::SetKey { key: (index % 12) as f32 }
 }
 
+/// And a note, long enough that every voice is soon in use. Each falls on a frame of its own.
+fn new_note(index: usize) -> Command<'static> {
+    let hertz = 110.0 * (1 + index % 13) as f32;
+    Command::PlayNote { layer: index % USUAL_LAYERS, hertz, force: 0.7, seconds: 10.0 }
+}
+
 /// Times 16 layers, with as many commands in each block as there can be if there is a `change`.
 /// If `is_placed`, each one is off to a side, far away and echoing.
 fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_placed: bool) {
@@ -40,6 +52,9 @@ fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_plac
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for _ in 0..RUNS {
         let mut engine = Box::new(const { Engine::new(7) });
+        for file in INSTRUMENTS {
+            engine.add_sound(file.as_bytes()).expect("the file is valid");
+        }
         for layer in 0..USUAL_LAYERS {
             engine
                 .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })
@@ -91,6 +106,8 @@ fn main() {
         "strings",
         &[("tune", 1.0), ("tempo", 200.0), ("melody", 1.0), ("touch", 1.0), ("timing", 1.0)],
     );
+    let organ: Sound = ("small_organ", &[]);
+    let thumb_piano: Sound = ("thumb_piano", &[]);
     measure("16 noises", noise, None, false);
     measure("16 tones", tone, None, false);
     measure("16 downpours", downpour, None, false);
@@ -113,4 +130,6 @@ fn main() {
     measure("16 downpours, 64 new levels", downpour, Some(new_level), false);
     measure("16 downpours, 64 new settings", downpour, Some(new_intensity), false);
     measure("16 sets of strings, 64 new keys", strings, Some(new_key), false);
+    measure("16 organs, 64 notes", organ, Some(new_note), false);
+    measure("16 thumb pianos, 64 notes", thumb_piano, Some(new_note), false);
 }

@@ -1,6 +1,6 @@
 //! What a host sends to an instrument, and what comes back.
 
-use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE};
 
 const ORGAN: &str = include_str!("../../../docs/sounds/small_organ.json");
 const THUMB_PIANO: &str = include_str!("../../../docs/sounds/thumb_piano.json");
@@ -84,6 +84,17 @@ fn a_note_that_comes_with_the_start_is_not_faded_in() {
     assert!(attack(0) > 0.95 * attack(6_400), "{} {}", attack(0), attack(6_400));
 }
 
+#[test]
+fn an_instrument_that_is_started_again_is_there_at_once() {
+    let mut engine = playing("thumb_piano");
+    engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
+    // Almost gone.
+    listen(&mut engine, 560);
+    engine.schedule(0, start("thumb_piano")).unwrap();
+    engine.schedule(0, note(440.0, 0.8, 0.0)).unwrap();
+    assert!(loudest(&listen(&mut engine, 20)) > 0.05);
+}
+
 /// A note can be given long before its time or right then, and other commands can fall in between.
 #[test]
 fn how_a_note_is_sent_changes_no_sample() {
@@ -114,32 +125,16 @@ fn how_a_note_is_sent_changes_no_sample() {
 #[test]
 fn numbers_out_of_range_are_refused() {
     let mut engine = playing("small_organ");
+    let mut refusal = |note| engine.schedule(0, note).unwrap_err().to_string();
     for hertz in [7.9, 20_001.0, -440.0, f32::NAN, f32::INFINITY] {
-        assert_eq!(engine.schedule(0, note(hertz, 0.5, 1.0)), Err(CommandError::HertzOutOfRange));
+        assert_eq!(refusal(note(hertz, 0.5, 1.0)), "hertz must be from 8 to 20000");
     }
     for wrong in [-0.1, 601.0, f32::NAN] {
-        assert_eq!(engine.schedule(0, note(440.0, wrong, 1.0)), Err(CommandError::ForceOutOfRange));
-        assert_eq!(
-            engine.schedule(0, note(440.0, 0.5, wrong)),
-            Err(CommandError::SecondsOutOfRange)
-        );
+        assert_eq!(refusal(note(440.0, wrong, 1.0)), "force must be from 0 to 1");
+        assert_eq!(refusal(note(440.0, 0.5, wrong)), "seconds must be from 0 to 600");
     }
     let far = Command::PlayNote { layer: 16, hertz: 440.0, force: 0.5, seconds: 1.0 };
-    assert_eq!(engine.schedule(0, far), Err(CommandError::NoSuchLayer { highest: 15 }));
-    let messages = [
-        CommandError::HertzOutOfRange,
-        CommandError::ForceOutOfRange,
-        CommandError::SecondsOutOfRange,
-    ]
-    .map(|error| error.to_string());
-    assert_eq!(
-        messages,
-        [
-            "hertz must be from 8 to 20000",
-            "force must be from 0 to 1",
-            "seconds must be from 0 to 600"
-        ]
-    );
+    assert_eq!(refusal(far), "layer must be from 0 to 15");
     assert!(listen(&mut engine, 10).iter().all(|sample| *sample == 0.0));
 }
 
@@ -151,7 +146,7 @@ fn a_sound_that_plays_by_itself_takes_no_notes() {
     // On a silent layer there is nothing to play it, but the numbers still have to be right.
     let on_1 = |hertz| Command::PlayNote { layer: 1, hertz, force: 0.5, seconds: 1.0 };
     assert_eq!(engine.schedule(0, on_1(440.0)), Ok(()));
-    assert_eq!(engine.schedule(0, on_1(0.0)), Err(CommandError::HertzOutOfRange));
+    assert!(engine.schedule(0, on_1(0.0)).is_err());
 }
 
 #[test]
@@ -197,6 +192,34 @@ fn mistakes_in_what_a_file_says_about_notes_are_named() {
     let mut engine = playing("small_organ");
     let round = Command::Set { layer: 0, setting: "loop", value: 5.0 };
     assert_eq!(engine.schedule(0, round).unwrap_err().to_string(), "small_organ has no loop");
+}
+
+/// Every other list can use the same names for something else.
+#[test]
+fn only_the_list_for_notes_knows_their_names() {
+    let file =
+        ORGAN.replacen("out = pair(0, 0)", "hertz = sine(phase(0.01))\", \"out = pair(0, 0)", 1);
+    Engine::new(0).add_sound(file.as_bytes()).unwrap();
+}
+
+/// Each note cuts the time that is worked out in one go, and that makes every signal dearer.
+#[test]
+fn a_sound_that_notes_would_make_too_slow_is_refused() {
+    let with = |lines: usize| {
+        let play = "\"out = 0.001\"".to_owned() + &", \"out += 0.001\"".repeat(lines);
+        let voices = format!("{{ \"v\": {{ \"room\": 64, \"play\": [{play}] }} }}");
+        let play = "[\"out = pair(0, 0)\", \"out += v\"]";
+        let file = format!(
+            "{{ \"format\": \"timbrel-sound/0.1\", \"name\": \"slow\",\n\
+             \"start\": [\"start all v\"], \"struck\": [\"x = 1\"],\n\
+             \"note\": {{ \"do\": [\"again after 1\"] }},\n\
+             \"play\": {play}, \"voices\": {voices} }}"
+        );
+        Engine::new(0).add_sound(file.as_bytes())
+    };
+    assert_eq!(with(4), Ok(()));
+    let error = with(60).unwrap_err().to_string();
+    assert_eq!(error, "line 1: there are too many steps to finish in time");
 }
 
 /// As many as can wait might come between two updates.

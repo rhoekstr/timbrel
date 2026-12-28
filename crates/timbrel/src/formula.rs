@@ -207,11 +207,13 @@ impl<'t, 'p> Builder<'t, 'p> {
 
     /// Makes room for the numbers of a note, right after the settings. Only its list knows them.
     pub(crate) fn make_room_for_note(&mut self) -> Result<At> {
+        let settings = usize::from(self.head.setting_count);
+        debug_assert_eq!(self.sound_words, header::SIZE + SETTING_WORDS * settings);
         self.new_words(NUMBERS_OF_A_NOTE)
     }
 
     /// Gives one number of a note a name.
-    pub(crate) fn name_of_note(&mut self, text: &'t str, at: At) -> Result<()> {
+    pub(crate) fn add_note_name(&mut self, text: &'t str, at: At) -> Result<()> {
         self.add_name(text, Meaning::Value(Value::one(at)))
     }
 

@@ -17,7 +17,8 @@ const MOST_AT_START: u32 = 16_384;
 /// could need the most: 35,802, if all of them began to chirp at once and each on its own frame.
 ///
 /// The slowest file found that this lets through takes 1.1 milliseconds of the 2.7 that a block
-/// has, in WebAssembly on an Apple M4.
+/// has, in WebAssembly on an Apple M4. What this does not count are the cuts of other commands: 64
+/// changes of its settings in every block take such a file to 2.9.
 const MOST_IN_A_RUN: u32 = 40_960;
 
 /// About how many simple steps it takes to work out one signal from one update to the next, for
@@ -61,7 +62,9 @@ fn costs(program: Program<'_>) -> (u32, u32) {
     let kinds = || program.voices().iter().chain([sound]);
     // Whatever is struck or happens in the middle of a run cuts it for the whole sound.
     let cuts = kinds().map(|voice| if voice.can_be_struck { voice.room.into() } else { 0 });
-    let parts = 1 + cuts.chain(kinds().map(events)).sum::<u32>();
+    // So does every note.
+    let notes = if program.note.is_some() { MAX_PENDING_COMMANDS as u32 } else { 0 };
+    let parts = 1 + notes + cuts.chain(kinds().map(events)).sum::<u32>();
     let run_of = |voice: &Voice, strike: u32, parts: u32, groups: u32| {
         // At most one strike can be waiting, and it sets the next one at least a run ahead.
         let strikes = if voice.can_be_struck { strike.saturating_mul(2) } else { 0 };
@@ -81,9 +84,9 @@ fn costs(program: Program<'_>) -> (u32, u32) {
         run_of(voice, strike, parts + own_parts, u32::from(voice.room).div_ceil(VOICE_LANES as u32))
     });
     let run = runs.fold(run_of(sound, struck.saturating_add(begin), parts, 1), u32::saturating_add);
-    // All the notes that can wait may be for this one sound, and come at once.
-    let notes = cost(program.note.unwrap_or(Steps::NONE), &costs);
-    let run = run.saturating_add(notes.saturating_mul(MAX_PENDING_COMMANDS as u32));
+    // All the notes that can wait may be for this one sound, and come in one run.
+    let note = cost(program.note.unwrap_or(Steps::NONE), &costs);
+    let run = run.saturating_add(note.saturating_mul(notes));
     (start.saturating_add(begin).saturating_add(once), run)
 }
 
@@ -108,7 +111,8 @@ fn cost_of(program: Program<'_>, steps: Steps, costs: &Costs, parts: u32) -> u32
         let kind = op.state.index();
         let cost = match op.code {
             Code::Start => costs.start[kind],
-            // Whether it is struck now or after a while.
+            // Every strike begins with this step, whether it comes now or `after` a while. So it
+            // is counted here, and not at `Strike`.
             Code::ChoosePlaying => costs.strike[kind],
             Code::Again => {
                 let once = total - before[index + 1 - op.b.index()];

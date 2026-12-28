@@ -193,7 +193,8 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                 Action::Set { layer, slot, change }
             }
             Command::PlayNote { layer, hertz, force, seconds } => {
-                let (layer, note) = (Self::check_layer(layer)?, check_note(hertz, force, seconds)?);
+                let (layer, note) =
+                    (Self::check_layer(layer)?, check_note([hertz, force, seconds])?);
                 let Some(slot) = self.slot_on(layer, at) else { return Ok(None) };
                 let sound = self.library.program(slot).head;
                 if sound.note.is_none() {

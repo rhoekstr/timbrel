@@ -90,7 +90,7 @@ impl Engine {
         self.0.broken_layers()
     }
 
-    /// Fade in a sound over 1.5 seconds. `sound` is the name of one that comes with Timbrel, or
+    /// Fade in a sound over 1.5 seconds, or 5 milliseconds if it takes notes. `sound` is the name of one that comes with Timbrel, or
     /// of one that was added with `add_sound`.
     ///
     /// Its file says which settings it has: `timbrel.BUILT_IN_SOUNDS["rain"]` is the one for
@@ -134,7 +134,7 @@ impl Engine {
     /// a distance of its own, which adds no echo. All three are 0 when a sound starts on a silent
     /// layer, except the distance of rain.
     ///
-    /// And every sound but a tone has a "loop": how many seconds pass before it starts over,
+    /// And every sound but a tone, or one that takes notes, has a "loop": how many seconds pass before it starts over,
     /// from 1 to 600. It goes back to how it began, not to what you hear when you set it, and
     /// at once if it has already played for longer. The end of each round blends into the
     /// next over 2 seconds, or half the loop if that is shorter. Every round after the first
@@ -154,6 +154,27 @@ impl Engine {
     #[pyo3(signature = (layer, level, *, at = 0))]
     fn set_level(&mut self, layer: i64, level: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetLevel { layer: layer_index(layer), level })
+    }
+
+    /// Play one note on a sound that takes them, which its file says with a list called "note".
+    /// `hertz` is its pitch, from 8 to 20,000, where the A that orchestras tune to is 440.
+    /// `force` is how hard it is played, from 0 to 1, and `seconds` how long it is held, up to
+    /// 600. What is struck may ring on, or be over sooner. The key and the scale do not
+    /// move this pitch, though the formulas of the sound may use them.
+    ///
+    /// Start the sound first, at the same `at` or before. This does nothing to a silent layer,
+    /// and raises `ValueError` if the sound takes no notes. Up to 64 commands can wait for a later
+    /// `at`, so send a long tune in parts, and render in between.
+    #[pyo3(signature = (layer, hertz, *, force = 0.7, seconds = 0.5, at = 0))]
+    fn play_note(
+        &mut self,
+        layer: i64,
+        hertz: f32,
+        force: f32,
+        seconds: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        self.schedule(at, Command::PlayNote { layer: layer_index(layer), hertz, force, seconds })
     }
 
     /// Glide the volume of the whole mix to a new value, from 0 to 1. It starts at 1.
@@ -184,27 +205,6 @@ impl Engine {
     #[pyo3(signature = (scale, *, at = 0))]
     fn set_scale(&mut self, scale: f32, at: i64) -> PyResult<()> {
         self.schedule(at, Command::SetScale { scale })
-    }
-
-    /// Play one note on a sound that takes them, which its file says with a list called "note".
-    /// `hertz` is its pitch, from 8 to 20,000, where the A that orchestras tune to is 440.
-    /// `force` is how hard it is played, from 0 to 1, and `seconds` how long it is held, up to
-    /// 600. What is struck may ring on, or be over sooner. The key and the scale change nothing
-    /// here.
-    ///
-    /// Start the sound first, at the same `at` or before. This does nothing to a silent layer,
-    /// and raises `ValueError` if the sound takes no notes. Up to 64 commands can wait for a later
-    /// `at`, so send a long tune in parts, and render in between.
-    #[pyo3(signature = (layer, hertz, *, force = 0.7, seconds = 0.5, at = 0))]
-    fn play_note(
-        &mut self,
-        layer: i64,
-        hertz: f32,
-        force: f32,
-        seconds: f32,
-        at: i64,
-    ) -> PyResult<()> {
-        self.schedule(at, Command::PlayNote { layer: layer_index(layer), hertz, force, seconds })
     }
 
     /// Fade a layer out over 1.5 seconds. Its echo dies away by itself.

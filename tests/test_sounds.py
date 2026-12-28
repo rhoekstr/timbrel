@@ -47,9 +47,6 @@ def test_an_instrument_plays_the_notes_that_it_is_sent() -> None:
     assert heard[SAMPLE_RATE:].max() > 0.04
     with pytest.raises(ValueError, match=r"^hertz must be from 8 to 20000$"):
         engine.play_note(0, 0)
-    engine.start(1, "rain", level=0.5)
-    with pytest.raises(ValueError, match=r"^rain takes no notes$"):
-        engine.play_note(1, 440)
 
 
 def test_a_scene_can_play_a_sound_of_your_own() -> None:

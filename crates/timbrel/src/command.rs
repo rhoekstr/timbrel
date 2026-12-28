@@ -11,18 +11,17 @@ use crate::{MAX_PENDING_COMMANDS, MAX_SETTINGS};
 /// B, in half steps above C.
 const HIGHEST_KEY: f32 = 11.0;
 
-/// In hertz, from below the lowest C of any organ to the highest pitch that anyone can hear.
-const LOWEST_NOTE: f32 = 8.0;
-const HIGHEST_NOTE: f32 = 20_000.0;
-
-/// In seconds.
-const LONGEST_NOTE: f32 = 600.0;
+/// The numbers of a note, and their ranges. The pitch goes from below the lowest C of any organ to
+/// the highest that anyone can hear.
+const NOTE_RANGES: [(&str, (f32, f32)); NUMBERS_OF_A_NOTE] =
+    [("hertz", (8.0, 20_000.0)), ("force", (0.0, 1.0)), ("seconds", (0.0, 600.0))];
 
 /// One instruction for the engine.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Command<'a> {
-    /// Fades a sound in on a layer over 1.5 seconds.
+    /// Fades a sound in on a layer over 1.5 seconds. One that takes notes is there within 5
+    /// milliseconds.
     ///
     /// If the layer is already playing this sound, even while fading out, it carries on. Its
     /// level glides to the new one over 1.5 seconds, and the settings that are given here over a
@@ -80,7 +79,8 @@ pub enum Command<'a> {
     /// silent layer. Start the sound first, at the same moment or before. It then waits in
     /// silence, unless it also makes a sound by itself.
     ///
-    /// The key and the scale change nothing here, because the pitch is given.
+    /// The key and the scale do not move this pitch, though the formulas of the sound may use
+    /// them.
     PlayNote {
         /// Which layer, counting from 0.
         layer: usize,
@@ -109,8 +109,8 @@ pub enum Command<'a> {
         /// High pitches die away sooner.
         space: f32,
     },
-    /// Moves every sound that plays notes to a new key. It starts at 0. Each note takes it up
-    /// in its own time: the drone fades from one chord into the next, and chimes and strings
+    /// Moves the drone, chimes and strings to a new key. It starts at 0. Each takes it up in its
+    /// own time: the drone fades from one chord into the next, and chimes and strings
     /// change with their next note. For those two, G to B are the ones below C.
     SetKey {
         /// In half steps above C, from 0 to 11.
@@ -237,12 +237,6 @@ pub enum CommandError {
     KeyOutOfRange,
     /// The scale is not between 0 and 3.
     ScaleOutOfRange,
-    /// The pitch of a note is not between 8 and 20,000.
-    HertzOutOfRange,
-    /// The force of a note is not between 0 and 1.
-    ForceOutOfRange,
-    /// The length of a note is not between 0 and 600.
-    SecondsOutOfRange,
     /// The sound with this name plays by itself, and takes no notes.
     TakesNoNotes(Name),
     /// No sound has this name.
@@ -254,9 +248,9 @@ pub enum CommandError {
         /// The name that it does not have.
         setting: Name,
     },
-    /// A setting is outside the range it allows.
+    /// A setting, or a number of a note, is outside the range it allows.
     SettingOutOfRange {
-        /// What the setting is called.
+        /// What it is called.
         setting: Name,
         /// The lowest value it can have.
         lowest: f32,
@@ -283,14 +277,6 @@ impl fmt::Display for CommandError {
             }
             Self::ScaleOutOfRange => {
                 write!(formatter, "scale must be from 0 to {}", LAST_SCALE as i32)
-            }
-            Self::HertzOutOfRange => {
-                let (lowest, highest) = (LOWEST_NOTE as i32, HIGHEST_NOTE as i32);
-                write!(formatter, "hertz must be from {lowest} to {highest}")
-            }
-            Self::ForceOutOfRange => formatter.write_str("force must be from 0 to 1"),
-            Self::SecondsOutOfRange => {
-                write!(formatter, "seconds must be from 0 to {}", LONGEST_NOTE as i32)
             }
             Self::TakesNoNotes(name) => write!(formatter, "{name} takes no notes"),
             Self::NoSuchSound(name) => write!(formatter, "there is no sound called \"{name}\""),
@@ -335,13 +321,11 @@ pub(crate) fn check_mix(command: &Command<'_>) -> Result<Option<Action>, Command
     }))
 }
 
-pub(crate) fn check_note(hertz: f32, force: f32, seconds: f32) -> Result<Note, CommandError> {
-    if !(LOWEST_NOTE..=HIGHEST_NOTE).contains(&hertz) {
-        return Err(CommandError::HertzOutOfRange);
+pub(crate) fn check_note(note: Note) -> Result<Note, CommandError> {
+    for ((name, range), number) in NOTE_RANGES.into_iter().zip(note) {
+        check_range(Name::of(name), range, number)?;
     }
-    let force = check(force, 1.0, CommandError::ForceOutOfRange)?;
-    let seconds = check(seconds, LONGEST_NOTE, CommandError::SecondsOutOfRange)?;
-    Ok([hertz, force, seconds])
+    Ok(note)
 }
 
 /// Refuses anything that is not from 0 to `highest`, and so NaN too.

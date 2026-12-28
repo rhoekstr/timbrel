@@ -39,6 +39,11 @@ pub(crate) const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 /// How long a change of a setting takes, for one that moves once an update.
 pub(crate) const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
 
+/// How long a sound takes to fade in.
+fn fade_in_frames(program: Program<'_>) -> u32 {
+    if program.note.is_some() { NOTES_FADE_FRAMES } else { FADE_FRAMES }
+}
+
 /// Counts one frame down, and says whether this is one on which the slow parts move.
 pub(crate) fn is_update_due(frames_to_update: &mut u32) -> bool {
     let is_due = *frames_to_update == 0;
@@ -136,8 +141,7 @@ impl Layer {
             made: Made { frames: [[0.0; 2]; BLOCK_FRAMES], from: 0, to: 0 },
         };
         layer.player.start(program, &settings, harmony, &layer.repeat.random);
-        let takes_notes = program.note.is_some();
-        layer.gain.go_to(level, if takes_notes { NOTES_FADE_FRAMES } else { FADE_FRAMES });
+        layer.gain.go_to(level, fade_in_frames(program));
         layer
     }
 
@@ -152,8 +156,10 @@ impl Layer {
                 self.set(program, Change::Own(index, *value));
             }
         }
+        // One that was on its way out comes back as fast as a new one would.
+        let frames = if self.stopping { fade_in_frames(program) } else { FADE_FRAMES };
         self.stopping = false;
-        self.gain.go_to(level, FADE_FRAMES);
+        self.gain.go_to(level, frames);
     }
 
     pub(crate) fn set_harmony(&mut self, harmony: Harmony) {

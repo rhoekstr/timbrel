@@ -86,7 +86,7 @@ pub(crate) fn read_sound(
     for (name, setting) in members(settings, "settings")? {
         add_setting(&mut builder, name, setting)?;
     }
-    // Before anything else that it remembers.
+    // Right after the settings, where the player looks for them.
     let note_at = note.map(|note| builder.make_room_for_note().map_err(at(note))).transpose()?;
     for (name, table) in members(tables, "tables")? {
         let text = string(name, "a name")?;
@@ -102,11 +102,9 @@ pub(crate) fn read_sound(
     }
 
     builder.head.sound.can_be_struck = struck.is_some();
-    let lists = Lists { rows, rings, start, struck, update, play, often };
+    let note = note.zip(note_at);
+    let lists = Lists { rows, rings, start, struck, update, play, often, note };
     read_lists(&mut builder, lists)?;
-    if let (Some(note), Some(at)) = (note, note_at) {
-        builder.head.note = Some(read_note(&mut builder, note, at)?);
-    }
     let play = required(play, root, "play")?;
     builder.finish_play().map_err(at(play))?;
     builder.finish_owner().map_err(at(root))?;
@@ -132,6 +130,8 @@ struct Lists<'a> {
     update: Option<Value<'a>>,
     play: Option<Value<'a>>,
     often: Option<Value<'a>>,
+    /// Only for the sound itself, with the place of the first number of a note.
+    note: Option<(Value<'a>, At)>,
 }
 
 const VOICE_NAMES: [&str; 9] =
@@ -240,7 +240,7 @@ fn read_voice<'t>(
     let [_, _, rows, rings, start, struck, update, play, often] =
         values_of(voice, "a voice", VOICE_NAMES)?;
     let scope = builder.enter_voice(index);
-    read_lists(builder, Lists { rows, rings, start, struck, update, play, often })?;
+    read_lists(builder, Lists { rows, rings, start, struck, update, play, often, note: None })?;
     if let Some(play) = play {
         builder.finish_play().map_err(at(play))?;
     }
@@ -251,7 +251,7 @@ fn read_voice<'t>(
 
 /// Reads all the lists of the sound or of one voice, in the order that their names become known.
 fn read_lists<'t>(builder: &mut Builder<'t, '_>, lists: Lists<'t>) -> Result<(), FileError> {
-    let Lists { rows, rings, start, struck, update, play, often } = lists;
+    let Lists { rows, rings, start, struck, update, play, often, note } = lists;
     for (name, count) in members(rows, "rows")? {
         let count = whole_number(count, "how many numbers a row has", 1, MOST_IN_A_ROW)?;
         builder.add_row(string(name, "a name")?, count as u16).map_err(at(name))?;
@@ -271,6 +271,10 @@ fn read_lists<'t>(builder: &mut Builder<'t, '_>, lists: Lists<'t>) -> Result<(),
         let stream = stream.map_or(Ok("main"), |stream| string(stream, "stream"))?;
         builder.often(chance, stream, steps).map_err(at(often))?;
     }
+    // Before `play`, whose names mean nothing here.
+    if let Some((note, first)) = note {
+        builder.head.note = Some(read_note(builder, note, first)?);
+    }
     let play = section(builder, Section::Play, play)?;
     let voice = builder.own_voice();
     (voice.start, voice.struck, voice.update, voice.play) = (start, struck, update, play);
@@ -286,11 +290,11 @@ fn section<'t>(
     builder.section(section, |builder| read_lines(builder, lines))
 }
 
-/// Reads what the sound does with a note, whose numbers begin `at` this place.
+/// Reads what the sound does with a note, whose numbers begin at `first`.
 fn read_note<'t>(
     builder: &mut Builder<'t, '_>,
     note: Value<'t>,
-    at_place: At,
+    first: At,
 ) -> Result<Steps, FileError> {
     let [with, steps] = values_of(note, "note", ["with", "do"])?;
     let steps = required(steps, note, "do")?;
@@ -302,7 +306,7 @@ fn read_note<'t>(
                 return Err(fault(name, Problem::TooMany("names for a note")));
             }
             let text = string(name, "each name in with")?;
-            builder.name_of_note(text, at_place.plus(index)).map_err(at(name))?;
+            builder.add_note_name(text, first.plus(index)).map_err(at(name))?;
         }
         read_lines(builder, steps)
     })
