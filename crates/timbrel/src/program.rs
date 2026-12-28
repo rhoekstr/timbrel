@@ -413,6 +413,8 @@ pub(crate) struct Head {
     pub(crate) op_count: u16,
     pub(crate) numbers_at: u16,
     pub(crate) number_count: u16,
+    /// How many words it takes to play it, with its numbers.
+    pub(crate) word_count: u16,
 }
 
 impl Head {
@@ -430,6 +432,7 @@ impl Head {
         op_count: 0,
         numbers_at: 0,
         number_count: 0,
+        word_count: 0,
     };
 
     pub(crate) fn settings(&self) -> &[Setting] {

@@ -41,7 +41,7 @@ test("the check on the console agrees", async () => {
 test("bad commands say why", () => {
   const engine = new Engine(bytes, 7);
   const start = { do: "start", layer: 0, sound: "tone", hertz: 220, level: 0.5 };
-  for (const layer of [undefined, null, NaN, "x", 0.9, -1, 40, 2 ** 32]) {
+  for (const layer of [undefined, null, NaN, "x", 0.9, -1, 64, 2 ** 32]) {
     assert.throws(() => engine.send({ ...start, layer }), /layer must be/, `layer ${layer}`);
   }
   for (const at of [NaN, "soon", -5, 0.5, Infinity]) {

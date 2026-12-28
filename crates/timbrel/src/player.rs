@@ -13,9 +13,10 @@ use crate::glide::Glide;
 use crate::harmony::Harmony;
 use crate::layer::{SETTING_FRAMES, SETTING_UPDATES, UPDATE_FRAMES};
 use crate::math::ease;
+use crate::memory::{Share, Shares};
 use crate::program::{
-    At, Code, MAX_BRIEF, MAX_TEMPORARIES, MAX_VOICES, MAX_WORDS, Movement, Often, Op, Program,
-    SETTING_WORDS, Steps, Store, Voice, header,
+    At, Code, MAX_BRIEF, MAX_TEMPORARIES, MAX_VOICES, Movement, Often, Op, Program, SETTING_WORDS,
+    Steps, Store, Voice, header,
 };
 use crate::random::Random;
 use crate::signals::{Desk, Signals, Source, Stretch, VOICE_LANES, Work, side_by_side};
@@ -36,18 +37,27 @@ const ON: u32 = 1;
 /// One that was started by this update, and is first updated by the next.
 const NEW: u32 = 2;
 
-/// Everything a playing sound remembers.
+/// A playing sound. Nearly all that it remembers is in its share of the [`Memory`].
+///
+/// [`Memory`]: crate::memory::Memory
 pub(crate) struct Player {
-    words: [u32; MAX_WORDS],
+    pub(crate) share: Share,
     /// Which voice of each kind is the next to start, if it is free by then.
     next: [u8; MAX_VOICES],
     frames_to_update: u32,
 }
 
+/// The same, with its words at hand.
+pub(crate) struct Playing<'a> {
+    words: &'a mut [u32],
+    next: &'a mut [u8; MAX_VOICES],
+    frames_to_update: &'a mut u32,
+}
+
 /// Where the numbers of steps are kept while they run.
 struct Run<'a> {
     program: Program<'a>,
-    player: &'a mut Player,
+    player: Playing<'a>,
     harmony: Harmony,
     is_updating: bool,
     /// Whether a strike is under way. What that sets to be struck, itself or a voice that it
@@ -80,19 +90,28 @@ impl Who {
 }
 
 impl Player {
-    pub(crate) const fn silent() -> Self {
-        Self { words: [0; MAX_WORDS], next: [0; MAX_VOICES], frames_to_update: 0 }
-    }
-
-    /// Starts from the beginning, with these settings.
+    /// Starts from the beginning, with these settings, if there is room in the memory.
     pub(crate) fn start(
-        &mut self,
+        shares: &mut Shares<'_>,
         program: Program<'_>,
         settings: &[f32],
         harmony: Harmony,
         random: &Random,
-    ) {
-        *self = Self::silent();
+    ) -> Option<Self> {
+        let share = shares.take(program.word_count as usize)?;
+        let mut player = Self { share, next: [0; _], frames_to_update: 0 };
+        player.with(shares).start(program, settings, harmony, random);
+        Some(player)
+    }
+
+    pub(crate) fn with<'a>(&'a mut self, shares: &'a mut Shares<'_>) -> Playing<'a> {
+        let Self { share, next, frames_to_update } = self;
+        Playing { words: shares.words(*share), next, frames_to_update }
+    }
+}
+
+impl Playing<'_> {
+    fn start(mut self, program: Program<'_>, settings: &[f32], harmony: Harmony, random: &Random) {
         // The numbers in the file come first. Steps find both kinds in the same way.
         for (word, number) in self.words.iter_mut().zip(program.numbers) {
             *word = number.to_bits();
@@ -101,7 +120,7 @@ impl Player {
         let base = sound.base as usize;
         self.words[base + header::STATE] = ON;
         self.set_stream(base + header::STREAM, random);
-        for (index, setting) in settings.iter().enumerate() {
+        for (index, setting) in settings[..program.settings().len()].iter().enumerate() {
             let at = setting_at(program, index);
             self.set_number(at, *setting);
             self.set_glide(at + 1, &Glide::at(*setting));
@@ -113,7 +132,7 @@ impl Player {
     }
 
     /// Moves a setting to a new value, in the way that suits it.
-    pub(crate) fn set(&mut self, program: Program<'_>, index: usize, value: f32) {
+    pub(crate) fn set(mut self, program: Program<'_>, index: usize, value: f32) {
         let at = setting_at(program, index);
         let steps = match program.settings[index].movement {
             Movement::AtOnce => return self.set_number(at, value),
@@ -126,7 +145,7 @@ impl Player {
     }
 
     /// Runs the list for a note, if there is one.
-    pub(crate) fn play_note(&mut self, program: Program<'_>, harmony: Harmony, note: Note) {
+    pub(crate) fn play_note(mut self, program: Program<'_>, harmony: Harmony, note: Note) {
         let Some(steps) = program.note else { return };
         for (index, number) in note.into_iter().enumerate() {
             self.set_number(note_at(program) + index, number);
@@ -136,7 +155,7 @@ impl Player {
 
     /// Replaces `frames` with the next ones.
     pub(crate) fn fill(
-        &mut self,
+        self,
         program: Program<'_>,
         harmony: Harmony,
         signals: &mut Signals,
@@ -181,7 +200,7 @@ fn note_at(program: Program<'_>) -> usize {
 }
 
 impl<'a> Run<'a> {
-    const fn new(program: Program<'a>, player: &'a mut Player, harmony: Harmony) -> Self {
+    const fn new(program: Program<'a>, player: Playing<'a>, harmony: Harmony) -> Self {
         Self { program, player, harmony, is_updating: false, is_striking: false, late: 0 }
     }
 
@@ -192,8 +211,8 @@ impl<'a> Run<'a> {
         // on any frame. This is whether it was already decided for the next one.
         let mut is_decided = [false; MAX_VOICES + 1];
         while done < frames.len() {
-            if self.player.frames_to_update == 0 {
-                self.player.frames_to_update = UPDATE_FRAMES;
+            if *self.player.frames_to_update == 0 {
+                *self.player.frames_to_update = UPDATE_FRAMES;
                 self.update();
                 is_updated = true;
             }
@@ -311,7 +330,7 @@ impl<'a> Run<'a> {
 
     /// How many frames pass until the next update, or until something is struck.
     fn frames_to_change(&self) -> u32 {
-        let mut frames = self.player.frames_to_update;
+        let mut frames = *self.player.frames_to_update;
         for voice in self.struck_kinds() {
             for base in voice.places().filter(|base| self.is_on(*base)) {
                 let due = self.player.words[base + header::DUE];
@@ -324,7 +343,7 @@ impl<'a> Run<'a> {
 
     /// Lets this many frames go by for everything that waits.
     fn pass(&mut self, count: u32) {
-        self.player.frames_to_update -= count;
+        *self.player.frames_to_update -= count;
         for voice in self.struck_kinds() {
             for base in voice.places() {
                 let due = &mut self.player.words[base + header::DUE];
@@ -394,7 +413,7 @@ impl<'a> Run<'a> {
 
     /// Replaces `frames`, a run at most, with the next ones.
     fn play(&mut self, signals: &mut Signals, frames: &mut [[f32; 2]], is_updated: bool) {
-        let ends_at_update = self.player.frames_to_update as usize == frames.len();
+        let ends_at_update = *self.player.frames_to_update as usize == frames.len();
         let stretch = Stretch { from: 0, to: frames.len(), is_updated, ends_at_update };
         for (index, setting) in self.program.settings().iter().enumerate() {
             if let Movement::Smoothly(signal) = setting.movement {
@@ -570,9 +589,9 @@ impl<'a> Run<'a> {
             stretch,
         };
         if op.code == Code::Rings {
-            desk.rings(work, op.b.index(), &mut self.player.words);
+            desk.rings(work, op.b.index(), self.player.words);
         } else {
-            desk.work(work, &mut self.player.words);
+            desk.work(work, self.player.words);
         }
     }
 

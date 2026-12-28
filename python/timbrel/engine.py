@@ -20,7 +20,7 @@ class Engine(_engine.Engine):
 
     The same seed and the same commands always give the same samples, here and
     in the browser. ``seed`` is a whole number from 0 to 2**64 - 1. Layers are
-    numbered from 0 to 39, and levels run from 0 to 1. ``at`` is the frame a
+    numbered from 0 to 63, and levels run from 0 to 1. ``at`` is the frame a
     command applies on, counted from the first one rendered. Leave it out to
     mean the next frame.
 

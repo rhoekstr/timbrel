@@ -133,8 +133,8 @@ fn numbers_out_of_range_are_refused() {
         assert_eq!(refusal(note(440.0, wrong, 1.0)), "force must be from 0 to 1");
         assert_eq!(refusal(note(440.0, 0.5, wrong)), "seconds must be from 0 to 600");
     }
-    let far = Command::PlayNote { layer: 40, hertz: 440.0, force: 0.5, seconds: 1.0 };
-    assert_eq!(refusal(far), "layer must be from 0 to 39");
+    let far = Command::PlayNote { layer: 64, hertz: 440.0, force: 0.5, seconds: 1.0 };
+    assert_eq!(refusal(far), "layer must be from 0 to 63");
     assert!(listen(&mut engine, 10).iter().all(|sample| *sample == 0.0));
 }
 

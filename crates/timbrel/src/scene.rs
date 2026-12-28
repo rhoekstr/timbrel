@@ -3,9 +3,7 @@
 use core::fmt;
 use core::mem::replace;
 
-use crate::command::{
-    Action, Change, Command, CommandError, Placing, check_level, check_mix, find_change,
-};
+use crate::command::{Action, Change, Command, CommandError, Placing, check_level, check_mix};
 use crate::file::{
     FileError, Problem, check_format, fault, list, name, not_an_object, number, required, root_of,
     string, values_of, whole_number,
@@ -168,7 +166,8 @@ impl<const LAYERS: usize, const SOUNDS: usize> Scene<'_, LAYERS, SOUNDS> {
                 "level" => &mut level,
                 written => {
                     let number = number(value, written)?;
-                    let change = find_change(&sound, written, number).map_err(refused(name_at))?;
+                    let change = self.engine.find_change(slot, written, number);
+                    let change = change.map_err(refused(name_at))?;
                     let place = match change {
                         Change::Own(index, _) => &mut settings[index],
                         Change::Placing(placing, _) => &mut placings[placing as usize],

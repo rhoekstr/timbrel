@@ -132,7 +132,7 @@ export class Engine {
     if (length > 0) throw new RangeError(String.fromCharCode(...this.#letters.subarray(0, length)));
   }
 
-  /** How many layers it has: 40, unless it was built with another number. */
+  /** How many layers it has: 64, unless it was built with another number. */
   get layers() {
     return this.#wasm.layers();
   }

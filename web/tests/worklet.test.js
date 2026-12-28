@@ -51,7 +51,7 @@ test("problems reach the page, once each", () => {
   play(processor, 128);
   play(processor, 128);
   assert.deepEqual(processor.problems, [
-    "layer must be from 0 to 39",
+    "layer must be from 0 to 63",
     "that layer is busy with another sound, so stop it first",
   ]);
 });
@@ -140,7 +140,7 @@ test("a song gives the same samples as in Python, and can be stopped", async (t)
 
   // One wrong part, and none of them starts, not even with no room for more commands.
   const send = (command) => processor.port.onmessage({ data: command });
-  for (let count = 0; count < 64; count++) send({ do: "set_level", layer: 39, level: 0.5, at: 1e9 });
+  for (let count = 0; count < 64; count++) send({ do: "set_level", layer: 63, level: 0.5, at: 1e9 });
   const wrong = structuredClone(song);
   wrong.parts[2].settings.pan = 5;
   send({ do: "play_song", song: wrong });

@@ -56,7 +56,7 @@ def test_a_song_can_be_stopped() -> None:
         (KAZOO, 0, "kazoo"),
         (KAZOO.replace("kazoo", "piano").replace("C4", "H4"), 0, "note 1 of part 1"),
         (KAZOO.replace("kazoo", "rain"), 0, "rain"),
-        (ROUND, 38, "layer"),
+        (ROUND, 62, "layer"),
         (KAZOO.replace("kazoo", "piano"), -1, "layer"),
     ],
     ids=["no such sound", "no such pitch", "takes no notes", "too few layers", "no such layer"],

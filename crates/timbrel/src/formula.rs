@@ -366,6 +366,8 @@ impl<'t, 'p> Builder<'t, 'p> {
             }
         }
 
+        self.head.word_count = next as u16;
+
         let count = self.head.op_count as usize;
         for op in &mut self.ops[..count] {
             for at in [&mut op.to, &mut op.a, &mut op.b, &mut op.c, &mut op.state] {

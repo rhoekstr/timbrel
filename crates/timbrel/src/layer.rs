@@ -6,6 +6,7 @@ use crate::command::{Change, Note, Placing, Settings};
 use crate::glide::Glide;
 use crate::harmony::Harmony;
 use crate::math::share_between_ears;
+use crate::memory::{Share, Shares};
 use crate::place::Place;
 use crate::player::Player;
 use crate::program::Program;
@@ -81,6 +82,7 @@ pub(crate) struct Stage<'a> {
     pub(crate) program: Program<'a>,
     /// Room to work in, which may hold anything.
     pub(crate) signals: &'a mut Signals,
+    pub(crate) shares: Shares<'a>,
 }
 
 /// How a sound loops.
@@ -106,11 +108,12 @@ impl Repeat {
         self.round_frames > 0 && self.age >= self.round_frames && self.before.is_none()
     }
 
-    /// How long until the blend or the round ends.
+    /// How long until the blend or the round ends. A round that is over goes on while there is no
+    /// room for the next.
     fn frames_to_change(&self) -> u32 {
         if self.before.is_some() {
             self.blend_frames - self.age
-        } else if self.round_frames > 0 {
+        } else if self.round_frames > self.age {
             self.round_frames - self.age
         } else {
             u32::MAX
@@ -119,30 +122,40 @@ impl Repeat {
 }
 
 impl Layer {
+    /// Starts a sound, if there is room in the memory.
     pub(crate) fn start(
+        shares: &mut Shares<'_>,
         program: Program<'_>,
         slot: usize,
         given: &Settings,
         level: f32,
         harmony: Harmony,
         random: Random,
-    ) -> Self {
+    ) -> Option<Self> {
         let settings =
             core::array::from_fn(|index| given[index].unwrap_or(program.settings[index].usual));
+        let player = Player::start(shares, program, &settings, harmony, &random)?;
         let mut layer = Self {
             slot,
             settings,
             harmony,
-            player: Player::silent(),
+            player,
             repeat: Repeat { random, round_frames: 0, age: 0, before: None, blend_frames: 0 },
             gain: Glide::at(0.0),
             place: Place::new(),
             stopping: false,
             made: Made { frames: [[0.0; 2]; BLOCK_FRAMES], from: 0, to: 0 },
         };
-        layer.player.start(program, &settings, harmony, &layer.repeat.random);
         layer.gain.go_to(level, fade_in_frames(program));
-        layer
+        Some(layer)
+    }
+
+    /// What it has of the memory. A second share is for the round before.
+    pub(crate) fn shares(&mut self) -> impl Iterator<Item = &mut Share> {
+        [&mut self.player]
+            .into_iter()
+            .chain(&mut self.repeat.before)
+            .map(|player| &mut player.share)
     }
 
     pub(crate) fn slot(&self) -> usize {
@@ -150,10 +163,16 @@ impl Layer {
     }
 
     /// Carries on, and moves to the settings that are given.
-    pub(crate) fn resume(&mut self, program: Program<'_>, given: &Settings, level: f32) {
+    pub(crate) fn resume(
+        &mut self,
+        shares: &mut Shares<'_>,
+        program: Program<'_>,
+        given: &Settings,
+        level: f32,
+    ) {
         for (index, value) in given.iter().enumerate() {
             if let Some(value) = value {
-                self.set(program, Change::Own(index, *value));
+                self.set(shares, program, Change::Own(index, *value));
             }
         }
         // One that was on its way out comes back as fast as a new one would.
@@ -166,15 +185,15 @@ impl Layer {
         self.harmony = harmony;
     }
 
-    pub(crate) fn set(&mut self, program: Program<'_>, change: Change) {
+    pub(crate) fn set(&mut self, shares: &mut Shares<'_>, program: Program<'_>, change: Change) {
         let (glide, value) = match change {
             Change::Own(index, value) => {
                 // The next round starts with this.
                 self.settings[index] = value;
-                self.player.set(program, index, value);
+                self.player.with(shares).set(program, index, value);
                 // A round that is fading out must not hold on to the old value.
                 if let Some(before) = &mut self.repeat.before {
-                    before.set(program, index, value);
+                    before.with(shares).set(program, index, value);
                 }
                 return;
             }
@@ -186,8 +205,8 @@ impl Layer {
         glide.go_to(value, SETTING_UPDATES);
     }
 
-    pub(crate) fn play_note(&mut self, program: Program<'_>, note: Note) {
-        self.player.play_note(program, self.harmony, note);
+    pub(crate) fn play_note(&mut self, shares: &mut Shares<'_>, program: Program<'_>, note: Note) {
+        self.player.with(shares).play_note(program, self.harmony, note);
     }
 
     pub(crate) fn set_level(&mut self, level: f32) {
@@ -238,26 +257,31 @@ impl Layer {
         let mut rest = frames;
         while !rest.is_empty() {
             if self.repeat.is_round_over() {
-                self.start_round(stage.program);
+                self.start_round(stage);
             }
             let count = rest.len().min(self.repeat.frames_to_change() as usize);
             let (now, later) = rest.split_at_mut(count);
             if self.repeat.before.is_some() {
                 self.fill_blending(stage, now);
             } else {
-                self.player.fill(stage.program, self.harmony, stage.signals, now);
+                let player = self.player.with(&mut stage.shares);
+                player.fill(stage.program, self.harmony, stage.signals, now);
             }
             self.repeat.age = self.repeat.age.saturating_add(count as u32);
-            if self.repeat.age >= self.repeat.blend_frames {
-                self.repeat.before = None;
+            if self.repeat.age >= self.repeat.blend_frames && self.repeat.before.take().is_some() {
+                stage.shares.leave_gap();
             }
             rest = later;
         }
     }
 
-    fn start_round(&mut self, program: Program<'_>) {
-        self.repeat.before = Some(replace(&mut self.player, Player::silent()));
-        self.player.start(program, &self.settings, self.harmony, &self.repeat.random);
+    /// Starts the next round, unless so many others are doing the same that there is no room.
+    fn start_round(&mut self, stage: &mut Stage<'_>) {
+        let Stage { program, shares, .. } = stage;
+        let random = &self.repeat.random;
+        let next = Player::start(shares, *program, &self.settings, self.harmony, random);
+        let Some(next) = next else { return };
+        self.repeat.before = Some(replace(&mut self.player, next));
         self.repeat.blend_frames = BLEND_FRAMES.min(self.repeat.round_frames / 2);
         self.repeat.age = 0;
     }
@@ -269,8 +293,10 @@ impl Layer {
         };
         let mut storage = [[0.0; 2]; BLOCK_FRAMES];
         let ending = &mut storage[..frames.len()];
-        before.fill(stage.program, self.harmony, stage.signals, ending);
-        self.player.fill(stage.program, self.harmony, stage.signals, frames);
+        for (player, frames) in [(before, &mut *ending), (&mut self.player, &mut *frames)] {
+            let player = player.with(&mut stage.shares);
+            player.fill(stage.program, self.harmony, stage.signals, frames);
+        }
         for (at, (frame, ending)) in (*age..).zip(frames.iter_mut().zip(ending)) {
             // Two different stretches of a sound stay as loud together as one alone, unless they
             // hold the same notes. So a drone can swell a little here.

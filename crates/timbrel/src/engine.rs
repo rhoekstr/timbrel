@@ -1,8 +1,8 @@
 //! Applies commands on time and mixes the layers.
 
 use crate::command::{
-    Action, Command, CommandError, check_level, check_mix, check_note, check_placing, find_change,
-    find_settings,
+    Action, Change, Command, CommandError, Placing, check_level, check_mix, check_note,
+    check_placing, find_change, find_settings,
 };
 use crate::echo::Echo;
 use crate::file::FileError;
@@ -11,6 +11,7 @@ use crate::harmony::Harmony;
 use crate::layer::{LEVEL_FRAMES, Layer, Stage, add};
 use crate::library::{BUILT_IN_SOUNDS, Library, Origin, Slots};
 use crate::limiter::Limiter;
+use crate::memory::Memory;
 use crate::name::Name;
 use crate::random::Random;
 use crate::signals::Signals;
@@ -26,10 +27,11 @@ struct Pending {
 ///
 /// `LAYERS` is how many sounds can play at once. `SOUNDS` is how many can be ready, up to 32. They
 /// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
-/// sounds do not fit at all, but room for as many as an app uses is enough for any of ours.
+/// sounds do not fit at all, but room for as many as an app uses is enough for any of ours. The
+/// layers share theirs too. Any sound fits, but the longest can only loop with two layers or more.
 ///
 /// All of its memory is inside it from the start: about 760 kilobytes, of which each layer takes
-/// 12 and each sound 3. While a program makes one, two or three copies can be on the stack, even
+/// 8 and each sound 3. While a program makes one, two or three copies can be on the stack, even
 /// on the way into a box, and a Windows program starts with a stack of only a megabyte. So let the
 /// compiler make it, and put it straight into a box:
 ///
@@ -45,6 +47,7 @@ pub struct Engine<const LAYERS: usize = USUAL_LAYERS, const SOUNDS: usize = USUA
     seed: u64,
     position: u64,
     layers: [Option<Layer>; LAYERS],
+    memory: Memory<LAYERS>,
     /// The first `pending_count` entries are filled, the next to apply last.
     pending: [Option<Pending>; MAX_PENDING_COMMANDS],
     pending_count: usize,
@@ -75,6 +78,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             seed,
             position: 0,
             layers: [const { None }; LAYERS],
+            memory: Memory::new(),
             pending: [None; MAX_PENDING_COMMANDS],
             pending_count: 0,
             refused: 0,
@@ -93,8 +97,9 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.position
     }
 
-    /// How many `Start` commands found their layer busy with a different sound
-    /// and were ignored. Stop the layer and let it fade out first.
+    /// How many `Start` commands were ignored, because their layer was busy with a different sound.
+    /// Stop the layer and let it fade out first. In an engine with few layers, it can also be that
+    /// long sounds took the room of a layer to loop.
     pub fn refused_starts(&self) -> u32 {
         self.refused
     }
@@ -167,7 +172,9 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         if head.note.is_none() {
             return Err(CommandError::TakesNoNotes(head.name));
         }
-        settings.iter().try_for_each(|(name, value)| find_change(head, name, *value).map(|_| ()))
+        settings
+            .iter()
+            .try_for_each(|(name, value)| self.find_change(slot, name, *value).map(|_| ()))
     }
 
     /// How many more commands can wait for a later frame.
@@ -221,7 +228,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                     check_placing(setting, value)?;
                     return Ok(None);
                 };
-                let change = find_change(self.library.program(slot).head, setting, value)?;
+                let change = self.find_change(slot, setting, value)?;
                 Action::Set { layer, slot, change }
             }
             Command::PlayNote { layer, hertz, force, seconds } => {
@@ -237,6 +244,22 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             Command::Stop { layer } => Action::Stop { layer: Self::check_layer(layer)? },
             _ => return check_mix(command),
         }))
+    }
+
+    /// Finds what a setting of a sound changes.
+    pub(crate) fn find_change(
+        &self,
+        slot: usize,
+        name: &str,
+        value: f32,
+    ) -> Result<Change, CommandError> {
+        let sound = self.library.program(slot).head;
+        let change = find_change(sound, name, value)?;
+        let loops = matches!(change, Change::Placing(Placing::Loop, seconds) if seconds >= 1.0);
+        if loops && !Memory::<LAYERS>::has_room_to_loop(sound.word_count) {
+            return Err(CommandError::NoRoom);
+        }
+        Ok(change)
     }
 
     fn check_layer(layer: usize) -> Result<usize, CommandError> {
@@ -295,6 +318,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.seed = seed;
         self.position = 0;
         self.layers = [const { None }; LAYERS];
+        self.memory.clear();
         self.pending_count = 0;
         (self.refused, self.broken) = (0, 0);
         self.harmony = Harmony { key: 0.0, scale: 0.0 };
@@ -316,6 +340,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             let end = self.next_split();
             self.make_layers(start);
             self.mix_layers(&mut mix[start..end], &mut sent[start..end]);
+            self.memory.shares().close_gaps(&mut self.layers);
             start = end;
         }
         for ((left, right), frame) in left.iter_mut().zip(right).zip(mix) {
@@ -335,7 +360,8 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             let away = change.map_or(u64::MAX, |pending| pending.at - now);
             let count = away.min((BLOCK_FRAMES - start) as u64) as usize;
             let program = self.library.program(layer.slot());
-            layer.make(&mut Stage { program, signals: &mut self.signals }, count);
+            let shares = self.memory.shares();
+            layer.make(&mut Stage { program, signals: &mut self.signals, shares }, count);
         }
     }
 
@@ -348,6 +374,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                 self.broken = self.broken.saturating_add(u32::from(!is_sound));
                 if !is_sound || layer.has_ended() {
                     *slot = None;
+                    self.memory.shares().leave_gap();
                 }
             }
         }
@@ -377,17 +404,22 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
     }
 
     pub(crate) fn apply(&mut self, action: Action, now: u64) {
+        let mut shares = self.memory.shares();
         match action {
             Action::Start { layer: index, slot, settings, level } => {
                 let program = self.library.program(slot);
                 match &mut self.layers[index] {
-                    Some(layer) if layer.slot() == slot => layer.resume(program, &settings, level),
+                    Some(layer) if layer.slot() == slot => {
+                        layer.resume(&mut shares, program, &settings, level);
+                    }
                     Some(_) => self.refused = self.refused.saturating_add(1),
                     empty => {
                         let random = Random::for_part(self.seed, [index as u64, now]);
                         let harmony = self.harmony;
-                        let layer = Layer::start(program, slot, &settings, level, harmony, random);
-                        *empty = Some(layer);
+                        let shares = &mut shares;
+                        *empty =
+                            Layer::start(shares, program, slot, &settings, level, harmony, random);
+                        self.refused = self.refused.saturating_add(u32::from(empty.is_none()));
                     }
                 }
             }
@@ -398,12 +430,12 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             }
             Action::Set { layer, slot, change } => {
                 if let Some(layer) = playing(&mut self.layers[layer], slot) {
-                    layer.set(self.library.program(slot), change);
+                    layer.set(&mut shares, self.library.program(slot), change);
                 }
             }
             Action::PlayNote { layer, slot, note } => {
                 if let Some(layer) = playing(&mut self.layers[layer], slot) {
-                    layer.play_note(self.library.program(slot), note);
+                    layer.play_note(&mut shares, self.library.program(slot), note);
                 }
             }
             Action::Stop { layer } => {

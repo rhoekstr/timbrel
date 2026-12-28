@@ -83,6 +83,25 @@ fn a_scene_has_to_fit_a_small_engine() {
     assert_eq!(refusal(&mut engine, rain), "line 1: there is not enough room for this sound");
 }
 
+/// Rain is too long to loop on a single layer, and it says so rather than never starting again.
+#[test]
+fn what_can_never_loop_is_refused() {
+    const LOOP: Command<'_> = Command::Set { layer: 0, setting: "loop", value: 10.0 };
+    let mut single = Engine::<1, 2>::with_seed(7);
+    single.schedule(0, start(0, "rain")).unwrap();
+    assert_eq!(single.schedule(0, LOOP), Err(CommandError::NoRoom));
+    single.schedule(0, Command::Set { layer: 0, setting: "loop", value: 0.0 }).unwrap();
+    let mut double = Engine::<2, 2>::with_seed(7);
+    double.schedule(0, start(0, "rain")).unwrap();
+    double.schedule(0, LOOP).unwrap();
+
+    let file = br#"{ "format": "timbrel-scene/0.1", "seed": 7, "sounds": [
+        { "sound": "rain", "intensity": 0.4, "distance": 0, "loop": 10, "level": 1 }] }"#;
+    let refusal = single.open_scene(file).unwrap_err().to_string();
+    assert_eq!(refusal, "line 2: there is not enough room for this sound");
+    double.open_scene(file).unwrap();
+}
+
 /// A few hundred steps at random: whatever a small engine takes, a usual one plays the same way,
 /// and what it refuses changes nothing. So nothing that plays or waits is moved or forgotten.
 #[test]
@@ -135,6 +154,35 @@ fn a_crowded_engine_never_disturbs_what_plays() {
         }
         assert!(taken > 50 && refused > 5, "{taken} taken and {refused} refused");
     }
+}
+
+/// Every layer has room for any sound, but not for two rounds of the two largest.
+#[test]
+fn a_loop_waits_for_room_and_takes_none_from_the_others() {
+    let mut engine = Engine::<2, 4>::with_seed(7);
+    let mut alone = Engine::<2, 4>::with_seed(7);
+    let set_loop = Command::Set { layer: 0, setting: "loop", value: 1.0 };
+    for engine in [&mut engine, &mut alone] {
+        engine.schedule(0, start(0, "stream")).unwrap();
+        engine.schedule(0, set_loop).unwrap();
+    }
+    // With both there, neither can start its second round.
+    engine.schedule(0, start(1, "strings")).unwrap();
+    engine.schedule(0, Command::SetLevel { layer: 1, level: 0.0 }).unwrap();
+    let differs = (0..375).filter(|_| render(&mut engine) != render(&mut alone)).count();
+    assert_eq!(differs, 0, "the first round is the same");
+    let differs = (0..375).filter(|_| render(&mut engine) != render(&mut alone)).count();
+    assert!(differs > 300, "only the one that is alone has started again");
+
+    // Once there is room, it does, and nothing was refused or broken.
+    engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
+    for _ in 0..3_000 {
+        let heard = render(&mut engine);
+        assert!(heard.as_flattened().iter().all(|sample| sample.abs() < 1.0));
+    }
+    engine.schedule(0, start(1, "piano")).unwrap();
+    render(&mut engine);
+    assert_eq!((engine.refused_starts(), engine.broken_layers()), (0, 0));
 }
 
 /// As docs/SOUNDS.md says.

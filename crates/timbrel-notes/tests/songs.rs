@@ -134,7 +134,7 @@ fn a_song_that_cannot_be_played_changes_nothing() {
     };
     for (song, layer, expected) in [
         (good.clone(), 1, "part 1: layer 1 is busy"),
-        (good.clone(), 40, "part 1: layer must be from 0 to 39"),
+        (good.clone(), 64, "part 1: layer must be from 0 to 63"),
         (good.clone(), usize::MAX, "there is no layer"),
         (changed(|song| song.parts.push(song.parts[0].clone())), 0, "part 2: layer 1 is busy"),
         (changed(|song| song.parts[0].sound = "kazoo".into()), 0, "part 1: "),

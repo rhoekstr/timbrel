@@ -496,7 +496,7 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   const joy = text.value;
   for (const [wrong, expected] of [
     [joy.replace("E4", "H4"), /note 1 of part 1/],
-    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(5)}`), /^part 9: layer must be from 0 to 39$/],
+    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(29)}`), /^part 33: layer must be from 0 to 63$/],
     [joy.replace('"violin"', '"rain"'), /^part 1: rain takes no notes$/],
     [joy.replace('"pan": -0.4', '"pan": -4'), /^part 2: pan must be from -1 to 1$/],
   ]) {

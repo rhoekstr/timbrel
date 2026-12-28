@@ -71,7 +71,7 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
 @pytest.mark.parametrize(
     ("command", "reason"),
     [
-        (lambda engine: engine.stop(40), "layer must be"),
+        (lambda engine: engine.stop(64), "layer must be"),
         (lambda engine: engine.stop(-1), "layer must be"),
         (lambda engine: engine.stop(0, at=-1), "at must be"),
         (lambda engine: engine.set_level(0, 1.5), "level must be"),

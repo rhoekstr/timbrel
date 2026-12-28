@@ -149,8 +149,8 @@ fn each_mistake_is_named_with_its_line() {
             "line 8: level must be from 0 to 1",
         ),
         (rain_and("\"tempo\": 900"), "line 1: rain has no tempo"),
-        (rain_and("\"layer\": 40"), "line 1: layer must be a whole number from 0 to 39"),
-        (rain_and("\"layer\": -1"), "line 1: layer must be a whole number from 0 to 39"),
+        (rain_and("\"layer\": 64"), "line 1: layer must be a whole number from 0 to 63"),
+        (rain_and("\"layer\": -1"), "line 1: layer must be a whole number from 0 to 63"),
         (rain_and("\"echo\": null"), "line 1: echo must be a number"),
         (
             scene(r#"{ "sound": "tone", "hertz": 220, "level": 1, "loop": 9 }"#),
