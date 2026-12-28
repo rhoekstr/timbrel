@@ -4,6 +4,9 @@
 //! place from left to right and near to far, and a share of one echo. It can go on without
 //! ever repeating, or loop. Sounds that play notes share one key and one scale.
 //!
+//! Each sound is a file of settings and formulas. Those in [`BUILT_IN_SOUNDS`] come with the crate,
+//! and [`Engine::add_sound`] reads yours. `docs/SOUNDS.md` in the repository says how to write one.
+//!
 //! [`Engine::open_scene`] opens a file with a seed and the sounds to start with.
 //!
 //! The same seed and the same commands give the same samples, bit for bit, on
@@ -15,11 +18,11 @@
 //!   code that allocates fails to link there.
 //!
 //! ```
-//! use timbrel::{BLOCK_FRAMES, Command, Engine, Sound};
+//! use timbrel::{BLOCK_FRAMES, Command, Engine};
 //!
 //! let mut engine = Engine::new(7);
-//! let start = Command::Start { layer: 0, sound: Sound::Tone { hertz: 220.0 }, level: 0.5 };
-//! engine.schedule(0, start)?;
+//! let settings = &[("hertz", 220.0)];
+//! engine.schedule(0, Command::Start { layer: 0, sound: "tone", settings, level: 0.5 })?;
 //!
 //! let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
 //! engine.render(&mut left, &mut right);
@@ -29,38 +32,36 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-mod brown_noise;
-mod chimes;
+mod arithmetic;
 mod command;
-mod crickets;
-mod drift;
-mod drone;
+mod cost;
 mod echo;
 mod engine;
-mod fan;
+mod file;
 mod filter;
-mod fire;
+mod formula;
 mod glide;
 mod harmony;
 mod json;
 mod layer;
+mod library;
 mod limiter;
 mod math;
+mod name;
 mod place;
-mod pool;
-mod rain;
+mod player;
+mod program;
 mod random;
 mod scene;
-mod stream;
-mod strings;
-mod surf;
-mod tap;
+mod signals;
+mod sound_file;
 mod tone;
-mod wind;
 
-pub use command::{Command, CommandError, Setting, Sound};
+pub use command::{Command, CommandError};
 pub use engine::Engine;
-pub use scene::SceneError;
+pub use file::FileError;
+pub use library::BUILT_IN_SOUNDS;
+pub use name::Name;
 
 /// Samples per second, on every platform. Hosts convert if a device differs.
 pub const SAMPLE_RATE: u32 = 48_000;
@@ -74,5 +75,15 @@ pub const MAX_LAYERS: usize = 16;
 /// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;
 
-/// The most bytes a scene file can have. One with every layer and setting needs about 5,000.
-pub const MAX_SCENE_BYTES: usize = 65_536;
+/// The most bytes that a scene file or a sound file can have. The longest sound that comes with
+/// Timbrel needs about 5,000, and so does a scene with every layer and setting.
+pub const MAX_FILE_BYTES: usize = 65_536;
+
+/// How many sounds an engine can keep ready at once.
+pub const MAX_SOUNDS: usize = 32;
+
+/// The most settings that one sound can have.
+pub const MAX_SETTINGS: usize = 8;
+
+/// The most letters that a name in a sound file can have.
+pub const MAX_NAME_LETTERS: usize = 20;

@@ -2,19 +2,19 @@
   "about": "Near and far rain with changing settings, over a tone whose pitch slides.",
   "seed": 7,
   "commands": [
-    { "at": 0, "do": "start_rain", "layer": 0, "intensity": 0.5, "distance": 0, "level": 1 },
-    { "at": 1003, "do": "start_rain", "layer": 1, "intensity": 1, "distance": 0.6, "level": 0.5 },
-    { "at": 50000, "do": "start_tone", "layer": 2, "hertz": 110, "level": 0.1 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "rain", "intensity": 0.5, "distance": 0, "level": 1 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "rain", "intensity": 1, "distance": 0.6, "level": 0.5 },
+    { "at": 50000, "do": "start", "layer": 2, "sound": "tone", "hertz": 110, "level": 0.1 },
     { "at": 100001, "do": "set", "layer": 0, "setting": "intensity", "value": 1 },
     { "at": 150000, "do": "set", "layer": 0, "setting": "distance", "value": 0.7 },
     { "at": 200000, "do": "set", "layer": 2, "setting": "hertz", "value": 3520.5 },
     { "at": 250000, "do": "stop", "layer": 1 },
-    { "at": 260000, "do": "start_rain", "layer": 1, "intensity": 0.2, "distance": 0, "level": 1 },
+    { "at": 260000, "do": "start", "layer": 1, "sound": "rain", "intensity": 0.2, "distance": 0, "level": 1 },
     { "at": 300000, "do": "stop", "layer": 2 },
     { "at": 300000, "do": "set", "layer": 0, "setting": "distance", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "7c44800a376ab889df08b60bef18af83310da6ee41028143dd66564e719fffbf",
-    "675000": "92588d9824585e568cd9e5ff5fcf9e9acf6102e7e329a8e6c61e48a1888771ab"
+    "3750": "1c689cd507a892a1175e4c1c40a7ac08b286bcb77b3840035bf01d67b62c55dd",
+    "675000": "983c906a645319e6abf6e03724dcc51e9deecd785228ca4e794b25b5fb65325f"
   }
 }

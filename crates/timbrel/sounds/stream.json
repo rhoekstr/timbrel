@@ -1,0 +1,69 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "stream",
+  "about": "Water running over stones: bubbles that ring, over the hush of everything too small to pick out.",
+  "settings": {
+    "flow": {
+      "from": 0, "to": 1, "usual": 0.4,
+      "about": "From a trickle, about 40 bubbles a second, to a rush, about 400 and bigger."
+    }
+  },
+  "start": [
+    "swirl_left = stream()",
+    "swirl_right = stream()",
+    "start all spill",
+    "timing = stream()",
+    "hush = stream()"
+  ],
+  "update": [
+    "bubbles_each = 40 * exp2(3.3 * flow) / 5",
+    "bubble_gain = 0.24 * exp2(-0.9 * flow)",
+    "swirl = pair(drift(0.5, swirl_left), drift(0.5, swirl_right))",
+    "hush_low = 600 - 350 * flow",
+    "hush_high = 5500 + 800 * swirl",
+    "hush_gain = 0.85 * exp2(-3.6 * (1 - flow)) * (1 + 0.25 * swirl)"
+  ],
+  "play": [
+    "out = band(grains(noise(hush)), hush_low, hush_high) * glide(hush_gain)",
+    "out += bubble"
+  ],
+  "voices": {
+    "spill": {
+      "room": 5,
+      "start": [
+        "babble = stream()",
+        "surge = stream()",
+        "direction = 0.1 + 0.8 * (index + between(0, 1)) / 5",
+        "own_octaves = between(-0.5, 0.5)",
+        "bubbles = stream()"
+      ],
+      "update": [
+        "busy = (1 + 0.95 * drift(0.11 + 0.04 * index, babble)) * (1 + 0.5 * drift(4, surge))",
+        "chance = bubbles_each * busy / samples",
+        "usual_octaves = own_octaves + 1.2 - 1.1 * flow"
+      ],
+      "often": {
+        "chance": "chance",
+        "stream": "timing",
+        "do": ["start bubble(usual = usual_octaves, near = direction) from stream(bubbles)"]
+      }
+    },
+    "bubble": {
+      "room": 64,
+      "with": ["usual", "near"],
+      "start": [
+        "octaves = usual + (between(-1, 1) + between(-1, 1))",
+        "luck = between(0, 1)",
+        "loudness = bubble_gain * (0.12 + 0.88 * luck * luck * luck) * exp2(-0.4 * octaves)",
+        "rise = max(between(-0.2, 0.1), 0)",
+        "ears = place(clamp(near + between(-0.1, 0.1), 0, 1))",
+        "loss = 43 * exp2(octaves) + 44 * exp2(1.5 * octaves)",
+        "turns = 1000 * exp2(octaves) * (1 / samples)",
+        "growth = turns * rise * loss / samples",
+        "fade = exp2(-1.44269504 * loss / samples)",
+        "life = whole(4.6 / loss * samples) + 1"
+      ],
+      "play": ["out = sine(phase(line(turns, growth))) * leak(0, fade, loudness) * ears"]
+    }
+  }
+}

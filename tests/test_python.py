@@ -11,7 +11,7 @@ from timbrel import BLOCK_FRAMES, SAMPLE_RATE, Audio, Engine
 
 def noise(seconds: float) -> Audio:
     engine = Engine(seed=7)
-    engine.start_noise(0, level=0.5)
+    engine.start(0, "noise", level=0.5)
     return engine.render(seconds)
 
 
@@ -23,7 +23,7 @@ def test_render_rounds_up_to_whole_blocks() -> None:
 
 def test_rendering_in_pieces_changes_nothing() -> None:
     engine = Engine(seed=7)
-    engine.start_noise(0, level=0.5)
+    engine.start(0, "noise", level=0.5)
     pieces = [engine.render(0.5) for _ in range(4)]
     rejoined = b"".join(piece.samples for piece in pieces)
     assert engine.position == len(rejoined) // 8
@@ -75,24 +75,28 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.stop(-1), "layer must be"),
         (lambda engine: engine.stop(0, at=-1), "at must be"),
         (lambda engine: engine.set_level(0, 1.5), "level must be"),
-        (lambda engine: engine.set(0, "color", 0.5), "no setting called color"),
-        (lambda engine: engine.start_tone(0, hertz=float("nan"), level=1), "hertz must be"),
+        (lambda engine: engine.set(0, "color", 0.5), "noise has no color"),
+        (lambda engine: engine.start(0, "tone", hertz=float("nan"), level=1), "hertz must be"),
         (lambda engine: engine.set(0, "pan", -2), "pan must be from -1 to 1"),
         (lambda engine: engine.set_volume(1.5), "volume must be from 0 to 1"),
         (lambda engine: engine.set_space(-1), "space must be from 0 to 1"),
         (lambda engine: engine.set_key(12), "key must be from 0 to 11"),
         (lambda engine: engine.set_scale(4), "scale must be from 0 to 3"),
+        (lambda engine: engine.start(0, "thunder", level=1), "no sound called .thunder."),
+        (lambda engine: engine.start(0, "rain", hue=1, level=1), "rain has no hue"),
         (lambda engine: engine.set(0, "loop", 601), "loop must be from 0 to 600"),
     ],
 )
 def test_bad_commands_say_why(command: Callable[[Engine], None], reason: str) -> None:
+    engine = Engine(seed=7)
+    engine.start(0, "noise", level=0.5)
     with pytest.raises(ValueError, match=reason):
-        command(Engine(seed=7))
+        command(engine)
 
 
 def test_the_mixer_can_move_a_sound_and_turn_it_all_down() -> None:
     engine = Engine(seed=7)
-    engine.start_noise(0, level=0.3)
+    engine.start(0, "noise", level=0.3)
     engine.set(0, "pan", -1)
     left, right = engine.render(seconds=3).numpy()[-4_800:].T
     assert abs(left).max() > 0.1
@@ -104,14 +108,14 @@ def test_the_mixer_can_move_a_sound_and_turn_it_all_down() -> None:
 
 def test_ignored_starts_are_counted() -> None:
     engine = Engine(seed=7)
-    engine.start_noise(0, level=0.5)
-    engine.start_tone(0, hertz=220, level=0.5)
+    engine.start(0, "noise", level=0.5)
+    engine.start(0, "tone", hertz=220, level=0.5)
     assert engine.refused_starts == 1
 
 
 def test_commands_apply_on_their_frame() -> None:
     engine = Engine(seed=7)
-    engine.start_noise(0, level=0.5, at=1_000)
+    engine.start(0, "noise", level=0.5, at=1_000)
     first_sound = int(np.flatnonzero(engine.render(1).numpy()[:, 0])[0])
     assert first_sound == 1_000
 

@@ -2,6 +2,8 @@
 
 mod brown_noise;
 mod chimes;
+#[path = "../common/mod.rs"]
+mod common;
 mod crickets;
 mod drone;
 mod fan;
@@ -14,14 +16,17 @@ mod strings;
 mod surf;
 mod wind;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};
+
+use common::{Sound, begin, sound};
 
 const SECOND: usize = SAMPLE_RATE as usize;
 
-/// A sound at full level, without its fade-in.
-fn start(sound: Sound, seconds: usize) -> (Engine, Vec<[f32; 2]>) {
-    let mut engine = Engine::new(7);
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 1.0 }).unwrap();
+/// A sound at full level, without its fade-in. The engine is in a box because a test that holds
+/// a few would run out of stack.
+fn start(sound: Sound, seconds: usize) -> (Box<Engine>, Vec<[f32; 2]>) {
+    let mut engine = Box::new(Engine::new(7));
+    engine.schedule(0, begin(0, sound, 1.0)).unwrap();
     listen(&mut engine, 2);
     let heard = listen(&mut engine, seconds);
     (engine, heard)
@@ -39,7 +44,7 @@ fn listen(engine: &mut Engine, seconds: usize) -> Vec<[f32; 2]> {
 
 /// Changes a setting and checks that the sound moves away from the same one left alone, and
 /// does so gradually: hardly at all in the first hundredth of a second.
-fn assert_changes_gently(sound: Sound, setting: Setting, value: f32) {
+fn assert_changes_gently(sound: Sound, setting: &'static str, value: f32) {
     let [(mut changed, _), (mut same, _)] = [start(sound, 5), start(sound, 5)];
     changed.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();
     let [changed, same] = [&mut changed, &mut same].map(|engine| listen(engine, 3));
@@ -63,7 +68,7 @@ fn peak(heard: &[[f32; 2]]) -> f32 {
 fn raw_peak(sound: Sound, seconds: usize) -> f32 {
     let mut engine = Engine::new(7);
     engine.schedule(0, Command::SetVolume { volume: 0.1 }).unwrap();
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 1.0 }).unwrap();
+    engine.schedule(0, begin(0, sound, 1.0)).unwrap();
     10.0 * peak(&listen(&mut engine, seconds))
 }
 
@@ -116,14 +121,14 @@ fn strength_at(hertz: f64, heard: &[[f32; 2]], ear: usize) -> f64 {
 
 #[test]
 fn every_change_is_gentle() {
-    let still = Sound::Wind { strength: 0.0, gustiness: 0.0 };
+    let still = sound("wind", &[("strength", 0.0), ("gustiness", 0.0)]);
     for (sound, setting) in [
-        (still, Setting::Strength),
-        (still, Setting::Gustiness),
-        (Sound::Surf { size: 0.0 }, Setting::Size),
-        (Sound::Stream { flow: 0.0 }, Setting::Flow),
-        (Sound::Fire { size: 0.0, crackle: 0.0 }, Setting::Size),
-        (Sound::Fan { speed: 0.0 }, Setting::Speed),
+        (still, "strength"),
+        (still, "gustiness"),
+        (sound("surf", &[("size", 0.0)]), "size"),
+        (sound("stream", &[("flow", 0.0)]), "flow"),
+        (sound("fire", &[("size", 0.0), ("crackle", 0.0)]), "size"),
+        (sound("fan", &[("speed", 0.0)]), "speed"),
     ] {
         assert_changes_gently(sound, setting, 1.0);
     }

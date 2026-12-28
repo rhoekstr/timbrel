@@ -6,9 +6,10 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   #refusedStarts = 0;
   #brokenLayers = 0;
 
-  constructor({ processorOptions: { bytes, seed, file, commands } }) {
+  constructor({ processorOptions: { bytes, seed, scene, sounds = [], commands } }) {
     super();
-    this.#engine = file ? Engine.fromScene(bytes, file) : new Engine(bytes, seed);
+    this.#engine = scene ? Engine.fromScene(bytes, scene, sounds) : new Engine(bytes, seed);
+    if (!scene) for (const sound of sounds) this.#engine.addSound(sound);
     for (const command of commands) this.#send(command);
     this.port.onmessage = ({ data }) => this.#send(data);
   }
@@ -38,7 +39,7 @@ class TimbrelProcessor extends AudioWorkletProcessor {
       this.port.postMessage("that layer is busy with another sound, so stop it first");
     }
     if (brokenLayers !== this.#brokenLayers) {
-      this.port.postMessage("a sound went wrong and was silenced, which is a bug");
+      this.port.postMessage("a sound made something that is not a number, so it was silenced");
     }
     this.#refusedStarts = refusedStarts;
     this.#brokenLayers = brokenLayers;

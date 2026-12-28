@@ -1,0 +1,80 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "crickets",
+  "about": "Crickets at night, each with its own pitch, rhythm and place, and the shimmer of those too far off to pick out.",
+  "settings": {
+    "count": {
+      "from": 1, "to": 24, "usual": 6,
+      "about": "How many. A part of one is a softer cricket."
+    },
+    "temperature": {
+      "from": 10, "to": 35, "usual": 20, "at_once": true,
+      "about": "In degrees Celsius. Warm crickets chirp faster. Each follows a change at its next chirp."
+    }
+  },
+  "start": [
+    "start all cricket from stream()",
+    "far = stream()",
+    "in_step = stream()",
+    "shimmer = 0.004 * min(count, 8) + 0.003 * count"
+  ],
+  "update": [
+    "shimmer = (0.004 * min(count, 8) + 0.003 * count) * (1 + 0.4 * drift(0.6, in_step))"
+  ],
+  "play": [
+    "out = ring(noise(far), pair(4100, 4300), 0.0006) * glide(shimmer)",
+    "out += cricket"
+  ],
+  "voices": {
+    "cricket": {
+      "room": 24,
+      "start": [
+        "nearness = 1 / (1 + 0.35 * index)",
+        "is_triller = index % 5 == 3",
+        "loudness = 0.2 * nearness * between(0.7, 1) * if(is_triller, 0.5, 1)",
+        "ears = loudness * place(between(0.05, 0.95))",
+        "usual_pulses = between(2.5, 8)",
+        "usual_hertz = (5100 - 280 * usual_pulses) * between(0.93, 1.07)",
+        "slowness = between(0.85, 1.25)",
+        "crispness = 0.25 + 0.75 * nearness",
+        "chirps_left = whole(between(4, 40))",
+        "again after 60 / (40 + 7 * (temperature - 10)) * between(0, 4) * samples"
+      ],
+      "struck": [
+        "beat = 60 / (40 + 7 * (temperature - 10)) * slowness",
+        "pulse_seconds = beat * (0.1 / usual_pulses + 0.04) * between(0.92, 1.1)",
+        "pulses = 2",
+        {
+          "when": "is_triller",
+          "do": ["pulses = between(20, 140)"],
+          "else": ["pulses = max(usual_pulses + between(-0.9, 1.2), 2)"]
+        },
+        "seconds = whole(pulses) * pulse_seconds",
+        "chirp_frames = whole(seconds * samples)",
+        "life = chirp_frames",
+        "warmth = exp2(0.015 * (temperature - 20))",
+        "turns = usual_hertz * warmth * between(0.985, 1.015) / samples",
+        "chirp_loudness = between(0.45, 1)",
+        "silence = max(beat - seconds, 0.2 * beat) * between(0.7, 1.35)",
+        { "when": "between(0, 1) < 0.12", "do": ["silence += beat"] },
+        {
+          "when": "chirps_left > 0",
+          "do": ["chirps_left += -1"],
+          "else": ["chirps_left = whole(between(6, 50))", "silence += between(1.5, 12)"]
+        },
+        "again after chirp_frames + whole(silence * samples)"
+      ],
+      "play": [
+        "progress = line(1 / chirp_frames, 1 / chirp_frames)",
+        "along = min(1.5 * turn(phase(1 / (pulse_seconds * samples))), 1)",
+        "swell = 6.75 * along * along * (1 - along)",
+        "bend = 1 - 0.03 * along - 0.02 * progress",
+        "rise = min(8 * progress, 1)",
+        "fall = min(max(1 - progress, 0) * (2 + 6 * crispness), 1)",
+        "shape = 1 - crispness + crispness * swell",
+        "song = chirp_loudness * rise * fall * fall * shape * sine(phase(turns * bend))",
+        "out = song * clamp(count - index, 0, 1) * ears"
+      ]
+    }
+  }
+}

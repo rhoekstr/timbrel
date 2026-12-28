@@ -2,19 +2,19 @@
   "about": "Wind and surf with changing settings, some of them placed.",
   "seed": 7,
   "commands": [
-    { "at": 0, "do": "start_wind", "layer": 0, "strength": 0.6, "gustiness": 0.6, "level": 0.7 },
-    { "at": 1003, "do": "start_surf", "layer": 1, "size": 0.6, "level": 0.7 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "wind", "strength": 0.6, "gustiness": 0.6, "level": 0.7 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "surf", "size": 0.6, "level": 0.7 },
     { "at": 90001, "do": "set", "layer": 0, "setting": "strength", "value": 1 },
     { "at": 120000, "do": "set", "layer": 1, "setting": "size", "value": 0.1 },
     { "at": 150000, "do": "set", "layer": 0, "setting": "gustiness", "value": 1 },
     { "at": 200000, "do": "set", "layer": 1, "setting": "distance", "value": 0.4 },
     { "at": 250000, "do": "stop", "layer": 0 },
-    { "at": 260000, "do": "start_wind", "layer": 0, "strength": 0, "gustiness": 0, "level": 1 },
+    { "at": 260000, "do": "start", "layer": 0, "sound": "wind", "strength": 0, "gustiness": 0, "level": 1 },
     { "at": 300000, "do": "set", "layer": 1, "setting": "size", "value": 1 },
-    { "at": 400000, "do": "start_surf", "layer": 1, "size": 0.8, "level": 1 }
+    { "at": 400000, "do": "start", "layer": 1, "sound": "surf", "size": 0.8, "level": 1 }
   ],
   "blocks_to_sha256": {
-    "3750": "11e4c6fb570a66fe2daae14f3497faa1da6151d6a67fe0992eddb9f2d8a47def",
-    "675000": "264450375124bae1579ecb1ee2ebaa93ac16604851a45e8fddf3b992f8156d45"
+    "3750": "3142299c1d370efe02d7070899ca3f5b4ace82408582c1c2671918d1330a1851",
+    "675000": "fb2d2d8c96e24e18359c26ed985a83102c925ded6f5c45af6805b63be85c17f5"
   }
 }

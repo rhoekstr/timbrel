@@ -2,19 +2,19 @@
   "about": "Crickets and brown noise with changing settings.",
   "seed": 7,
   "commands": [
-    { "at": 0, "do": "start_crickets", "layer": 0, "count": 12, "temperature": 20, "level": 1 },
-    { "at": 1003, "do": "start_brown_noise", "layer": 1, "brightness": 0.3, "swell": 0, "level": 0.5 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "crickets", "count": 12, "temperature": 20, "level": 1 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "brown_noise", "brightness": 0.3, "swell": 0, "level": 0.5 },
     { "at": 100001, "do": "set", "layer": 0, "setting": "temperature", "value": 31.5 },
     { "at": 150000, "do": "set", "layer": 1, "setting": "brightness", "value": 1 },
     { "at": 200000, "do": "set", "layer": 0, "setting": "count", "value": 23.5 },
     { "at": 210000, "do": "set", "layer": 1, "setting": "swell", "value": 0.8 },
     { "at": 250000, "do": "stop", "layer": 0 },
-    { "at": 260000, "do": "start_crickets", "layer": 0, "count": 3, "temperature": 12, "level": 1 },
+    { "at": 260000, "do": "start", "layer": 0, "sound": "crickets", "count": 3, "temperature": 12, "level": 1 },
     { "at": 300000, "do": "set", "layer": 1, "setting": "brightness", "value": 0 },
-    { "at": 320000, "do": "start_brown_noise", "layer": 1, "brightness": 0.6, "swell": 0.4, "level": 0.7 }
+    { "at": 320000, "do": "start", "layer": 1, "sound": "brown_noise", "brightness": 0.6, "swell": 0.4, "level": 0.7 }
   ],
   "blocks_to_sha256": {
-    "3750": "2a11140e2c0ba8960f1047b162351e6d9f6c236f11120fc1e85bdfefbcf16152",
-    "675000": "efac230dcbf2fd3526470b5065367fc606025238e682bf151b458de96979c789"
+    "3750": "f99b925527f10780caae397f102fcf641b18e5de9cdb06d7165f171cec96ae66",
+    "675000": "1e9a0f5546c16bce3420e9871a4898c6b48ec6b570bde790d61f1fa9fa634d59"
   }
 }

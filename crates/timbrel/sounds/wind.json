@@ -1,0 +1,78 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "wind",
+  "about": "Wind: a roar that follows the speed of the air, the rustle of leaves, and a few places where it howls.",
+  "settings": {
+    "strength": {
+      "from": 0, "to": 1, "usual": 0.4,
+      "about": "From a breeze to a gale: louder, brighter, and howling at the top."
+    },
+    "gustiness": {
+      "from": 0, "to": 1, "usual": 0.5,
+      "about": "From a steady flow to gusts with lulls between them."
+    }
+  },
+  "tables": {
+    "howl_hertz": [310, 450, 690],
+    "howl_left": [0.9, 0.3, 0.7],
+    "howl_right": [0.35, 0.9, 0.6]
+  },
+  "start": [
+    "weather = stream()",
+    "eddies = stream()",
+    "gusts = stream()",
+    "to_gust = updates",
+    "push = 0",
+    "rising = 0",
+    "gust = 0",
+    "start all howl from stream()",
+    "flutter_left = stream()",
+    "flutter_right = stream()"
+  ],
+  "update": [
+    {
+      "when": "to_gust == 0",
+      "do": [
+        "to_gust = whole(between(2.5, 9, gusts) * updates)",
+        "size = between(0.35, 1, gusts)",
+        "push = max(push, 1.15 * size * size)"
+      ]
+    },
+    "to_gust += -1",
+    "push = push - push * (1 / (3.5 * updates))",
+    "rising += (push - rising) * (1 / (0.55 * updates))",
+    "gust += (rising - gust) * (1 / (0.55 * updates))",
+    "slow = drift(25, weather)",
+    "quick = drift(2, eddies)",
+    "gusty = 0.8 * gust - 0.27 + 0.1 * quick",
+    "flow = max(1 + 0.1 * slow + 0.03 * quick + gustiness * gusty, 0.1)",
+    "speed = (0.2 + 0.7 * strength) * flow",
+    "speeds = speed + 0.05 * pair(drift(0.35, flutter_left), drift(0.35, flutter_right))",
+    "roar_corner = 110 * exp2(2.4 * min(speeds, 1.6))",
+    "over = max(4.2 * (speeds - 1), -20)",
+    "roar_gain = 2.1 * exp2(if(over <= 0, over, over / (1 + 0.5 * over))) * exp2(-1.2 * speeds)",
+    "rustle_over = max(5.2 * (speeds - 1), -20)",
+    "rustle_gain = exp2(if(rustle_over <= 0, rustle_over, rustle_over / (1 + 0.5 * rustle_over)))"
+  ],
+  "play": [
+    "air = noise()",
+    "deep = 0.894 * air + 0.447 * swap(air)",
+    "both = left(air) + right(air)",
+    "roar = band(deep, 35, roar_corner) * glide(roar_gain)",
+    "out = roar + band(grains(air), 450, 3500) * glide(rustle_gain)",
+    "out += howl"
+  ],
+  "voices": {
+    "howl": {
+      "room": 3,
+      "start": ["ears = pair(howl_left[index], howl_right[index])"],
+      "update": [
+        "own_speed = max(speed + 0.28 * drift(1.8), 0)",
+        "hertz = howl_hertz[index] * (0.45 + 0.7 * min(own_speed, 1.6))",
+        "over = max(8 * (own_speed - 1), -20)",
+        "gain = 0.42 * exp2(if(over <= 0, over, over / (1 + 0.5 * over)))"
+      ],
+      "play": ["out = ring(both, hertz, 0.007) * glide(gain) * ears"]
+    }
+  }
+}

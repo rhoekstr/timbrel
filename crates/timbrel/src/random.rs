@@ -8,6 +8,9 @@ pub(crate) struct Random {
     state: u64,
 }
 
+/// How far the state moves for each draw.
+const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
+
 impl Random {
     pub(crate) const fn new(seed: u64) -> Self {
         Self { state: seed }
@@ -21,11 +24,25 @@ impl Random {
     }
 
     fn next(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        self.state = self.state.wrapping_add(STEP);
         let mut mixed = self.state;
         mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         mixed ^ (mixed >> 31)
+    }
+
+    pub(crate) const fn read(words: &[u32]) -> Self {
+        Self { state: words[0] as u64 | (words[1] as u64) << 32 }
+    }
+
+    pub(crate) const fn write(&self, words: &mut [u32]) {
+        words[0] = self.state as u32;
+        words[1] = (self.state >> 32) as u32;
+    }
+
+    /// Takes back this many draws, so that they come again.
+    pub(crate) const fn go_back(&mut self, draws: usize) {
+        self.state = self.state.wrapping_sub(STEP.wrapping_mul(draws as u64));
     }
 
     /// Two independent values, evenly spread from -1 up to but not including 1.
@@ -50,14 +67,6 @@ impl Random {
     pub(crate) fn split(&mut self) -> Self {
         Self::new(self.next())
     }
-}
-
-/// Two noises made more alike, for the deep part of a sound outdoors.
-///
-/// Low sounds bend around the head, so both ears hear nearly the same. Two unrelated ones
-/// seem to come from inside each ear. These have a correlation of 0.8.
-pub(crate) fn brought_together((left, right): (f32, f32)) -> (f32, f32) {
-    (0.894 * left + 0.447 * right, 0.894 * right + 0.447 * left)
 }
 
 /// Turns noise into separate grains: about 4,000 a second, of all sizes, and silence between.

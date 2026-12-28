@@ -1,26 +1,17 @@
 //! One playing sound, its level and its place.
 
-use core::mem::{discriminant, replace};
+use core::mem::replace;
 
-use crate::brown_noise::BrownNoise;
-use crate::chimes::Chimes;
-use crate::command::{Setting, Sound};
-use crate::crickets::Crickets;
-use crate::drone::Drone;
-use crate::fan::Fan;
-use crate::fire::Fire;
+use crate::command::{Change, Placing, Settings};
 use crate::glide::Glide;
 use crate::harmony::Harmony;
 use crate::math::share_between_ears;
 use crate::place::Place;
-use crate::rain::Rain;
+use crate::player::Player;
+use crate::program::Program;
 use crate::random::Random;
-use crate::stream::Stream;
-use crate::strings::Strings;
-use crate::surf::Surf;
-use crate::tone::Tone;
-use crate::wind::Wind;
-use crate::{BLOCK_FRAMES, SAMPLE_RATE};
+use crate::signals::Signals;
+use crate::{BLOCK_FRAMES, MAX_SETTINGS, SAMPLE_RATE};
 
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
@@ -54,128 +45,33 @@ pub(crate) fn is_update_due(frames_to_update: &mut u32) -> bool {
     is_due
 }
 
-#[expect(clippy::large_enum_variant, reason = "all memory is claimed at the start")]
-enum Voice {
-    Tone(Tone),
-    Noise(Random),
-    Rain(Rain),
-    Crickets(Crickets),
-    BrownNoise(BrownNoise),
-    Wind(Wind),
-    Surf(Surf),
-    Stream(Stream),
-    Fire(Fire),
-    Fan(Fan),
-    Drone(Drone),
-    Chimes(Chimes),
-    Strings(Strings),
-}
-
-impl Voice {
-    fn new(sound: Sound, harmony: Harmony, random: Random) -> Self {
-        match sound {
-            Sound::Tone { hertz } => Self::Tone(Tone::new(hertz)),
-            Sound::Noise => Self::Noise(random),
-            Sound::Rain { intensity, distance } => {
-                Self::Rain(Rain::new(intensity, distance, random))
-            }
-            Sound::Crickets { count, temperature } => {
-                Self::Crickets(Crickets::new(count, temperature, random))
-            }
-            Sound::BrownNoise { brightness, swell } => {
-                Self::BrownNoise(BrownNoise::new(brightness, swell, random))
-            }
-            Sound::Wind { strength, gustiness } => {
-                Self::Wind(Wind::new(strength, gustiness, random))
-            }
-            Sound::Surf { size } => Self::Surf(Surf::new(size, random)),
-            Sound::Stream { flow } => Self::Stream(Stream::new(flow, random)),
-            Sound::Fire { size, crackle } => Self::Fire(Fire::new(size, crackle, random)),
-            Sound::Fan { speed } => Self::Fan(Fan::new(speed, random)),
-            Sound::Drone { warmth, movement } => {
-                Self::Drone(Drone::new(harmony.key, warmth, movement, random))
-            }
-            Sound::Chimes { pace, size } => Self::Chimes(Chimes::new(pace, size, harmony, random)),
-            Sound::Strings { tune, tempo, melody, touch, timing } => {
-                let settings = [tune, tempo, melody, touch, timing];
-                Self::Strings(Strings::new(settings, harmony, &random))
-            }
-        }
-    }
-
-    /// Moves one of its own settings. Returns false if it has no such setting.
-    fn set(&mut self, setting: Setting, value: f32) -> bool {
-        let glide = |to_move: &mut Glide| to_move.go_to(value, SETTING_UPDATES);
-        match (self, setting) {
-            (Self::Tone(tone), Setting::Hertz) => tone.set_hertz(value),
-            (Self::Crickets(crickets), Setting::Count) => crickets.set_count(value),
-            (Self::Crickets(crickets), Setting::Temperature) => crickets.set_temperature(value),
-            (Self::Chimes(chimes), Setting::Pace) => chimes.set_pace(value),
-            (Self::Chimes(chimes), Setting::Size) => chimes.size = value,
-            (Self::Strings(strings), Setting::Tune) => strings.tune = value,
-            (Self::Strings(strings), Setting::Tempo) => strings.tempo = value,
-            (Self::Strings(strings), Setting::Melody) => strings.melody = value,
-            (Self::Strings(strings), Setting::Touch) => strings.touch = value,
-            (Self::Strings(strings), Setting::Timing) => strings.timing = value,
-            (Self::Rain(rain), Setting::Intensity) => glide(&mut rain.intensity),
-            (Self::Rain(rain), Setting::Distance) => glide(&mut rain.distance),
-            (Self::BrownNoise(noise), Setting::Brightness) => glide(&mut noise.brightness),
-            (Self::BrownNoise(noise), Setting::Swell) => glide(&mut noise.swell),
-            (Self::Wind(wind), Setting::Strength) => glide(&mut wind.strength),
-            (Self::Wind(wind), Setting::Gustiness) => glide(&mut wind.gustiness),
-            (Self::Surf(surf), Setting::Size) => glide(&mut surf.size),
-            (Self::Stream(stream), Setting::Flow) => glide(&mut stream.flow),
-            (Self::Fire(fire), Setting::Size) => glide(&mut fire.size),
-            (Self::Fire(fire), Setting::Crackle) => glide(&mut fire.crackle),
-            (Self::Fan(fan), Setting::Speed) => glide(&mut fan.speed),
-            (Self::Drone(drone), Setting::Warmth) => glide(&mut drone.warmth),
-            (Self::Drone(drone), Setting::Movement) => glide(&mut drone.movement),
-            _ => return false,
-        }
-        true
-    }
-
-    fn set_harmony(&mut self, harmony: Harmony) {
-        match self {
-            Self::Drone(drone) => drone.key = harmony.key,
-            Self::Chimes(chimes) => chimes.harmony = harmony,
-            Self::Strings(strings) => strings.harmony = harmony,
-            _ => {}
-        }
-    }
-
-    /// Replaces `frames` with the next ones.
-    fn fill(&mut self, frames: &mut [[f32; 2]]) {
-        match self {
-            Self::Tone(tone) => fill(frames, || {
-                let sample = tone.next();
-                (sample, sample)
-            }),
-            Self::Noise(random) => fill(frames, || random.next_pair()),
-            Self::Rain(rain) => fill(frames, || rain.next()),
-            Self::Crickets(crickets) => fill(frames, || crickets.next()),
-            Self::BrownNoise(noise) => fill(frames, || noise.next()),
-            Self::Wind(wind) => fill(frames, || wind.next()),
-            Self::Surf(surf) => fill(frames, || surf.next()),
-            Self::Stream(stream) => fill(frames, || stream.next()),
-            Self::Fire(fire) => fill(frames, || fire.next()),
-            Self::Fan(fan) => fill(frames, || fan.next()),
-            Self::Drone(drone) => fill(frames, || drone.next()),
-            Self::Chimes(chimes) => fill(frames, || chimes.next()),
-            Self::Strings(strings) => fill(frames, || strings.next()),
-        }
-    }
-}
-
 pub(crate) struct Layer {
-    /// What `voice` plays, with its latest settings.
-    sound: Sound,
+    /// Where the sound that it plays is in the library.
+    slot: usize,
+    /// The latest settings of the sound, in the order of its file.
+    settings: [f32; MAX_SETTINGS],
     harmony: Harmony,
-    voice: Voice,
+    player: Player,
     repeat: Repeat,
     gain: Glide,
     place: Place,
     stopping: bool,
+    made: Made,
+}
+
+/// Frames that are worked out already, before their level and place. A change of either cuts the
+/// time up, and this way it does not cut the work.
+struct Made {
+    frames: [[f32; 2]; BLOCK_FRAMES],
+    from: usize,
+    to: usize,
+}
+
+/// What it takes to work out the next frames of a layer.
+pub(crate) struct Stage<'a> {
+    pub(crate) program: Program<'a>,
+    /// Room to work in, which may hold anything.
+    pub(crate) signals: &'a mut Signals,
 }
 
 /// How a sound loops.
@@ -190,7 +86,7 @@ struct Repeat {
     /// How long ago this round started.
     age: u32,
     /// The round before, while it fades out.
-    before: Option<Voice>,
+    before: Option<Player>,
     /// How long that fade lasts.
     blend_frames: u32,
 }
@@ -214,60 +110,67 @@ impl Repeat {
 }
 
 impl Layer {
-    pub(crate) fn start(sound: Sound, level: f32, harmony: Harmony, random: Random) -> Self {
-        let mut gain = Glide::at(0.0);
-        gain.go_to(level, FADE_FRAMES);
-        Self {
-            sound,
+    pub(crate) fn start(
+        program: Program<'_>,
+        slot: usize,
+        given: &Settings,
+        level: f32,
+        harmony: Harmony,
+        random: Random,
+    ) -> Self {
+        let settings =
+            core::array::from_fn(|index| given[index].unwrap_or(program.settings[index].usual));
+        let mut layer = Self {
+            slot,
+            settings,
             harmony,
-            voice: Voice::new(sound, harmony, random.clone()),
+            player: Player::silent(),
             repeat: Repeat { random, round_frames: 0, age: 0, before: None, blend_frames: 0 },
-            gain,
+            gain: Glide::at(0.0),
             place: Place::new(),
             stopping: false,
-        }
+            made: Made { frames: [[0.0; 2]; BLOCK_FRAMES], from: 0, to: 0 },
+        };
+        layer.player.start(program, &settings, harmony, &layer.repeat.random);
+        layer.gain.go_to(level, FADE_FRAMES);
+        layer
     }
 
-    /// Carries on and moves to the settings in `sound`, or returns false if a
-    /// different sound is playing.
-    pub(crate) fn resume(&mut self, sound: Sound, level: f32) -> bool {
-        if discriminant(&sound) != discriminant(&self.sound) {
-            return false;
-        }
-        for (setting, value) in sound.settings() {
-            self.set(setting, value);
+    pub(crate) fn slot(&self) -> usize {
+        self.slot
+    }
+
+    /// Carries on, and moves to the settings that are given.
+    pub(crate) fn resume(&mut self, program: Program<'_>, given: &Settings, level: f32) {
+        for (index, value) in given.iter().enumerate() {
+            if let Some(value) = value {
+                self.set(program, Change::Own(index, *value));
+            }
         }
         self.stopping = false;
         self.gain.go_to(level, FADE_FRAMES);
-        true
     }
 
     pub(crate) fn set_harmony(&mut self, harmony: Harmony) {
         self.harmony = harmony;
-        self.voice.set_harmony(harmony);
-        if let Some(before) = &mut self.repeat.before {
-            before.set_harmony(harmony);
-        }
     }
 
-    pub(crate) fn set(&mut self, setting: Setting, value: f32) {
-        // The next round starts with this.
-        self.sound.set(setting, value);
-        let mut is_own = self.voice.set(setting, value);
-        // A round that is fading out must not hold on to the old value.
-        if let Some(before) = &mut self.repeat.before {
-            is_own |= before.set(setting, value);
-        }
-        if is_own {
-            return;
-        }
-        let glide = match setting {
-            Setting::Distance => &mut self.place.distance,
-            Setting::Pan => &mut self.place.pan,
-            Setting::Echo => &mut self.place.echo,
-            Setting::Loop => return self.set_loop(value),
-            // The sound that is playing has no such setting.
-            _ => return,
+    pub(crate) fn set(&mut self, program: Program<'_>, change: Change) {
+        let (glide, value) = match change {
+            Change::Own(index, value) => {
+                // The next round starts with this.
+                self.settings[index] = value;
+                self.player.set(program, index, value);
+                // A round that is fading out must not hold on to the old value.
+                if let Some(before) = &mut self.repeat.before {
+                    before.set(program, index, value);
+                }
+                return;
+            }
+            Change::Placing(Placing::Loop, seconds) => return self.set_loop(seconds),
+            Change::Placing(Placing::Distance, value) => (&mut self.place.distance, value),
+            Change::Placing(Placing::Pan, value) => (&mut self.place.pan, value),
+            Change::Placing(Placing::Echo, value) => (&mut self.place.echo, value),
         };
         glide.go_to(value, SETTING_UPDATES);
     }
@@ -297,29 +200,38 @@ impl Layer {
     }
 
     fn set_loop(&mut self, seconds: f32) {
-        // It repeats already, and two rounds that are out of step could cancel each other.
-        if !self.sound.can_be_placed_by(Setting::Loop) {
-            return;
-        }
         self.repeat.round_frames =
             if seconds < 1.0 { 0 } else { (seconds * SAMPLE_RATE as f32) as u32 };
     }
 
+    /// Whether more has to be worked out for the next frames.
+    pub(crate) fn is_out(&self) -> bool {
+        self.made.from == self.made.to
+    }
+
+    /// Works out the next `count` frames, a block at most, when it is out of them. Nothing may
+    /// change the sound before they are used up.
+    pub(crate) fn make(&mut self, stage: &mut Stage<'_>, count: usize) {
+        // Put aside while it is filled.
+        let mut frames = self.made.frames;
+        self.fill(stage, &mut frames[..count]);
+        self.made = Made { frames, from: 0, to: count };
+    }
+
     /// Replaces `frames` with the next ones, and starts a new round whenever one is over.
-    fn fill(&mut self, frames: &mut [[f32; 2]]) {
+    fn fill(&mut self, stage: &mut Stage<'_>, frames: &mut [[f32; 2]]) {
         let mut rest = frames;
         while !rest.is_empty() {
             if self.repeat.is_round_over() {
-                self.start_round();
+                self.start_round(stage.program);
             }
             let count = rest.len().min(self.repeat.frames_to_change() as usize);
             let (now, later) = rest.split_at_mut(count);
             if self.repeat.before.is_some() {
-                self.fill_blending(now);
+                self.fill_blending(stage, now);
             } else {
-                self.voice.fill(now);
+                self.player.fill(stage.program, self.harmony, stage.signals, now);
             }
-            self.gain.apply_to(now);
             self.repeat.age = self.repeat.age.saturating_add(count as u32);
             if self.repeat.age >= self.repeat.blend_frames {
                 self.repeat.before = None;
@@ -328,22 +240,22 @@ impl Layer {
         }
     }
 
-    fn start_round(&mut self) {
-        let next = Voice::new(self.sound, self.harmony, self.repeat.random.clone());
-        self.repeat.before = Some(replace(&mut self.voice, next));
+    fn start_round(&mut self, program: Program<'_>) {
+        self.repeat.before = Some(replace(&mut self.player, Player::silent()));
+        self.player.start(program, &self.settings, self.harmony, &self.repeat.random);
         self.repeat.blend_frames = BLEND_FRAMES.min(self.repeat.round_frames / 2);
         self.repeat.age = 0;
     }
 
     /// Fades out the round before under the new one. `frames` has a block at most.
-    fn fill_blending(&mut self, frames: &mut [[f32; 2]]) {
+    fn fill_blending(&mut self, stage: &mut Stage<'_>, frames: &mut [[f32; 2]]) {
         let Repeat { age, before: Some(before), blend_frames, .. } = &mut self.repeat else {
             return;
         };
         let mut storage = [[0.0; 2]; BLOCK_FRAMES];
         let ending = &mut storage[..frames.len()];
-        before.fill(ending);
-        self.voice.fill(frames);
+        before.fill(stage.program, self.harmony, stage.signals, ending);
+        self.player.fill(stage.program, self.harmony, stage.signals, frames);
         for (at, (frame, ending)) in (*age..).zip(frames.iter_mut().zip(ending)) {
             // Two different stretches of a sound stay as loud together as one alone, unless they
             // hold the same notes. So a drone can swell a little here.
@@ -354,21 +266,19 @@ impl Layer {
         }
     }
 
-    /// Adds this layer's next frames to `mix`, and its share of the echo to `echo`. Works
-    /// them out in `frames`, which is as long and may hold anything.
+    /// Adds this layer's next frames to `mix`, and its share of the echo to `echo`. They have to
+    /// be worked out already.
     ///
     /// Returns false, and adds nothing, if any of it is not a number. One bad sample would
-    /// otherwise circle in the echo forever. No setting is known to cause this.
+    /// otherwise circle in the echo forever. Only a sound file that is written badly is known
+    /// to cause this.
     #[must_use]
-    pub(crate) fn mix_into(
-        &mut self,
-        mix: &mut [[f32; 2]],
-        echo: &mut [[f32; 2]],
-        frames: &mut [[f32; 2]],
-    ) -> bool {
-        self.fill(frames);
-        // Infinity and NaN each turn a sum into something that is not finite.
-        if !frames.iter().flatten().sum::<f32>().is_finite() {
+    pub(crate) fn mix_into(&mut self, mix: &mut [[f32; 2]], echo: &mut [[f32; 2]]) -> bool {
+        let frames = &mut self.made.frames[self.made.from..self.made.to][..mix.len()];
+        self.made.from += mix.len();
+        self.gain.apply_to(frames);
+        // It looks at all of them even if the first is bad, which takes less time.
+        if !frames.iter().flatten().fold(true, |so_far, sample| so_far & sample.is_finite()) {
             return false;
         }
 
@@ -384,15 +294,6 @@ impl Layer {
             }
         }
         true
-    }
-}
-
-/// Replaces each frame with the `next` one.
-// Without a copy for each sound, brown noise takes half as long again.
-#[inline(never)]
-fn fill(frames: &mut [[f32; 2]], mut next: impl FnMut() -> (f32, f32)) {
-    for frame in frames {
-        *frame = next().into();
     }
 }
 

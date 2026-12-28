@@ -1,0 +1,6 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "noise",
+  "about": "White noise, different on the left and right.",
+  "play": ["out = noise()"]
+}

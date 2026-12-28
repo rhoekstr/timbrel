@@ -1,0 +1,39 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "brown_noise",
+  "about": "Brown noise, a deep roar, steady or in waves, and different on the left and right.",
+  "settings": {
+    "brightness": {
+      "from": 0, "to": 1, "usual": 0.3,
+      "about": "From true brown noise to one with less of the deepest part and more hiss."
+    },
+    "swell": {
+      "from": 0, "to": 1, "usual": 0,
+      "about": "From steady to waves that break every 7 to 13 seconds."
+    }
+  },
+  "start": [
+    "waves = stream()",
+    "progress = 1",
+    "progress_step = 0",
+    "height = 0"
+  ],
+  "update": [
+    {
+      "when": "progress >= 1",
+      "do": [
+        "progress = 0",
+        "progress_step = 1 / (between(7, 13, waves) * updates)",
+        "height = between(0.75, 1.1, waves)"
+      ]
+    },
+    "progress += progress_step",
+    "along = if(progress < 0.38, progress / 0.38, max((1 - progress) / (1 - 0.38), 0))",
+    "wave = height * along * along * (3 - 2 * along)",
+    "trough = swell * (1 - wave)",
+    "bright = brightness - 0.35 * trough",
+    "corner = 30 * exp2(5 * bright)",
+    "gain = 5.6 * exp2(-3.4 * bright) * exp2(-3 * trough)"
+  ],
+  "play": ["out = band(noise(), 20, corner, 1) * glide(gain)"]
+}

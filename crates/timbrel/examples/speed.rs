@@ -6,24 +6,47 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS};
 
-const BLOCKS: usize = 5_000;
-const RUNS: usize = 20;
+/// What a sound is called, and its settings.
+type Sound = (&'static str, &'static [(&'static str, f32)]);
 
-/// Times 16 layers. If `is_placed`, each one is off to a side, far away and echoing.
-fn measure(name: &str, sound: fn(usize) -> Sound, commands_per_block: usize, is_placed: bool) {
+const BLOCKS: usize = 2_500;
+const RUNS: usize = 5;
+
+/// Makes one of the many commands in a block, given how many came before it.
+type Change = fn(usize) -> Command<'static>;
+
+/// What changes nothing in the sound itself.
+fn new_level(index: usize) -> Command<'static> {
+    Command::SetLevel { layer: index % MAX_LAYERS, level: 0.1 }
+}
+
+/// What does, for one sound after another.
+fn new_intensity(index: usize) -> Command<'static> {
+    let value = if index / MAX_LAYERS % 2 == 0 { 0.9 } else { 1.0 };
+    Command::Set { layer: index % MAX_LAYERS, setting: "intensity", value }
+}
+
+/// What does so for all of them at once.
+fn new_key(index: usize) -> Command<'static> {
+    Command::SetKey { key: (index % 12) as f32 }
+}
+
+/// Times 16 layers, with as many commands in each block as there can be if there is a `change`.
+/// If `is_placed`, each one is off to a side, far away and echoing.
+fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_placed: bool) {
     let mut fastest = vec![u128::MAX; BLOCKS];
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for _ in 0..RUNS {
         let mut engine = Engine::new(7);
         for layer in 0..MAX_LAYERS {
             engine
-                .schedule(0, Command::Start { layer, sound: sound(layer), level: 0.1 })
+                .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })
                 .expect("the start is valid");
             // Even a move to where it already is would cost time in the first blocks.
             if is_placed {
-                for setting in [Setting::Pan, Setting::Distance, Setting::Echo] {
+                for setting in ["pan", "distance", "echo"] {
                     engine
                         .schedule(0, Command::Set { layer, setting, value: 0.5 })
                         .expect("the setting is valid");
@@ -31,10 +54,13 @@ fn measure(name: &str, sound: fn(usize) -> Sound, commands_per_block: usize, is_
             }
         }
         for fastest in &mut fastest {
-            for index in 0..commands_per_block {
-                let at = engine.position() + 1 + index as u64;
-                let change = Command::SetLevel { layer: index % MAX_LAYERS, level: 0.1 };
-                engine.schedule(at, change).expect("the queue is empty before each block");
+            if let Some(change) = change {
+                for index in 0..MAX_PENDING_COMMANDS {
+                    let at = engine.position() + 1 + index as u64;
+                    engine
+                        .schedule(at, change(index))
+                        .expect("the queue is empty before each block");
+                }
             }
             let began = Instant::now();
             engine.render(black_box(&mut left), black_box(&mut right));
@@ -48,39 +74,43 @@ fn measure(name: &str, sound: fn(usize) -> Sound, commands_per_block: usize, is_
 }
 
 fn main() {
-    let tone = |layer: usize| Sound::Tone { hertz: 110.0 * (layer + 1) as f32 };
-    let noise = |_: usize| Sound::Noise;
-    let downpour = |_: usize| Sound::Rain { intensity: 1.0, distance: 0.0 };
-    let drizzle = |_: usize| Sound::Rain { intensity: 0.0, distance: 0.0 };
-    let crickets = |_: usize| Sound::Crickets { count: 24.0, temperature: 35.0 };
-    let brown_noise = |_: usize| Sound::BrownNoise { brightness: 0.5, swell: 1.0 };
-    let wind = |_: usize| Sound::Wind { strength: 1.0, gustiness: 1.0 };
-    let surf = |_: usize| Sound::Surf { size: 0.0 };
-    let stream = |_: usize| Sound::Stream { flow: 1.0 };
-    let fire = |_: usize| Sound::Fire { size: 1.0, crackle: 1.0 };
-    let fan = |_: usize| Sound::Fan { speed: 1.0 };
-    let drone = |_: usize| Sound::Drone { warmth: 0.0, movement: 1.0 };
-    let bowls = |_: usize| Sound::Chimes { pace: 1.0, size: 1.0 };
-    let strings =
-        |_: usize| Sound::Strings { tune: 1.0, tempo: 200.0, melody: 1.0, touch: 1.0, timing: 1.0 };
-    measure("16 noises", noise, 0, false);
-    measure("16 tones", tone, 0, false);
-    measure("16 downpours", downpour, 0, false);
-    measure("16 drizzles", drizzle, 0, false);
-    measure("16 fields of 24 crickets", crickets, 0, false);
-    measure("16 brown noises", brown_noise, 0, false);
-    measure("16 winds", wind, 0, false);
-    measure("16 shores", surf, 0, false);
-    measure("16 streams", stream, 0, false);
-    measure("16 fires", fire, 0, false);
-    measure("16 fans", fan, 0, false);
-    measure("16 drones", drone, 0, false);
-    measure("16 sets of bowls", bowls, 0, false);
-    measure("16 sets of strings", strings, 0, false);
-    measure("16 noises, all placed", noise, 0, true);
-    measure("16 fields of 24 crickets, all placed", crickets, 0, true);
-    measure("16 streams, all placed", stream, 0, true);
-    measure("16 noises, 64 commands", noise, MAX_PENDING_COMMANDS, false);
-    measure("16 tones, 64 commands", tone, MAX_PENDING_COMMANDS, false);
-    measure("16 downpours, 64 commands", downpour, MAX_PENDING_COMMANDS, false);
+    let tone: Sound = ("tone", &[("hertz", 440.0)]);
+    let noise: Sound = ("noise", &[]);
+    let downpour: Sound = ("rain", &[("intensity", 1.0), ("distance", 0.0)]);
+    let drizzle: Sound = ("rain", &[("intensity", 0.0), ("distance", 0.0)]);
+    let crickets: Sound = ("crickets", &[("count", 24.0), ("temperature", 35.0)]);
+    let brown_noise: Sound = ("brown_noise", &[("brightness", 0.5), ("swell", 1.0)]);
+    let wind: Sound = ("wind", &[("strength", 1.0), ("gustiness", 1.0)]);
+    let surf: Sound = ("surf", &[("size", 0.0)]);
+    let stream: Sound = ("stream", &[("flow", 1.0)]);
+    let fire: Sound = ("fire", &[("size", 1.0), ("crackle", 1.0)]);
+    let fan: Sound = ("fan", &[("speed", 1.0)]);
+    let drone: Sound = ("drone", &[("warmth", 0.0), ("movement", 1.0)]);
+    let bowls: Sound = ("chimes", &[("pace", 1.0), ("size", 1.0)]);
+    let strings: Sound = (
+        "strings",
+        &[("tune", 1.0), ("tempo", 200.0), ("melody", 1.0), ("touch", 1.0), ("timing", 1.0)],
+    );
+    measure("16 noises", noise, None, false);
+    measure("16 tones", tone, None, false);
+    measure("16 downpours", downpour, None, false);
+    measure("16 drizzles", drizzle, None, false);
+    measure("16 fields of 24 crickets", crickets, None, false);
+    measure("16 brown noises", brown_noise, None, false);
+    measure("16 winds", wind, None, false);
+    measure("16 shores", surf, None, false);
+    measure("16 streams", stream, None, false);
+    measure("16 fires", fire, None, false);
+    measure("16 fans", fan, None, false);
+    measure("16 drones", drone, None, false);
+    measure("16 sets of bowls", bowls, None, false);
+    measure("16 sets of strings", strings, None, false);
+    measure("16 noises, all placed", noise, None, true);
+    measure("16 fields of 24 crickets, all placed", crickets, None, true);
+    measure("16 streams, all placed", stream, None, true);
+    measure("16 noises, 64 new levels", noise, Some(new_level), false);
+    measure("16 tones, 64 new levels", tone, Some(new_level), false);
+    measure("16 downpours, 64 new levels", downpour, Some(new_level), false);
+    measure("16 downpours, 64 new settings", downpour, Some(new_intensity), false);
+    measure("16 sets of strings, 64 new keys", strings, Some(new_key), false);
 }

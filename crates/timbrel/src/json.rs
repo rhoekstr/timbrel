@@ -47,14 +47,23 @@ impl<'a> Value<'a> {
         self.source().parse().ok()
     }
 
+    pub(crate) fn truth(self) -> Option<bool> {
+        self.source().parse().ok()
+    }
+
     /// What is between the quotes, as it was written, if this is a string.
     pub(crate) fn string(self) -> Option<&'a str> {
         self.source().strip_prefix('"')?.strip_suffix('"')
     }
 
+    /// The characters that it stands for, if this is a string.
+    pub(crate) fn letters(self) -> Option<impl Iterator<Item = char>> {
+        self.string().map(unescaped)
+    }
+
     /// Whether this is a string that says `text`.
     pub(crate) fn says(self, text: &str) -> bool {
-        self.string().is_some_and(|written| unescaped(written).eq(text.chars()))
+        self.letters().is_some_and(|letters| letters.eq(text.chars()))
     }
 
     /// Each name in this object and its value, or nothing if it is not an object.
@@ -86,7 +95,7 @@ impl<'a> Value<'a> {
 
 /// The characters that a string stands for. Half of a surrogate pair becomes a mark for a
 /// character that is not known.
-fn unescaped(written: &str) -> impl Iterator<Item = char> {
+pub(crate) fn unescaped(written: &str) -> impl Iterator<Item = char> {
     let mut letters = written.chars();
     from_fn(move || {
         let letter = letters.next()?;

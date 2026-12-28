@@ -2,19 +2,19 @@
   "about": "A stream and a fire with changing settings, some of them placed.",
   "seed": 7,
   "commands": [
-    { "at": 0, "do": "start_stream", "layer": 0, "flow": 0.5, "level": 0.7 },
-    { "at": 1003, "do": "start_fire", "layer": 1, "size": 0.5, "crackle": 0.5, "level": 0.7 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "stream", "flow": 0.5, "level": 0.7 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "fire", "size": 0.5, "crackle": 0.5, "level": 0.7 },
     { "at": 90001, "do": "set", "layer": 0, "setting": "flow", "value": 1 },
     { "at": 120000, "do": "set", "layer": 1, "setting": "crackle", "value": 1 },
     { "at": 150000, "do": "set", "layer": 0, "setting": "echo", "value": 0.5 },
     { "at": 200000, "do": "set", "layer": 1, "setting": "size", "value": 1 },
     { "at": 250000, "do": "stop", "layer": 0 },
-    { "at": 260000, "do": "start_stream", "layer": 0, "flow": 0, "level": 1 },
+    { "at": 260000, "do": "start", "layer": 0, "sound": "stream", "flow": 0, "level": 1 },
     { "at": 300000, "do": "set", "layer": 1, "setting": "crackle", "value": 0 },
-    { "at": 400000, "do": "start_fire", "layer": 1, "size": 0.2, "crackle": 0.7, "level": 1 }
+    { "at": 400000, "do": "start", "layer": 1, "sound": "fire", "size": 0.2, "crackle": 0.7, "level": 1 }
   ],
   "blocks_to_sha256": {
-    "3750": "04ff720ea3944534a6c12f92bae60f90edc516d2ce2ab26df1333cf16c2cb5bd",
-    "675000": "acb70c6f87c5164a208f45bba1b42ea60998877b47087e828e7857120b8dcb71"
+    "3750": "5d4b109c4e22cf43fd991b736c904bf77c06f964883e2efd3647525853a8406b",
+    "675000": "a89af664a0c63b6d38f092b79fc64503e6ae23c900f4ba1867451e6c0458dc53"
   }
 }

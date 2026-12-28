@@ -20,9 +20,6 @@ pub(crate) const LAST_SCALE: f32 = (SCALES.len() - 1) as f32;
 /// How many notes a scale has before it starts again an octave higher.
 pub(crate) const SCALE_NOTES: usize = SCALES[0].len();
 
-/// Where the key of C starts, for every sound with notes.
-pub(crate) const MIDDLE_C_HERTZ: f32 = 261.626;
-
 const OCTAVE: f32 = 12.0;
 
 #[derive(Clone, Copy)]
@@ -58,6 +55,17 @@ impl Harmony {
             self.half_steps(note + SCALE_NOTES * (root / SCALE_NOTES + 1)) - self.half_steps(root);
         let within_octave = above - OCTAVE * ((above / OCTAVE) as u32) as f32;
         [0.0, 3.0, 4.0, 7.0, OCTAVE].iter().any(|step| (within_octave - step).abs() < NEAR)
+    }
+
+    /// A note near this one from the chord that is built on `root`: `pick` is 0 for the nearest,
+    /// 1 for the next, and so on. It is the note itself if there are not that many.
+    pub(crate) fn neighbor(self, note: usize, root: usize, pick: f32) -> usize {
+        /// How far away, in notes of the scale, a new one can be.
+        const REACH: usize = 4;
+        // Nearest first.
+        let nearby = (1..=REACH).flat_map(|away| [note.checked_sub(away), Some(note + away)]);
+        let mut fitting = nearby.flatten().filter(|&other| self.is_in_chord(other, root));
+        fitting.nth(pick as usize).unwrap_or(note)
     }
 }
 

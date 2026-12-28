@@ -1,0 +1,10 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "tone",
+  "about": "A steady sine tone, the same on the left and right.",
+  "loop": false,
+  "settings": {
+    "hertz": { "from": 20, "to": 20000, "usual": 440, "at_once": true, "about": "Its pitch." }
+  },
+  "play": ["out = tone(hertz)"]
+}

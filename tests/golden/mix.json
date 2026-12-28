@@ -3,17 +3,17 @@
   "seed": 7,
   "commands": [
     { "at": 0, "do": "set_space", "space": 0.3 },
-    { "at": 0, "do": "start_crickets", "layer": 0, "count": 12, "temperature": 20, "level": 1 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "crickets", "count": 12, "temperature": 20, "level": 1 },
     { "at": 0, "do": "set", "layer": 0, "setting": "pan", "value": -0.6 },
     { "at": 0, "do": "set", "layer": 0, "setting": "echo", "value": 0.8 },
-    { "at": 1003, "do": "start_rain", "layer": 1, "intensity": 0.5, "distance": 0.2, "level": 0.8 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "rain", "intensity": 0.5, "distance": 0.2, "level": 0.8 },
     { "at": 1003, "do": "set", "layer": 1, "setting": "echo", "value": 0.3 },
-    { "at": 90001, "do": "start_noise", "layer": 2, "level": 0.5 },
+    { "at": 90001, "do": "start", "layer": 2, "sound": "noise", "level": 0.5 },
     { "at": 90002, "do": "set", "layer": 2, "setting": "distance", "value": 0.7 },
     { "at": 120000, "do": "set", "layer": 0, "setting": "pan", "value": 0.9 },
     { "at": 150000, "do": "set_space", "space": 1 },
-    { "at": 180000, "do": "start_tone", "layer": 3, "hertz": 110, "level": 1 },
-    { "at": 180000, "do": "start_tone", "layer": 4, "hertz": 220, "level": 1 },
+    { "at": 180000, "do": "start", "layer": 3, "sound": "tone", "hertz": 110, "level": 1 },
+    { "at": 180000, "do": "start", "layer": 4, "sound": "tone", "hertz": 220, "level": 1 },
     { "at": 300000, "do": "stop", "layer": 3 },
     { "at": 300000, "do": "stop", "layer": 4 },
     { "at": 320000, "do": "stop", "layer": 2 },
@@ -22,7 +22,7 @@
     { "at": 360000, "do": "set", "layer": 0, "setting": "pan", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "5f488643e381412180124c94f38a715b86afd862a613a4e0d466cc5c72f2e5ba",
-    "675000": "1e48ef9c3d3b2268d97cf46204930c76e0e83ad276acc0a4170c686da0ad609e"
+    "3750": "3423ea8ed19755397fdcc2a3f336a7d9d6d669cb463e7dd686836badd6633f20",
+    "675000": "04fa2b330fc83d4d992753c319191bb375bce5cc0940845426d7f6112be2dd16"
   }
 }

@@ -1,0 +1,91 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "surf",
+  "about": "Waves that roll in, break along the shore and drain away as foam, with a few bigger ones now and then.",
+  "settings": {
+    "size": {
+      "from": 0, "to": 1, "usual": 0.5,
+      "about": "From small waves that break every 4 to 8 seconds, to big ones every 7 to 15. A wave that has begun keeps its size."
+    }
+  },
+  "start": [
+    "swell = stream()",
+    "sea = stream()",
+    "to_wave = 0",
+    "waves_to_set = 3",
+    "waves_into_set = 0"
+  ],
+  "update": [
+    "swelling = drift(9, swell)",
+    "sea_corner = 1300 + 250 * swelling",
+    "sea_gain = 0.27 * exp2(2.2 * (size - 1)) * (1 + 0.25 * swelling)",
+    "to_wave = max(to_wave - 1, 0)",
+    {
+      "when": "to_wave == 0",
+      "do": [
+        "next_height = 0",
+        {
+          "when": "waves_to_set > 0",
+          "do": ["waves_to_set += -1", "next_height = between(0.35, 0.7)"],
+          "else": [
+            "waves_into_set += 1",
+            {
+              "when": "waves_into_set >= if(between(0, 1) < 0.5, 2, 3)",
+              "do": ["waves_into_set = 0", "waves_to_set = whole(between(4, 9))"]
+            },
+            "next_height = between(0.85, 1)"
+          ]
+        },
+        "start wave(height = next_height, own_size = size)",
+        "to_wave = whole(between(8, 14) * (0.55 + 0.45 * size) * updates)"
+      ]
+    }
+  ],
+  "play": [
+    "far = noise(sea)",
+    "out = band(0.894 * far + 0.447 * swap(far), 45, sea_corner) * glide(sea_gain)",
+    "out += wave"
+  ],
+  "voices": {
+    "wave": {
+      "room": 4,
+      "with": ["height", "own_size"],
+      "start": [
+        "run = between(-0.7, 0.7)",
+        "side = between(-0.25, 0.25)",
+        "kind = between(0, 1)",
+        "water = stream()",
+        "break_seconds = between(2.6, 3.8)",
+        "churn_left = stream()",
+        "churn_right = stream()",
+        "clock = 0",
+        "clock_step = 1 / ((0.55 + 0.45 * own_size) * updates)",
+        "plunge = 1.3 - 0.6 * kind",
+        "linger = 0.7 + 0.6 * kind",
+        "strength = height * exp2(2.2 * (own_size - 1)) * pair(1 - side, 1 + side)"
+      ],
+      "update": [
+        "clock += clock_step",
+        "since_break = clock - break_seconds - pair(run, -run)",
+        "falling = ease(since_break + 0.5)",
+        "churn = 1 + 0.3 * pair(drift(0.16, churn_left), drift(0.16, churn_right))",
+        "later = max(since_break, 0)",
+        "rolling_in = clamp(1 + since_break / break_seconds, 0, 1)",
+        "rumble = rolling_in * rolling_in * rolling_in * exp2(-later / 1.4)",
+        "rumble_gain = 4.2 * rumble * plunge * strength * (0.3 + 0.7 * own_size)",
+        "crash = falling * (0.6 * exp2(-later / 0.9) + 0.4 * exp2(-later / (2.4 * linger)))",
+        "crash_corner = (1000 + 2600 * falling * exp2(-later / 2)) * exp2(0.3 - 0.3 * own_size)",
+        "crash_gain = 1.3 * crash * churn * plunge * strength",
+        "foam = ease(since_break / 2) * exp2(-later / (2.5 * linger))",
+        "foam_gain = 1.8 * foam * strength * (0.4 + 0.6 * own_size)",
+        { "when": "clock > break_seconds + 20", "do": ["end"] }
+      ],
+      "play": [
+        "air = noise(water)",
+        "deep = 0.894 * air + 0.447 * swap(air)",
+        "breaking = band(deep, 35, 130) * glide(rumble_gain) + band(air, 180, crash_corner) * glide(crash_gain)",
+        "out = breaking + band(grains(air), 1800, 5000) * glide(foam_gain)"
+      ]
+    }
+  }
+}

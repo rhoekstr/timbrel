@@ -2,13 +2,15 @@
 //!
 //! Each copy of this module holds one engine. Frame numbers arrive as `f64`,
 //! JavaScript's own number type, which is exact far past any real length.
-//! Commands return 0 when accepted, or a code that `web/engine.js` explains.
+//! Text goes in and out through `letters`. Whatever can be refused returns 0 if it was
+//! accepted, or how many letters of plain ASCII there say why it was not.
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 use core::cell::UnsafeCell;
-use core::fmt::{self, Write};
+use core::fmt::{self, Display, Write};
+use core::str::from_utf8;
 
-use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_SCENE_BYTES, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_FILE_BYTES, MAX_SETTINGS};
 
 #[cfg(target_feature = "atomics")]
 compile_error!("the engine is not shared safely between threads, so build without them");
@@ -25,10 +27,10 @@ struct SingleThreaded<T>(UnsafeCell<T>);
 // thread can ever reach it.
 unsafe impl<T> Sync for SingleThreaded<T> {}
 
-/// Holds a scene file on its way in, or the reason it was refused on its way out. A file that
-/// is one byte too big still fits, so that the engine can say so.
-static LETTERS: SingleThreaded<[u8; MAX_SCENE_BYTES + 1]> =
-    SingleThreaded(UnsafeCell::new([0; MAX_SCENE_BYTES + 1]));
+/// Holds a file or some names on their way in, or the reason for a refusal on its way out. A file
+/// that is one byte too big still fits, so that the engine can say so.
+static LETTERS: SingleThreaded<[u8; MAX_FILE_BYTES + 1]> =
+    SingleThreaded(UnsafeCell::new([0; MAX_FILE_BYTES + 1]));
 
 static MODULE: SingleThreaded<Module> = SingleThreaded(UnsafeCell::new(Module {
     engine: Engine::new(0),
@@ -42,18 +44,25 @@ fn with_module<T>(use_it: impl FnOnce(&mut Module) -> T) -> T {
     use_it(unsafe { &mut *MODULE.0.get() })
 }
 
-fn schedule(at: f64, command: Command) -> u32 {
-    match with_module(|module| module.engine.schedule(at as u64, command)) {
-        Ok(()) => 0,
-        Err(CommandError::NoSuchLayer) => 1,
-        Err(CommandError::LevelOutOfRange) => 2,
-        Err(CommandError::TooManyPending) => 3,
-        Err(CommandError::VolumeOutOfRange) => 4,
-        Err(CommandError::SpaceOutOfRange) => 5,
-        Err(CommandError::KeyOutOfRange) => 6,
-        Err(CommandError::ScaleOutOfRange) => 7,
-        Err(CommandError::SettingOutOfRange(setting)) => 8 + setting as u32,
-    }
+/// Uses the engine with the first `length` bytes in `letters`, and leaves the reason there if it
+/// refuses.
+fn with_letters<E: Display>(
+    length: usize,
+    use_them: impl FnOnce(&mut Engine, &[u8]) -> Result<(), E>,
+) -> usize {
+    // SAFETY: there is one thread, and no exported function calls another, so
+    // this is the only reference while it lasts.
+    let letters = unsafe { &mut *LETTERS.0.get() };
+    let given = &letters[..length.min(letters.len())];
+    let Err(error) = with_module(|module| use_them(&mut module.engine, given)) else { return 0 };
+    let mut answer = Answer { letters, length: 0 };
+    // An answer that ran out of room would still say something.
+    let _ = write!(answer, "{error}");
+    answer.length
+}
+
+fn schedule(at: f64, command: Command<'_>) -> usize {
+    with_letters(0, |engine, _| engine.schedule(at as u64, command))
 }
 
 /// Starts over with a fresh, silent engine.
@@ -62,29 +71,22 @@ extern "C" fn reset(seed: f64) {
     with_module(|module| module.engine = Engine::new(seed as u64));
 }
 
-/// Where to put a scene file before calling `open_scene`, and where to find its answer.
+/// Where to put text before calling what needs it, and where to find the answer.
 #[unsafe(no_mangle)]
 extern "C" fn letters() -> *mut u8 {
     LETTERS.0.get().cast()
 }
 
-/// Starts over with the scene file in `letters`, which is `length` bytes long. Returns 0, or if
-/// it refuses the file, how many letters of plain ASCII say why.
+/// Starts over with the scene file in `letters`, which is `length` bytes long.
 #[unsafe(no_mangle)]
 extern "C" fn open_scene(length: usize) -> usize {
-    // SAFETY: there is one thread, and no exported function calls another, so
-    // this is the only reference while it lasts.
-    let letters = unsafe { &mut *LETTERS.0.get() };
-    let file = &letters[..length.min(letters.len())];
-    match with_module(|module| module.engine.open_scene(file)) {
-        Ok(()) => 0,
-        Err(error) => {
-            let mut answer = Answer { letters, length: 0 };
-            // An answer that ran out of room would still say something.
-            let _ = write!(answer, "{error}");
-            answer.length
-        }
-    }
+    with_letters(length, |engine, file| engine.open_scene(file))
+}
+
+/// Reads the sound file in `letters`, which is `length` bytes long.
+#[unsafe(no_mangle)]
+extern "C" fn add_sound(length: usize) -> usize {
+    with_letters(length, |engine, file| engine.add_sound(file))
 }
 
 struct Answer<'a> {
@@ -101,66 +103,63 @@ impl Write for Answer<'_> {
     }
 }
 
-/// Makes a function that starts each sound. It takes the sound's settings in this order,
-/// between the layer and the level.
-macro_rules! starts {
-    ($($start:ident: $sound:ident { $($setting:ident),* })*) => {$(
-        #[unsafe(no_mangle)]
-        extern "C" fn $start(at: f64, layer: usize, $($setting: f32,)* level: f32) -> u32 {
-            schedule(at, Command::Start { layer, sound: Sound::$sound { $($setting),* }, level })
+/// Starts the sound that is named on the first line of `letters`. Each line after that has one of
+/// its settings: the name, a space and the value.
+#[unsafe(no_mangle)]
+extern "C" fn start(at: f64, layer: usize, level: f32, length: usize) -> usize {
+    with_letters(length, |engine, text| {
+        let mut lines = from_utf8(text).unwrap_or_default().lines();
+        let sound = lines.next().unwrap_or_default();
+        // One more than a sound can have, so that the engine sees a name it does not know.
+        let mut settings = [("", 0.0); MAX_SETTINGS + 1];
+        let mut count = 0;
+        for (setting, line) in settings.iter_mut().zip(lines) {
+            let (name, value) = line.split_once(' ').unwrap_or((line, ""));
+            // Through 64 bits, as JavaScript rounds. Anything else is not a number, and refused.
+            *setting = (name, value.parse::<f64>().unwrap_or(f64::NAN) as f32);
+            count += 1;
         }
-    )*};
+        let settings = &settings[..count];
+        engine.schedule(at as u64, Command::Start { layer, sound, settings, level })
+    })
 }
 
-starts! {
-    start_tone: Tone { hertz }
-    start_noise: Noise {}
-    start_rain: Rain { intensity, distance }
-    start_crickets: Crickets { count, temperature }
-    start_brown_noise: BrownNoise { brightness, swell }
-    start_wind: Wind { strength, gustiness }
-    start_surf: Surf { size }
-    start_stream: Stream { flow }
-    start_fire: Fire { size, crackle }
-    start_fan: Fan { speed }
-    start_drone: Drone { warmth, movement }
-    start_chimes: Chimes { pace, size }
-    start_strings: Strings { tune, tempo, melody, touch, timing }
-}
-
-/// `setting` is a place in [`Setting::ALL`], which `web/engine.js` repeats.
+/// Changes the setting whose name is in `letters`.
 #[unsafe(no_mangle)]
-extern "C" fn set(at: f64, layer: usize, setting: usize, value: f32) -> u32 {
-    schedule(at, Command::Set { layer, setting: Setting::ALL[setting], value })
+extern "C" fn set(at: f64, layer: usize, value: f32, length: usize) -> usize {
+    with_letters(length, |engine, name| {
+        let setting = from_utf8(name).unwrap_or_default();
+        engine.schedule(at as u64, Command::Set { layer, setting, value })
+    })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn set_level(at: f64, layer: usize, level: f32) -> u32 {
+extern "C" fn set_level(at: f64, layer: usize, level: f32) -> usize {
     schedule(at, Command::SetLevel { layer, level })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn stop(at: f64, layer: usize) -> u32 {
+extern "C" fn stop(at: f64, layer: usize) -> usize {
     schedule(at, Command::Stop { layer })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn set_volume(at: f64, volume: f32) -> u32 {
+extern "C" fn set_volume(at: f64, volume: f32) -> usize {
     schedule(at, Command::SetVolume { volume })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn set_space(at: f64, space: f32) -> u32 {
+extern "C" fn set_space(at: f64, space: f32) -> usize {
     schedule(at, Command::SetSpace { space })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn set_key(at: f64, key: f32) -> u32 {
+extern "C" fn set_key(at: f64, key: f32) -> usize {
     schedule(at, Command::SetKey { key })
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn set_scale(at: f64, scale: f32) -> u32 {
+extern "C" fn set_scale(at: f64, scale: f32) -> usize {
     schedule(at, Command::SetScale { scale })
 }
 

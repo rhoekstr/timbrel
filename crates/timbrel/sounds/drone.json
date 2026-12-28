@@ -1,0 +1,73 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "drone",
+  "about": "A held chord of a root, its fifths and its octaves, in slow motion. The root is the key of the whole mix.",
+  "settings": {
+    "warmth": { "from": 0, "to": 1, "usual": 0.6, "about": "From bright to mellow." },
+    "movement": {
+      "from": 0, "to": 1, "usual": 0.4,
+      "about": "From nearly still to notes that swell, fade and beat faster against each other."
+    }
+  },
+  "tables": {
+    "ratios": [1, 1.5, 2, 3, 4, 6],
+    "loudnesses": [1, 0.55, 0.8, 0.45, 0.35, 0.16],
+    "shares": [1.15, 0.7]
+  },
+  "start": ["start all note", "breath = stream()"],
+  "update": [
+    "breathing = 0.12 * movement * drift(16, breath)",
+    "share = max(0.62 - 0.5 * warmth + breathing, 0)",
+    "first_gain = 0.1",
+    "second_gain = first_gain * share",
+    "third_gain = second_gain * share",
+    "fourth_gain = third_gain * share",
+    "fifth_gain = fourth_gain * share",
+    "shared = 0.2 + 0.3 * movement"
+  ],
+  "play": [
+    "first = glide(first_gain)",
+    "second = glide(second_gain)",
+    "third = glide(third_gain)",
+    "fourth = glide(fourth_gain)",
+    "fifth = glide(fifth_gain)",
+    "heard = pair(0, 0)",
+    "heard += note",
+    "out = heard + glide(shared) * swap(heard)"
+  ],
+  "voices": {
+    "note": {
+      "room": 6,
+      "start": [
+        "spread = between(0.02, 0.14)",
+        "presence_step = 1 / (between(0.4, 2.5) * updates)",
+        "detune_left = stream()",
+        "detune_right = stream()",
+        "swell = stream()",
+        "own_key = key",
+        "presence = 1",
+        "ears = pair(shares[index % 2], shares[(index + 1) % 2])"
+      ],
+      "update": [
+        {
+          "when": "own_key == key",
+          "do": ["presence = min(presence + presence_step, 1)"],
+          "else": [
+            "presence = max(presence - presence_step, 0)",
+            { "when": "presence == 0", "do": ["own_key = key"] }
+          ]
+        },
+        "hertz = 0.25 * 261.626 * exp2(own_key * (1 / 12)) * ratios[index]",
+        "detune = pair(drift(9, detune_left), drift(11, detune_right))",
+        "turns = (hertz + spread * pair(-0.5, 0.5) + 0.4 * movement * detune) * (1 / samples)",
+        "swelling = 1 - 0.45 * movement * (1 - drift(12, swell))",
+        "gain = loudnesses[index] * swelling * ease(presence)"
+      ],
+      "play": [
+        "tone = phase(turns)",
+        "low = first * sine(tone) + second * sine(tone, 2) + third * sine(tone, 3)",
+        "out = glide(gain) * ears * (low + fourth * sine(tone, 4) + fifth * sine(tone, 5))"
+      ]
+    }
+  }
+}

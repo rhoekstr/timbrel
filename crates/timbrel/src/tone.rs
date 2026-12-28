@@ -5,6 +5,7 @@ use crate::layer::SETTING_FRAMES;
 use crate::math::sine;
 
 pub(crate) struct Tone {
+    hertz: f32,
     phase: u32,
     /// How far the phase moves each frame once any slide is over.
     step: i64,
@@ -15,15 +16,42 @@ pub(crate) struct Tone {
 }
 
 impl Tone {
-    pub(crate) fn new(hertz: f32) -> Self {
-        Self { phase: 0, step: step_for(hertz), slide: 0, slide_frames_left: 0 }
+    /// How many words it takes to keep one.
+    pub(crate) const WORDS: usize = 7;
+
+    pub(crate) fn read(words: &[u32]) -> Self {
+        let long = |at: usize| (u64::from(words[at]) | u64::from(words[at + 1]) << 32) as i64;
+        Self {
+            hertz: f32::from_bits(words[0]),
+            phase: words[1],
+            slide_frames_left: words[2],
+            step: long(3),
+            slide: long(5),
+        }
     }
 
-    pub(crate) fn set_hertz(&mut self, hertz: f32) {
+    pub(crate) fn write(&self, words: &mut [u32]) {
+        words[0] = self.hertz.to_bits();
+        (words[1], words[2]) = (self.phase, self.slide_frames_left);
+        for (words, long) in
+            words[3..].as_chunks_mut::<2>().0.iter_mut().zip([self.step, self.slide])
+        {
+            words.copy_from_slice(&[long as u32, (long >> 32) as u32]);
+        }
+    }
+
+    /// Slides to a new pitch. One that has just been made, and has none yet, starts there.
+    pub(crate) fn head_for(&mut self, hertz: f32) {
+        if hertz == self.hertz {
+            return;
+        }
         let now = self.current_step();
         self.step = step_for(hertz);
-        self.slide = (self.step - now) / i64::from(SETTING_FRAMES);
-        self.slide_frames_left = SETTING_FRAMES;
+        if self.hertz != 0.0 {
+            self.slide = (self.step - now) / i64::from(SETTING_FRAMES);
+            self.slide_frames_left = SETTING_FRAMES;
+        }
+        self.hertz = hertz;
     }
 
     pub(crate) fn next(&mut self) -> f32 {

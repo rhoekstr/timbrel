@@ -4,10 +4,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Engine } from "../engine.js";
+import { FIRST_SOUND } from "../own.js";
 import { startTimbrel } from "../timbrel.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
-const noise = { do: "start_noise", layer: 0, level: 0.5 };
+const noise = { do: "start", layer: 0, sound: "noise", level: 0.5 };
 
 let Processor;
 globalThis.AudioWorkletProcessor = class {
@@ -44,7 +45,7 @@ test("problems reach the page, once each", () => {
   const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [] } });
   processor.port.onmessage({ data: { do: "stop", layer: 99 } });
   processor.port.onmessage({ data: noise });
-  processor.port.onmessage({ data: { do: "start_tone", layer: 0, hertz: 220, level: 0.5 } });
+  processor.port.onmessage({ data: { do: "start", layer: 0, sound: "tone", hertz: 220, level: 0.5 } });
   play(processor, 128);
   play(processor, 128);
   assert.deepEqual(processor.problems, [
@@ -92,4 +93,18 @@ test("a scene plays on the audio thread, and a wrong one is refused before it ge
 
   await assert.rejects(startTimbrel({ scene: scene.replace("rain", "rian") }), /^RangeError: line 6: /);
   assert.ok(context.isClosed);
+
+  const commands = [{ do: "add_sound", file: FIRST_SOUND }, { ...noise, sound: "old_fridge" }];
+  const asBytes = new TextEncoder().encode(FIRST_SOUND);
+  for (const options of [
+    { commands },
+    { commands: [{ do: "add_sound", file: asBytes }, commands[1]] },
+    { sounds: [FIRST_SOUND], commands: commands.slice(1) },
+    { sounds: [asBytes], commands: commands.slice(1) },
+  ]) {
+    const { output } = await startTimbrel({ seed: 7, ...options });
+    assert.deepEqual(output.processor.problems, []);
+    assert.ok(play(output.processor, 1_280)[0].some((sample) => sample !== 0), "a sound of your own");
+  }
+  await assert.rejects(startTimbrel({ sounds: ["{}"] }), /^RangeError: line 1: /);
 });

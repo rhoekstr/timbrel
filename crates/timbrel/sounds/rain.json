@@ -1,0 +1,82 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "rain",
+  "about": "Rain in three depths: a far wash, a patter in the middle, and close drops. It grows and eases by itself over minutes.",
+  "settings": {
+    "intensity": {
+      "from": 0, "to": 1, "usual": 0.45,
+      "about": "From a drizzle, about 25 close drops a second, to a downpour, about 650."
+    },
+    "distance": {
+      "from": 0, "to": 1, "usual": 0.1,
+      "about": "From all around you to far away: softer, duller, and no single drops."
+    }
+  },
+  "start": [
+    "shower = stream()",
+    "weather = stream()",
+    "wash = stream()",
+    "timing = stream()",
+    "drops = stream()",
+    "patter_left = stream()",
+    "patter_right = stream()"
+  ],
+  "update": [
+    "wander = 0.08 * drift(60, shower) + 0.08 * drift(15 * 60, weather)",
+    "hardness = clamp(intensity + wander, 0, 1)",
+    "nearness = 1 - distance",
+    "excess = max(2 * hardness - 1, 0)",
+    "heaviness = excess * excess",
+    "drop_chance = 25 * exp2(6 * hardness - 1.3 * heaviness) / samples",
+    "drop_gain = 0.28 * nearness * nearness",
+    "patter_gain = 0.3 * nearness * heaviness",
+    "wash_gain = 0.44 * exp2(3.6 * hardness - 3.6 - 0.8 * distance + 0.1 * heaviness)",
+    "dullness = distance + 0.6 * nearness * heaviness",
+    "rumble = 400 - 250 * hardness",
+    "body = 1200 * exp2(-dullness)",
+    "hiss = 8000 * exp2(-3 * dullness)"
+  ],
+  "often": {
+    "chance": "drop_chance",
+    "stream": "timing",
+    "do": [
+      "seed = stream(drops)",
+      { "when": "drop_gain > 0", "do": ["start drop(gain = drop_gain) from seed"] }
+    ]
+  },
+  "play": [
+    "hissing = smooth(noise(wash), hiss)",
+    "far = 0.35 * hissing + smooth(hissing, body)",
+    "out = (far - smooth(far, rumble)) * wash_gain",
+    {
+      "when": "patter_gain > 0",
+      "do": [
+        "one = noise(patter_left)",
+        "other = noise(patter_right)",
+        "luck = abs(pair(right(one), right(other)))",
+        "splat = if(luck < 500 / samples, 0.1 / (0.1 + luck / (500 / samples)), 0)",
+        "bursts = pair(left(one), left(other)) * leak(splat, 0.985)",
+        "out += band(bursts, 1200, 6000, 1) * patter_gain"
+      ]
+    },
+    "out += drop"
+  ],
+  "voices": {
+    "drop": {
+      "room": 48,
+      "with": ["gain"],
+      "start": [
+        "away = max(between(0, 1), between(0, 1))",
+        "ears = gain * (0.2 / max(away, 0.2)) * place(between(0, 1))",
+        "hertz = 600 * exp2(between(0, 3.5))",
+        "luck = between(0, 1)",
+        "ring_seconds = 0.4 * exp2(4 * luck * luck * luck) / hertz",
+        "splash_seconds = 0.001 * exp2(between(0, 3))",
+        "splash = between(0, 2.2)",
+        "fade = fading(splash_seconds)",
+        "life = 4 * (ring_seconds + splash_seconds) * samples"
+      ],
+      "play": ["out = ring(leak(0, fade, splash) * left(noise()), hertz, ring_seconds, 1) * ears"]
+    }
+  }
+}

@@ -44,7 +44,7 @@ export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
   for (let layer = 0; layer < MAX_LAYERS; layer++) {
     const settings = { tune: 1, tempo: 200, melody: 1, touch: 1, timing: 1 };
-    engine.send({ do: "start_strings", layer, ...settings, level: 0.1 });
+    engine.send({ do: "start", layer, sound: "strings", ...settings, level: 0.1 });
     engine.send({ do: "set", layer, setting: "loop", value: 4 });
   }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;

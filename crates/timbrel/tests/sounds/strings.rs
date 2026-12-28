@@ -1,14 +1,25 @@
-use timbrel::{Command, Engine, Setting, Sound};
+use timbrel::{Command, Engine};
+
+use crate::common::{Sound, begin, sound};
 
 use crate::{SECOND, brightness, listen, loudness, peak, start, steps, strength_at};
 
 fn strings(melody: f32, touch: f32, timing: f32) -> Sound {
-    Sound::Strings { tune: 3.0, tempo: 120.0, melody, touch, timing }
+    sound(
+        "strings",
+        &[
+            ("tune", 3.0),
+            ("tempo", 120.0),
+            ("melody", melody),
+            ("touch", touch),
+            ("timing", timing),
+        ],
+    )
 }
 
 fn play(sound: Sound) -> Engine {
     let mut engine = Engine::new(7);
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 0.5 }).unwrap();
+    engine.schedule(0, begin(0, sound, 0.5)).unwrap();
     engine
 }
 
@@ -16,7 +27,10 @@ fn play(sound: Sound) -> Engine {
 fn with_nothing_left_to_chance_every_round_is_the_same_to_the_last_bit() {
     // In most of these a round is not a whole number of blocks, or even of frames.
     for (tune, tempo) in [(0.0, 173.0), (1.0, 40.0), (2.0, 97.0), (3.0, 200.0)] {
-        let sound = Sound::Strings { tune, tempo, melody: 0.0, touch: 0.0, timing: 0.0 };
+        let sound = sound(
+            "strings",
+            &[("tune", tune), ("tempo", tempo), ("melody", 0.0), ("touch", 0.0), ("timing", 0.0)],
+        );
         let mut engine = play(sound);
         listen(&mut engine, 2);
         let round = (16.0 * 30.0 * SECOND as f32 / tempo).round() as usize;
@@ -94,15 +108,15 @@ fn no_change_clicks() {
     let (mut engine, _) = start(strings(0.0, 0.0, 0.0), 1);
     let set = |setting, value| Command::Set { layer: 0, setting, value };
     for change in [
-        set(Setting::Tune, 1.0),
-        set(Setting::Tempo, 200.0),
-        set(Setting::Timing, 1.0),
-        set(Setting::Melody, 1.0),
-        set(Setting::Touch, 0.5),
+        set("tune", 1.0),
+        set("tempo", 200.0),
+        set("timing", 1.0),
+        set("melody", 1.0),
+        set("touch", 0.5),
         Command::SetKey { key: 7.0 },
         Command::SetScale { scale: 3.0 },
-        set(Setting::Tempo, 40.0),
-        set(Setting::Tune, 2.0),
+        set("tempo", 40.0),
+        set("tune", 2.0),
     ] {
         engine.schedule(0, change).unwrap();
         let heard = listen(&mut engine, 6);
@@ -114,7 +128,10 @@ fn no_change_clicks() {
 #[test]
 fn a_string_is_bright_when_plucked_and_mellows_as_it_rings() {
     // The slow tune, whose first note rings alone for half a second.
-    let sound = Sound::Strings { tune: 2.0, tempo: 40.0, melody: 0.0, touch: 0.0, timing: 0.0 };
+    let sound = sound(
+        "strings",
+        &[("tune", 2.0), ("tempo", 40.0), ("melody", 0.0), ("touch", 0.0), ("timing", 0.0)],
+    );
     let mut engine = play(sound);
     listen(&mut engine, 1);
     let heard = listen(&mut engine, 2);

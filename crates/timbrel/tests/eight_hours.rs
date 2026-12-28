@@ -7,7 +7,11 @@
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};
+
+mod common;
+
+use common::{Sound, begin, sound};
 
 const HOURS: usize = 8;
 const SECONDS: usize = HOURS * 3_600;
@@ -49,7 +53,7 @@ impl Ear {
 
 fn listen_all_night(sound: Sound) -> [Ear; 2] {
     let mut engine = Engine::new(7);
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 0.5 }).unwrap();
+    engine.schedule(0, begin(0, sound, 0.5)).unwrap();
     let mut blocks = [[0.0_f32; BLOCK_FRAMES]; 2];
     let mut ears = [Ear::default(), Ear::default()];
 
@@ -130,16 +134,16 @@ macro_rules! nights {
 }
 
 nights! {
-    rain: Sound::Rain { intensity: 0.5, distance: 0.1 }, 1.5;
-    crickets: Sound::Crickets { count: 12.0, temperature: 22.0 }, 0.5;
-    brown_noise: Sound::BrownNoise { brightness: 0.3, swell: 1.0 }, 0.5;
-    wind: Sound::Wind { strength: 0.5, gustiness: 0.5 }, 1.0;
-    surf: Sound::Surf { size: 0.6 }, 1.0;
-    stream: Sound::Stream { flow: 0.5 }, 0.5;
-    fire: Sound::Fire { size: 0.5, crackle: 0.5 }, 1.0;
-    fan: Sound::Fan { speed: 0.5 }, 0.5;
-    drone: Sound::Drone { warmth: 0.4, movement: 0.5 }, 1.0;
-    chimes: Sound::Chimes { pace: 0.5, size: 0.2 }, 2.0;
+    rain: sound("rain", &[("intensity", 0.5), ("distance", 0.1)]), 1.5;
+    crickets: sound("crickets", &[("count", 12.0), ("temperature", 22.0)]), 0.5;
+    brown_noise: sound("brown_noise", &[("brightness", 0.3), ("swell", 1.0)]), 0.5;
+    wind: sound("wind", &[("strength", 0.5), ("gustiness", 0.5)]), 1.0;
+    surf: sound("surf", &[("size", 0.6)]), 1.0;
+    stream: sound("stream", &[("flow", 0.5)]), 0.5;
+    fire: sound("fire", &[("size", 0.5), ("crackle", 0.5)]), 1.0;
+    fan: sound("fan", &[("speed", 0.5)]), 0.5;
+    drone: sound("drone", &[("warmth", 0.4), ("movement", 0.5)]), 1.0;
+    chimes: sound("chimes", &[("pace", 0.5), ("size", 0.2)]), 2.0;
 }
 
 /// They play the same tune all night, so only their loudness is checked, and that no block is
@@ -147,7 +151,10 @@ nights! {
 #[test]
 #[ignore = "takes minutes"]
 fn strings() {
-    let sound = Sound::Strings { tune: 0.0, tempo: 90.0, melody: 0.5, touch: 0.5, timing: 0.5 };
+    let sound = sound(
+        "strings",
+        &[("tune", 0.0), ("tempo", 90.0), ("melody", 0.5), ("touch", 0.5), ("timing", 0.5)],
+    );
     for ear in listen_all_night(sound) {
         check_loudness(&ear, 0.5);
     }
@@ -156,8 +163,8 @@ fn strings() {
 /// Once it is under way, every round is the same to the last bit.
 fn check_a_thousand_rounds(sound: Sound, loop_seconds: f32, blocks_a_round: usize) {
     let mut engine = Engine::new(7);
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 0.3 }).unwrap();
-    let repeat = Command::Set { layer: 0, setting: Setting::Loop, value: loop_seconds };
+    engine.schedule(0, begin(0, sound, 0.3)).unwrap();
+    let repeat = Command::Set { layer: 0, setting: "loop", value: loop_seconds };
     engine.schedule(0, repeat).unwrap();
     let mut round = || {
         let mut hasher = DefaultHasher::new();
@@ -179,13 +186,20 @@ fn check_a_thousand_rounds(sound: Sound, loop_seconds: f32, blocks_a_round: usiz
 #[test]
 #[ignore = "takes minutes"]
 fn a_thousand_rounds_of_a_loop() {
-    check_a_thousand_rounds(Sound::Fire { size: 0.5, crackle: 0.5 }, 8.0, 8 * BLOCKS_PER_SECOND);
+    check_a_thousand_rounds(
+        sound("fire", &[("size", 0.5), ("crackle", 0.5)]),
+        8.0,
+        8 * BLOCKS_PER_SECOND,
+    );
 }
 
 #[test]
 #[ignore = "takes minutes"]
 fn a_thousand_rounds_of_a_tune() {
     // Eight beats at 120 beats a minute take four seconds.
-    let sound = Sound::Strings { tune: 3.0, tempo: 120.0, melody: 0.0, touch: 0.0, timing: 0.0 };
+    let sound = sound(
+        "strings",
+        &[("tune", 3.0), ("tempo", 120.0), ("melody", 0.0), ("touch", 0.0), ("timing", 0.0)],
+    );
     check_a_thousand_rounds(sound, 0.0, 4 * BLOCKS_PER_SECOND);
 }

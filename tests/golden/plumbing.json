@@ -2,16 +2,16 @@
   "about": "One tone and one noise, with starts, changes and stops on and off block edges.",
   "seed": 7,
   "commands": [
-    { "at": 0, "do": "start_tone", "layer": 0, "hertz": 220, "level": 0.5 },
-    { "at": 4801, "do": "start_noise", "layer": 1, "level": 0.25 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "tone", "hertz": 220, "level": 0.5 },
+    { "at": 4801, "do": "start", "layer": 1, "sound": "noise", "level": 0.25 },
     { "at": 96000, "do": "set_level", "layer": 0, "level": 0.1 },
     { "at": 96777, "do": "set_level", "layer": 0, "level": 0.8 },
     { "at": 150000, "do": "stop", "layer": 1 },
-    { "at": 160000, "do": "start_noise", "layer": 1, "level": 1 },
-    { "at": 200000, "do": "start_tone", "layer": 7, "hertz": 8371.3, "level": 0.6 },
-    { "at": 200000, "do": "start_noise", "layer": 0, "level": 1 },
+    { "at": 160000, "do": "start", "layer": 1, "sound": "noise", "level": 1 },
+    { "at": 200000, "do": "start", "layer": 7, "sound": "tone", "hertz": 8371.3, "level": 0.6 },
+    { "at": 200000, "do": "start", "layer": 0, "sound": "noise", "level": 1 },
     { "at": 280001, "do": "stop", "layer": 0 },
-    { "at": 399999, "do": "start_noise", "layer": 0, "level": 0.05 }
+    { "at": 399999, "do": "start", "layer": 0, "sound": "noise", "level": 0.05 }
   ],
   "blocks_to_sha256": {
     "3750": "12fe198419306fa53db584bc82c1318bf5bce2c538ae40d2a10b4878914308f8",

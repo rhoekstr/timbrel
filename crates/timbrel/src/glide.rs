@@ -14,6 +14,20 @@ impl Glide {
         Self { value, target: value, step: 0.0, steps_left: 0 }
     }
 
+    /// How many words it takes to keep one.
+    pub(crate) const WORDS: usize = 4;
+
+    pub(crate) fn read(words: &[u32]) -> Self {
+        let [value, target, step] = [words[0], words[1], words[2]].map(f32::from_bits);
+        Self { value, target, step, steps_left: words[3] }
+    }
+
+    pub(crate) fn write(&self, words: &mut [u32]) {
+        let Self { value, target, step, steps_left } = self;
+        let [value, target, step] = [value, target, step].map(|number| number.to_bits());
+        words[..Self::WORDS].copy_from_slice(&[value, target, step, *steps_left]);
+    }
+
     /// Heads for `target` from wherever the value is now. `steps` is at least 1.
     pub(crate) fn go_to(&mut self, target: f32, steps: u32) {
         self.target = target;
@@ -35,6 +49,24 @@ impl Glide {
         for frame in frames {
             let gain = self.next();
             *frame = frame.map(|sample| sample * gain);
+        }
+    }
+
+    /// Replaces each of `values` with the next one.
+    pub(crate) fn fill<'a>(&mut self, values: impl ExactSizeIterator<Item = &'a mut f32>) {
+        let Self { target, step, .. } = *self;
+        let mut steps_left = self.steps_left;
+        let count = values.len() as u32;
+        if steps_left >= count {
+            for value in values {
+                steps_left -= 1;
+                // As in `next`.
+                *value = target - step * steps_left as f32;
+            }
+            self.steps_left = steps_left;
+            self.value = if count > 0 { target - step * steps_left as f32 } else { self.value };
+        } else {
+            values.for_each(|value| *value = self.next());
         }
     }
 

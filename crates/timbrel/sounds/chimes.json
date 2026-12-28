@@ -1,0 +1,86 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "chimes",
+  "about": "Chimes in a breeze. When they are big they are bowls, mostly struck one at a time.",
+  "settings": {
+    "pace": {
+      "from": 0, "to": 1, "usual": 0.4, "at_once": true,
+      "about": "From a gust about every 14 seconds to more than one a second."
+    },
+    "size": {
+      "from": 0, "to": 1, "usual": 0.3, "at_once": true,
+      "about": "From small and high to big, deep and long. Each chime follows a change when it is next struck."
+    }
+  },
+  "tables": {
+    "ratios": [1, 2.756, 5.404, 8.933],
+    "loudnesses": [1, 0.6, 0.35, 0.16]
+  },
+  "start": [
+    "start all chime",
+    "last = 4",
+    "to_strike = whole(updates / 2)",
+    "known_pace = pace"
+  ],
+  "update": [
+    "usual_wait = 14 * exp2(-4.2 * pace)",
+    {
+      "when": "pace != known_pace",
+      "do": ["known_pace = pace", "to_strike = min(to_strike, whole(1.8 * usual_wait * updates))"]
+    },
+    "to_strike = max(to_strike - 1, 0)",
+    {
+      "when": "to_strike == 0",
+      "do": [
+        "along = 1 + whole(between(0, 1) * 2.99)",
+        {
+          "when": "between(0, 1) < 0.5",
+          "do": ["last = if(last >= along, last - along, along)"],
+          "else": ["last = if(last + along < 8, last + along, 7 - along)"]
+        },
+        "luck = between(0, 1)",
+        "pitch = note(4 * 261.626, last) * exp2(-3 * size)",
+        "strike chime[last](hertz = pitch, force = 0.3 + 0.7 * luck * luck)",
+        "wait = 0",
+        {
+          "when": "between(0, 1) < 0.68 * (1 - 0.9 * size)",
+          "do": ["wait = between(0.05, 0.55) * (1.3 - 0.6 * pace)"],
+          "else": ["wait = between(0.2, 1.8) * usual_wait"]
+        },
+        "to_strike = whole(wait * updates) + 1"
+      ]
+    }
+  ],
+  "play": ["out = pair(0, 0)", "out += chime"],
+  "voices": {
+    "chime": {
+      "room": 8,
+      "with": ["hertz", "force"],
+      "rows": { "beats": 4 },
+      "rings": 8,
+      "start": [
+        "ears = place(0.12 + 0.76 * (index * 3 % 8) / 7)",
+        { "repeat": 4, "as": "n", "do": ["beats[n] = between(0.25, 1.6)"] }
+      ],
+      "struck": [
+        "loudness = 0.3 * force * exp2(-0.4 * size)",
+        {
+          "repeat": 4,
+          "as": "n",
+          "do": [
+            "partial = hertz * ratios[n]",
+            "gain = 0",
+            { "when": "partial < 14000", "do": ["gain = loudnesses[n] * between(0.5, 1.3)"] },
+            "low = min(partial, 14000)",
+            "set_ring(2 * n, low, 1000 / low, loudness * gain)",
+            "other_gain = loudness * gain * (0.25 + 0.4 * size)",
+            "set_ring(2 * n + 1, low + beats[n], 0.8 * (1000 / low), other_gain)"
+          ]
+        },
+        "life = 8 * 1000 / hertz * samples",
+        "touch_seconds = 0.0002 * exp2(2.6 * size + 1 - force)"
+      ],
+      "play": ["out = rings(touch(touch_seconds)) * ears"]
+    }
+  }
+}

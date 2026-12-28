@@ -1,9 +1,11 @@
-use timbrel::{Command, Setting, Sound};
+use timbrel::Command;
+
+use crate::common::sound;
 
 use crate::{SECOND, listen, loudness, peak, start};
 
 fn crickets(count: f32, temperature: f32, seconds: usize) -> Vec<[f32; 2]> {
-    start(Sound::Crickets { count, temperature }, seconds).1
+    start(sound("crickets", &[("count", count), ("temperature", temperature)]), seconds).1
 }
 
 /// Each chirp of a lone cricket and the silence after it. A chirp starts at a loud moment
@@ -78,8 +80,8 @@ fn each_cricket_has_a_place() {
 
 #[test]
 fn a_change_never_jumps() {
-    let sound = Sound::Crickets { count: 24.0, temperature: 35.0 };
-    for (setting, value) in [(Setting::Count, 1.0), (Setting::Temperature, 10.0)] {
+    let sound = sound("crickets", &[("count", 24.0), ("temperature", 35.0)]);
+    for (setting, value) in [("count", 1.0), ("temperature", 10.0)] {
         let [(mut changed, before), (mut same, _)] = [start(sound, 1), start(sound, 1)];
         changed.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();
         let [changed, same] = [&mut changed, &mut same].map(|engine| listen(engine, 1));
@@ -93,8 +95,9 @@ fn a_change_never_jumps() {
 
 #[test]
 fn a_change_ends_up_where_it_was_sent() {
-    let (mut engine, before) = start(Sound::Crickets { count: 24.0, temperature: 35.0 }, 10);
-    for (setting, value) in [(Setting::Count, 1.0), (Setting::Temperature, 10.0)] {
+    let (mut engine, before) =
+        start(sound("crickets", &[("count", 24.0), ("temperature", 35.0)]), 10);
+    for (setting, value) in [("count", 1.0), ("temperature", 10.0)] {
         engine.schedule(0, Command::Set { layer: 0, setting, value }).unwrap();
     }
     listen(&mut engine, 2);

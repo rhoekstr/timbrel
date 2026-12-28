@@ -2,17 +2,16 @@
 
 use timbrel::{
     BLOCK_FRAMES, Command, CommandError, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS, SAMPLE_RATE,
-    Setting, Sound,
 };
 
-const TONE: Sound = Sound::Tone { hertz: 220.0 };
+mod common;
+
+use common::{Sound, begin as start, sound};
+
+const TONE: Sound = ("tone", &[("hertz", 220.0)]);
 const SECOND: usize = SAMPLE_RATE as usize;
 
-fn start(layer: usize, sound: Sound, level: f32) -> Command {
-    Command::Start { layer, sound, level }
-}
-
-fn engine_with(commands: &[(u64, Command)]) -> Engine {
+fn engine_with(commands: &[(u64, Command<'static>)]) -> Engine {
     let mut engine = Engine::new(7);
     for &(at, command) in commands {
         engine.schedule(at, command).unwrap();
@@ -59,7 +58,7 @@ fn a_tone_has_the_pitch_it_was_asked_for() {
 #[test]
 fn commands_land_on_their_exact_frame() {
     for at in [0, 1, 127, 128, 1_000] {
-        let heard = listen(&mut engine_with(&[(at, start(0, Sound::Noise, 1.0))]), 2_000);
+        let heard = listen(&mut engine_with(&[(at, start(0, sound("noise", &[]), 1.0))]), 2_000);
         let first = heard.iter().position(|&(left, _)| left != 0.0).unwrap();
         assert_eq!(first as u64, at);
     }
@@ -70,9 +69,9 @@ fn late_commands_apply_at_the_next_block_in_order() {
     let mut engine = Engine::new(7);
     listen(&mut engine, SECOND);
     // A stop that came before its start would leave the noise playing.
-    engine.schedule(5, start(0, Sound::Noise, 0.5)).unwrap();
+    engine.schedule(5, start(0, sound("noise", &[]), 0.5)).unwrap();
     engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
-    engine.schedule(5, start(1, Sound::Noise, 0.5)).unwrap();
+    engine.schedule(5, start(1, sound("noise", &[]), 0.5)).unwrap();
     let heard = listen(&mut engine, SECOND * 2);
     assert_ne!(heard[0].0, 0.0);
     engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
@@ -81,10 +80,10 @@ fn late_commands_apply_at_the_next_block_in_order() {
 
 #[test]
 fn adding_a_layer_does_not_change_the_others() {
-    let alone = listen(&mut engine_with(&[(0, start(3, Sound::Noise, 0.25))]), SECOND);
+    let alone = listen(&mut engine_with(&[(0, start(3, sound("noise", &[]), 0.25))]), SECOND);
     let tone = listen(&mut engine_with(&[(0, start(1, TONE, 0.25))]), SECOND);
     let both = listen(
-        &mut engine_with(&[(0, start(1, TONE, 0.25)), (0, start(3, Sound::Noise, 0.25))]),
+        &mut engine_with(&[(0, start(1, TONE, 0.25)), (0, start(3, sound("noise", &[]), 0.25))]),
         SECOND,
     );
     for ((alone, tone), both) in alone.iter().zip(&tone).zip(&both) {
@@ -96,7 +95,7 @@ fn adding_a_layer_does_not_change_the_others() {
 fn a_seed_decides_the_noise() {
     let noise = |seed| {
         let mut engine = Engine::new(seed);
-        engine.schedule(0, start(0, Sound::Noise, 1.0)).unwrap();
+        engine.schedule(0, start(0, sound("noise", &[]), 1.0)).unwrap();
         listen(&mut engine, SECOND)
     };
     assert_eq!(noise(1), noise(1));
@@ -124,9 +123,9 @@ fn starting_stopping_and_changing_never_click() {
 fn a_layer_busy_with_another_sound_refuses_until_it_has_faded() {
     let mut engine = engine_with(&[
         (0, start(0, TONE, 1.0)),
-        (10, start(0, Sound::Noise, 1.0)),
+        (10, start(0, sound("noise", &[]), 1.0)),
         (20, Command::Stop { layer: 0 }),
-        (200_000, start(0, Sound::Noise, 1.0)),
+        (200_000, start(0, sound("noise", &[]), 1.0)),
     ]);
     let before = listen(&mut engine, 1_000);
     assert_eq!(engine.refused_starts(), 1);
@@ -141,7 +140,7 @@ fn bad_commands_are_refused_with_a_reason() {
     let mut engine = Engine::new(7);
     let mut refusal = |command| engine.schedule(0, command).unwrap_err();
     assert_eq!(refusal(Command::Stop { layer: MAX_LAYERS }), CommandError::NoSuchLayer);
-    let set = Command::Set { layer: MAX_LAYERS, setting: Setting::Hertz, value: 220.0 };
+    let set = Command::Set { layer: MAX_LAYERS, setting: "hertz", value: 220.0 };
     assert_eq!(refusal(set), CommandError::NoSuchLayer);
     for level in [-0.1, 1.1, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
@@ -149,52 +148,78 @@ fn bad_commands_are_refused_with_a_reason() {
         assert_eq!(refusal(Command::SetVolume { volume: level }), CommandError::VolumeOutOfRange);
         assert_eq!(refusal(Command::SetSpace { space: level }), CommandError::SpaceOutOfRange);
     }
-    for value in [-0.1, 1.1, f32::NAN] {
-        for (intensity, distance) in [(value, 0.5), (0.5, value)] {
-            let command = start(0, Sound::Rain { intensity, distance }, 0.5);
-            assert!(matches!(refusal(command), CommandError::SettingOutOfRange(_)));
-        }
-    }
-    // Below -1 or above 20,000 is out of range for every setting there is.
-    for setting in Setting::ALL {
-        for value in [-1.1, 20_001.0, f32::NAN] {
-            let command = Command::Set { layer: 0, setting, value };
-            assert_eq!(refusal(command), CommandError::SettingOutOfRange(setting));
-        }
-    }
-    for hertz in [19.9, -220.0, 20_001.0, f32::NAN, f32::INFINITY] {
-        assert_eq!(
-            refusal(start(0, Sound::Tone { hertz }, 0.5)),
-            CommandError::SettingOutOfRange(Setting::Hertz)
-        );
-    }
 }
 
+/// Every setting of every sound that comes with Timbrel.
 #[test]
 fn each_setting_is_held_to_its_range() {
-    let strings = |[tune, tempo, melody, touch, timing]: [f32; 5]| Sound::Strings {
-        tune,
-        tempo,
-        melody,
-        touch,
-        timing,
-    };
     let mut engine = Engine::new(7);
-    for (setting, lowest, highest) in [
-        (Setting::Count, 1.0, 24.0),
-        (Setting::Temperature, 10.0, 35.0),
-        (Setting::Brightness, 0.0, 1.0),
-        (Setting::Swell, 0.0, 1.0),
-        (Setting::Pan, -1.0, 1.0),
-        (Setting::Echo, 0.0, 1.0),
-        (Setting::Tune, 0.0, 3.0),
-        (Setting::Tempo, 40.0, 200.0),
-        (Setting::Loop, 0.0, 600.0),
+    let mut check = |sound, setting: &'static str, lowest: f32, highest: f32| {
+        let is_refused = |result| {
+            matches!(
+                result,
+                Err(CommandError::SettingOutOfRange { setting: found, lowest: from, highest: to })
+                    if found.as_str() == setting && (from, to) == (lowest, highest)
+            )
+        };
+        for (value, is_right) in [
+            (lowest, true),
+            (highest, true),
+            (lowest - 0.1, false),
+            (highest + 0.1, false),
+            (f32::NAN, false),
+        ] {
+            let commands = [
+                Command::Start { layer: 0, sound, settings: &[(setting, value)], level: 0.5 },
+                Command::Set { layer: 0, setting, value },
+            ];
+            for command in commands {
+                let result = engine.schedule(0, command);
+                assert!(if is_right { result.is_ok() } else { is_refused(result) }, "{command:?}");
+            }
+        }
+        // Free the layer for the next sound.
+        engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
+        listen(&mut engine, SECOND * 2);
+    };
+    for (sound, setting, lowest, highest) in [
+        ("tone", "hertz", 20.0, 20_000.0),
+        ("rain", "intensity", 0.0, 1.0),
+        ("rain", "distance", 0.0, 1.0),
+        ("crickets", "count", 1.0, 24.0),
+        ("crickets", "temperature", 10.0, 35.0),
+        ("brown_noise", "brightness", 0.0, 1.0),
+        ("brown_noise", "swell", 0.0, 1.0),
+        ("wind", "strength", 0.0, 1.0),
+        ("wind", "gustiness", 0.0, 1.0),
+        ("surf", "size", 0.0, 1.0),
+        ("stream", "flow", 0.0, 1.0),
+        ("fire", "size", 0.0, 1.0),
+        ("fire", "crackle", 0.0, 1.0),
+        ("fan", "speed", 0.0, 1.0),
+        ("drone", "warmth", 0.0, 1.0),
+        ("drone", "movement", 0.0, 1.0),
+        ("chimes", "pace", 0.0, 1.0),
+        ("chimes", "size", 0.0, 1.0),
+        ("strings", "tune", 0.0, 3.0),
+        ("strings", "tempo", 40.0, 200.0),
+        ("strings", "melody", 0.0, 1.0),
+        ("strings", "touch", 0.0, 1.0),
+        ("strings", "timing", 0.0, 1.0),
     ] {
-        let refused = Err(CommandError::SettingOutOfRange(setting));
+        check(sound, setting, lowest, highest);
+    }
+    for (setting, lowest, highest) in [("pan", -1.0, 1.0), ("echo", 0.0, 1.0), ("loop", 0.0, 600.0)]
+    {
+        let mut engine = engine_with(&[(0, start(0, sound("noise", &[]), 0.5))]);
         let mut set = |value| engine.schedule(0, Command::Set { layer: 0, setting, value });
         assert_eq!([lowest, highest].map(&mut set), [Ok(()); 2]);
-        assert_eq!([lowest - 0.1, highest + 0.1].map(&mut set), [refused; 2]);
+        assert!([lowest - 0.1, highest + 0.1].map(&mut set).iter().all(Result::is_err));
+        // It is held to its range even while nothing plays.
+        let mut silent = Engine::new(7);
+        assert!(
+            silent.schedule(0, Command::Set { layer: 0, setting, value: highest + 1.0 }).is_err()
+        );
     }
     let refusal = |command| Engine::new(7).schedule(0, command);
     for wrong in [-0.1, 11.1, f32::NAN] {
@@ -204,44 +229,12 @@ fn each_setting_is_held_to_its_range() {
     }
     assert_eq!([0.0, 11.0].map(|key| refusal(Command::SetKey { key })), [Ok(()); 2]);
     assert_eq!([0.0, 3.0].map(|scale| refusal(Command::SetScale { scale })), [Ok(()); 2]);
-    for (setting, sound) in [
-        (Setting::Count, Sound::Crickets { count: 0.9, temperature: 20.0 }),
-        (Setting::Temperature, Sound::Crickets { count: 12.0, temperature: 35.1 }),
-        (Setting::Brightness, Sound::BrownNoise { brightness: 1.1, swell: 0.5 }),
-        (Setting::Swell, Sound::BrownNoise { brightness: 0.5, swell: 1.1 }),
-        (Setting::Strength, Sound::Wind { strength: 1.1, gustiness: 0.5 }),
-        (Setting::Gustiness, Sound::Wind { strength: 0.5, gustiness: 1.1 }),
-        (Setting::Size, Sound::Surf { size: 1.1 }),
-        (Setting::Flow, Sound::Stream { flow: 1.1 }),
-        (Setting::Size, Sound::Fire { size: 1.1, crackle: 0.5 }),
-        (Setting::Crackle, Sound::Fire { size: 0.5, crackle: 1.1 }),
-        (Setting::Speed, Sound::Fan { speed: 1.1 }),
-        (Setting::Warmth, Sound::Drone { warmth: 1.1, movement: 0.5 }),
-        (Setting::Movement, Sound::Drone { warmth: 0.5, movement: 1.1 }),
-        (Setting::Pace, Sound::Chimes { pace: 1.1, size: 0.5 }),
-        (Setting::Size, Sound::Chimes { pace: 0.5, size: 1.1 }),
-        (Setting::Tune, strings([3.1, 90.0, 0.5, 0.5, 0.5])),
-        (Setting::Tempo, strings([0.0, 39.0, 0.5, 0.5, 0.5])),
-        (Setting::Melody, strings([0.0, 90.0, 1.1, 0.5, 0.5])),
-        (Setting::Touch, strings([0.0, 90.0, 0.5, 1.1, 0.5])),
-        (Setting::Timing, strings([0.0, 90.0, 0.5, 0.5, 1.1])),
-    ] {
-        let refused = Err(CommandError::SettingOutOfRange(setting));
-        assert_eq!(engine.schedule(0, start(0, sound, 0.5)), refused);
-    }
-}
-
-#[test]
-fn the_whole_range_of_pitch_is_allowed() {
-    for hertz in [20.0, 20_000.0] {
-        assert_eq!(Engine::new(7).schedule(0, start(0, Sound::Tone { hertz }, 0.5)), Ok(()));
-    }
 }
 
 #[test]
 fn a_command_for_now_waits_its_turn_behind_one_already_due() {
     let block = BLOCK_FRAMES as u64;
-    let mut engine = engine_with(&[(block, start(0, Sound::Noise, 0.5))]);
+    let mut engine = engine_with(&[(block, start(0, sound("noise", &[]), 0.5))]);
     listen(&mut engine, BLOCK_FRAMES);
     engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
     assert_eq!(listen(&mut engine, SECOND * 2).last(), Some(&(0.0, 0.0)));
@@ -249,7 +242,7 @@ fn a_command_for_now_waits_its_turn_behind_one_already_due() {
 
 #[test]
 fn a_full_queue_can_still_stop_a_sound() {
-    let mut engine = engine_with(&[(0, start(0, Sound::Noise, 1.0))]);
+    let mut engine = engine_with(&[(0, start(0, sound("noise", &[]), 1.0))]);
     let later = Command::SetLevel { layer: 0, level: 1.0 };
     for _ in 0..MAX_PENDING_COMMANDS {
         engine.schedule(u64::MAX, later).unwrap();
@@ -313,15 +306,15 @@ fn a_stopping_sound_picks_up_at_its_new_level() {
 
 #[test]
 fn noises_on_two_layers_are_unrelated() {
-    let first = listen(&mut engine_with(&[(0, start(0, Sound::Noise, 1.0))]), SECOND);
-    let second = listen(&mut engine_with(&[(0, start(1, Sound::Noise, 1.0))]), SECOND);
+    let first = listen(&mut engine_with(&[(0, start(0, sound("noise", &[]), 1.0))]), SECOND);
+    let second = listen(&mut engine_with(&[(0, start(1, sound("noise", &[]), 1.0))]), SECOND);
     assert_ne!(first, second);
 }
 
 #[test]
 fn a_new_pitch_slides_without_a_click_and_lands_exactly() {
-    let hertz = |value| Command::Set { layer: 0, setting: Setting::Hertz, value };
-    for change in [hertz(440.0), start(0, Sound::Tone { hertz: 440.0 }, 1.0)] {
+    let hertz = |value| Command::Set { layer: 0, setting: "hertz", value };
+    for change in [hertz(440.0), start(0, sound("tone", &[("hertz", 440.0)]), 1.0)] {
         let mut engine = engine_with(&[(0, start(0, TONE, 1.0)), (SECOND as u64 * 2, change)]);
         let heard = listen(&mut engine, SECOND * 13);
         assert!(biggest_step(&heard) <= 440.0 * std::f32::consts::TAU / SAMPLE_RATE as f32 + 1e-4);
@@ -332,17 +325,51 @@ fn a_new_pitch_slides_without_a_click_and_lands_exactly() {
 }
 
 #[test]
-fn settings_a_sound_does_not_have_change_nothing() {
-    let noise = (0, start(0, Sound::Noise, 1.0));
-    let odd = Command::Set { layer: 0, setting: Setting::Intensity, value: 1.0 };
-    let nobody = Command::Set { layer: 5, setting: Setting::Hertz, value: 100.0 };
-    let heard = listen(&mut engine_with(&[noise, (500, odd), (600, nobody)]), SECOND);
+fn names_that_mean_nothing_are_refused() {
+    let mut engine = engine_with(&[(0, start(0, TONE, 1.0))]);
+    let mut refusal = |command| engine.schedule(0, command).unwrap_err().to_string();
+    let set = |layer, setting| Command::Set { layer, setting, value: 1.0 };
+    assert_eq!(refusal(set(0, "intensity")), "tone has no intensity");
+    // It repeats already, and two rounds that are out of step could cancel each other.
+    assert_eq!(refusal(set(0, "loop")), "tone has no loop");
+    assert_eq!(refusal(start(1, ("thunder", &[]), 1.0)), "there is no sound called \"thunder\"");
+    assert_eq!(refusal(start(1, ("noise", &[("pan", 0.0)]), 1.0)), "noise has no pan");
+    let long = "a name that goes on for much longer than any sound has";
+    assert_eq!(refusal(start(1, (long, &[]), 1.0)).len(), 26 + 32 + 1);
+}
+
+#[test]
+fn a_setting_for_a_silent_layer_changes_nothing() {
+    let noise = (0, start(0, sound("noise", &[]), 1.0));
+    let nobody = Command::Set { layer: 5, setting: "hertz", value: 100.0 };
+    let heard = listen(&mut engine_with(&[noise, (600, nobody)]), SECOND);
     assert_eq!(heard, listen(&mut engine_with(&[noise]), SECOND));
 }
 
 #[test]
+fn a_setting_can_be_sent_ahead_for_a_sound_that_has_yet_to_start() {
+    let set = Command::Set { layer: 0, setting: "hertz", value: 440.0 };
+    let mut engine = engine_with(&[(500, start(0, TONE, 1.0)), (600, set)]);
+    let rises = cycles(&listen(&mut engine, SECOND * 3)[SECOND * 2..]);
+    assert!((439..=441).contains(&rises), "{rises} cycles in a second");
+}
+
+#[test]
+fn a_setting_left_out_has_its_usual_value_or_stays() {
+    let rain = |settings| start(0, ("rain", settings), 1.0);
+    let usual = rain(&[("intensity", 0.45), ("distance", 0.1)]);
+    let heard = |command| listen(&mut engine_with(&[(0, command)]), SECOND);
+    assert_eq!(heard(rain(&[])), heard(usual));
+    let again = |settings| {
+        let first = (0, rain(&[("intensity", 0.9)]));
+        listen(&mut engine_with(&[first, (1_000, rain(settings))]), SECOND)
+    };
+    assert_eq!(again(&[]), again(&[("intensity", 0.9)]));
+}
+
+#[test]
 fn a_command_elsewhere_does_not_disturb_rain() {
-    let rain = (0, start(0, Sound::Rain { intensity: 0.5, distance: 0.0 }, 1.0));
+    let rain = (0, start(0, sound("rain", &[("intensity", 0.5), ("distance", 0.0)]), 1.0));
     let alone = listen(&mut engine_with(&[rain]), SECOND);
     let split = listen(&mut engine_with(&[rain, (777, Command::Stop { layer: 4 })]), SECOND);
     assert_eq!(alone, split);
@@ -350,7 +377,7 @@ fn a_command_elsewhere_does_not_disturb_rain() {
 
 #[test]
 fn a_dial_turned_back_mid_slide_never_reaches_the_first_pitch() {
-    let hertz = |value| Command::Set { layer: 0, setting: Setting::Hertz, value };
+    let hertz = |value| Command::Set { layer: 0, setting: "hertz", value };
     let mut engine =
         engine_with(&[(0, start(0, TONE, 1.0)), (96_000, hertz(20_000.0)), (96_010, hertz(220.0))]);
     assert!(biggest_step(&listen(&mut engine, SECOND * 3)) < 0.05);

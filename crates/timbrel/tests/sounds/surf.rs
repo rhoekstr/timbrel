@@ -1,4 +1,4 @@
-use timbrel::Sound;
+use crate::common::sound;
 
 use crate::{SECOND, loudness, raw_peak, start, unevenness};
 
@@ -19,10 +19,10 @@ fn breaks(heard: &[[f32; 2]]) -> Vec<usize> {
 
 #[test]
 fn bigger_waves_are_louder_and_farther_apart() {
-    let [small, big] = [0.0, 1.0].map(|size| start(Sound::Surf { size }, 240).1);
+    let [small, big] = [0.0, 1.0].map(|size| start(sound("surf", &[("size", size)]), 240).1);
     assert!(loudness(&small) + 8.0 < loudness(&big));
     // The limiter turns the biggest few down.
-    assert!(raw_peak(Sound::Surf { size: 1.0 }, 600) < 1.4);
+    assert!(raw_peak(sound("surf", &[("size", 1.0)]), 600) < 1.4);
     let [small, big] = [breaks(&small), breaks(&big)];
     // They start every 4.4 to 7.7 seconds, and every 8 to 14.
     assert!((30..=54).contains(&small.len()), "{small:?}");

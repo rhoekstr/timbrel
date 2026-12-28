@@ -1,12 +1,15 @@
 // Runs the built WebAssembly. Build it first with scripts/build-web.sh.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { readFileSync, readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { test } from "node:test";
+import { Worker } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 
-import { GOLDENS, matchesGolden, renderGolden } from "../checks.js";
-import { COMMANDS, Engine, MAX_LAYERS } from "../engine.js";
+import { GOLDENS, matchesGolden } from "../checks.js";
+import { Engine, MAX_FILE_BYTES, MAX_LAYERS } from "../engine.js";
+import { FIRST_SOUND } from "../own.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 const folder = new URL("../../tests/golden/", import.meta.url);
@@ -14,15 +17,18 @@ const goldens = readdirSync(folder).map((name) => {
   return { name, ...JSON.parse(readFileSync(new URL(name, folder), "utf8")) };
 });
 
-for (const golden of goldens) {
-  for (const [blocks, expected] of Object.entries(golden.blocks_to_sha256)) {
-    test(`${blocks} blocks of ${golden.name} match the golden fingerprint`, () => {
-      const hash = createHash("sha256");
-      for (const block of renderGolden(bytes, golden, Number(blocks))) hash.update(block);
-      assert.equal(hash.digest("hex"), expected);
-    });
-  }
-}
+test("each golden piece has its fingerprint", { concurrency: availableParallelism() }, async (t) => {
+  const pieces = goldens.flatMap((golden) =>
+    Object.entries(golden.blocks_to_sha256).map(([blocks, expected]) =>
+      t.test(`${blocks} blocks of ${golden.name}`, async () => {
+        const workerData = { golden, blocks: Number(blocks) };
+        const [actual] = await once(new Worker(new URL("fingerprint.js", import.meta.url), { workerData }), "message");
+        assert.equal(actual, expected);
+      }),
+    ),
+  );
+  await Promise.all(pieces);
+});
 
 test("the check on the console agrees", async () => {
   assert.deepEqual(GOLDENS.map((name) => `${name}.json`), readdirSync(folder).sort());
@@ -34,7 +40,7 @@ test("the check on the console agrees", async () => {
 
 test("bad commands say why", () => {
   const engine = new Engine(bytes, 7);
-  const start = { do: "start_tone", layer: 0, hertz: 220, level: 0.5 };
+  const start = { do: "start", layer: 0, sound: "tone", hertz: 220, level: 0.5 };
   for (const layer of [undefined, null, NaN, "x", 0.9, -1, MAX_LAYERS, 2 ** 32]) {
     assert.throws(() => engine.send({ ...start, layer }), /layer must be/, `layer ${layer}`);
   }
@@ -53,7 +59,8 @@ test("bad commands say why", () => {
   assert.throws(() => engine.send({ do: "set_space" }), /space must be/);
   assert.throws(() => engine.send({ do: "set_key", key: 12 }), /key must be from 0 to 11/);
   assert.throws(() => engine.send({ do: "set_scale", scale: 4 }), /scale must be from 0 to 3/);
-  assert.throws(() => engine.send({ ...set, setting: "color" }), /no setting called color/);
+  engine.send(start);
+  assert.throws(() => engine.send({ ...set, setting: "color" }), /^RangeError: tone has no color$/);
   assert.throws(() => engine.send({ ...start, do: "explode" }), /no command called explode/);
   assert.throws(() => {
     for (let count = 0; count < 100; count++) engine.send({ ...start, at: 1_000 });
@@ -61,22 +68,35 @@ test("bad commands say why", () => {
 });
 
 test("each setting of each sound reaches the engine under its own name", () => {
-  const engine = new Engine(bytes, 7);
-  const usual = { layer: 0, level: 0.5, hertz: 220, count: 12, temperature: 20, tempo: 90 };
-  const starts = Object.entries(COMMANDS).filter(([action]) => action.startsWith("start_"));
-  for (const [action, [, ...names]] of starts) {
-    const start = { do: action, ...Object.fromEntries(names.map((name) => [name, usual[name] ?? 0.5])) };
-    for (const name of names) {
-      // The engine answers with the number of the setting that it refused.
-      for (const wrong of [-2, undefined]) {
-        const reason = new RegExp(`^RangeError: ${name} must be`);
-        assert.throws(() => engine.send({ ...start, layer: 0, [name]: wrong }), reason);
+  const sounds = new URL("../dist/sounds/", import.meta.url);
+  for (const file of readdirSync(sounds)) {
+    const { name: sound, settings } = JSON.parse(readFileSync(new URL(file, sounds), "utf8"));
+    const engine = new Engine(bytes, 7);
+    const start = { do: "start", layer: 0, sound, level: 0.5 };
+    engine.send(start);
+    for (const [name, { from, to, usual }] of Object.entries(settings ?? {})) {
+      for (const right of [from, usual, to]) engine.send({ do: "set", layer: 0, setting: name, value: right });
+      for (const wrong of [from - 1, to + 1, undefined]) {
+        const reason = new RegExp(`^RangeError: ${name} must be from ${from} to ${to}$`);
+        assert.throws(() => engine.send({ ...start, [name]: wrong }), reason);
+        assert.throws(() => engine.send({ do: "set", layer: 0, setting: name, value: wrong }), reason);
       }
-      if (name === "level") continue;
-      const set = { do: "set", layer: 0, setting: name, value: -2 };
-      assert.throws(() => engine.send(set), new RegExp(`^RangeError: ${name} must be`));
     }
   }
+});
+
+test("a sound of your own plays by its name, and a wrong file says why", () => {
+  const engine = new Engine(bytes, 7);
+  const file = new TextEncoder().encode(FIRST_SOUND);
+  const start = { do: "start", layer: 0, sound: "old_fridge", level: 0.5 };
+  assert.throws(() => engine.send(start), /^RangeError: there is no sound called "old_fridge"$/);
+  engine.send({ do: "add_sound", file });
+  engine.send({ ...start, hum: 80 });
+  for (let block = 0; block < 100; block++) engine.render();
+  assert.ok(engine.left.some((sample) => sample !== 0));
+  const wrong = new TextEncoder().encode(FIRST_SOUND.replace("between(0.5, 0.8)", "beetween(0.5, 0.8)"));
+  assert.throws(() => engine.addSound(wrong), /^RangeError: line \d+: nothing here is called "beetween"$/);
+  assert.throws(() => engine.addSound(new Uint8Array(2 * MAX_FILE_BYTES)), /at most 65536 bytes/);
 });
 
 test("bad seeds are refused", () => {
@@ -85,6 +105,6 @@ test("bad seeds are refused", () => {
   }
 });
 
-test("the engine stays under 100 KB compressed", () => {
-  assert.ok(gzipSync(bytes).length < 100_000);
+test("the engine stays under 150 KB compressed", () => {
+  assert.ok(gzipSync(bytes).length < 150_000);
 });

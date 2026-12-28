@@ -1,9 +1,11 @@
-use timbrel::{Command, Engine, Setting, Sound};
+use timbrel::{Command, Engine};
+
+use crate::common::{begin, sound};
 
 use crate::{SECOND, brightness, listen, loudness, peak, raw_peak, start};
 
-fn rain(intensity: f32, distance: f32, seconds: usize) -> (Engine, Vec<[f32; 2]>) {
-    start(Sound::Rain { intensity, distance }, seconds)
+fn rain(intensity: f32, distance: f32, seconds: usize) -> (Box<Engine>, Vec<[f32; 2]>) {
+    start(sound("rain", &[("intensity", intensity), ("distance", distance)]), seconds)
 }
 
 /// How far the peaks stand above the average. Separate drops raise it, and a
@@ -38,12 +40,12 @@ fn a_setting_changes_gently_and_ends_up_where_it_was_sent() {
     // From far away, so that no single drop can upset the first moment.
     let (mut engine, before) = rain(0.2, 1.0, 10);
     let set = |setting, value| Command::Set { layer: 0, setting, value };
-    engine.schedule(0, set(Setting::Intensity, 1.0)).unwrap();
+    engine.schedule(0, set("intensity", 1.0)).unwrap();
     let first_moment = &listen(&mut engine, 1)[..SECOND / 100];
     assert!(loudness(first_moment) < loudness(&before) + 6.0, "it does not jump");
     let after = listen(&mut engine, 10);
     assert!((loudness(&after) - loudness(&rain(1.0, 1.0, 10).1)).abs() < 1.0);
-    engine.schedule(0, set(Setting::Distance, 0.0)).unwrap();
+    engine.schedule(0, set("distance", 0.0)).unwrap();
     listen(&mut engine, 1);
     // Even close by, a downpour has a dull roar behind it.
     assert!(brightness(&after) + 4.0 < brightness(&listen(&mut engine, 10)));
@@ -53,8 +55,8 @@ fn a_setting_changes_gently_and_ends_up_where_it_was_sent() {
 fn starting_rain_again_moves_it_to_the_new_settings() {
     let (mut engine, _) = rain(1.0, 0.0, 1);
     engine.schedule(0, Command::Stop { layer: 0 }).unwrap();
-    let sound = Sound::Rain { intensity: 1.0, distance: 1.0 };
-    engine.schedule(0, Command::Start { layer: 0, sound, level: 1.0 }).unwrap();
+    let sound = sound("rain", &[("intensity", 1.0), ("distance", 1.0)]);
+    engine.schedule(0, begin(0, sound, 1.0)).unwrap();
     listen(&mut engine, 2);
     let heard = listen(&mut engine, 10);
     assert_eq!(engine.refused_starts(), 0);
@@ -64,7 +66,7 @@ fn starting_rain_again_moves_it_to_the_new_settings() {
 #[test]
 fn rain_never_reaches_the_ceiling_or_wanders_off() {
     // Without the limiter, rain must stay below full level by itself.
-    assert!(raw_peak(Sound::Rain { intensity: 1.0, distance: 0.0 }, 600) < 1.0);
+    assert!(raw_peak(sound("rain", &[("intensity", 1.0), ("distance", 0.0)]), 600) < 1.0);
     let (mut engine, _) = rain(1.0, 0.0, 0);
     let minutes: Vec<_> = (0..10).map(|_| listen(&mut engine, 60)).collect();
     for minute in &minutes {

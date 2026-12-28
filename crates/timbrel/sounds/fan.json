@@ -1,0 +1,35 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "fan",
+  "about": "An electric fan: rushing air, chopped by the blades, over the hum of the blades and the motor.",
+  "settings": {
+    "speed": {
+      "from": 0, "to": 1, "usual": 0.4,
+      "about": "From low to high. The blades take a few seconds to follow a change."
+    }
+  },
+  "start": ["wander = stream()", "rush = stream()", "turning = speed"],
+  "update": [
+    "turning += (speed - turning) * (1 / updates)",
+    "now = turning + 0.012 * drift(2.5, wander)",
+    "turns = (9 + 11 * now) * (1 / samples)",
+    "hum_gain = 0.032 * exp2(1.1 * now - 1.1)",
+    "air_gain = 0.9 * exp2(1.7 * now - 1.7)",
+    "rush_corner = 380 + 420 * now",
+    "hiss_corner = 1400 + 1200 * now"
+  ],
+  "play": [
+    "shaft = phase(turns)",
+    "motor = phase(120 / samples)",
+    "pass = sine(shaft, 5)",
+    "throb = sine(shaft)",
+    "blades = pass + 0.45 * sine(shaft, 10) + 0.2 * sine(shaft, 15) + 0.25 * throb * pass",
+    "hum = blades + 0.3 * sine(motor) + 0.12 * sine(motor, 2)",
+    "air = noise(rush)",
+    "own = 0.45 * right(air)",
+    "heard = pair(left(air) + own, left(air) - own)",
+    "chop = 0.13 * pass + 0.06 * throb",
+    "moving = band(heard, 90, rush_corner) + 0.24 * band(heard, 500, hiss_corner)",
+    "out = moving * glide(air_gain) * pair(1 + chop, 1 - chop) + hum * glide(hum_gain)"
+  ]
+}

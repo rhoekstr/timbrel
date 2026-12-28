@@ -4,9 +4,9 @@
   "commands": [
     { "at": 0, "do": "set_key", "key": 2 },
     { "at": 0, "do": "set_scale", "scale": 2 },
-    { "at": 0, "do": "start_fan", "layer": 0, "speed": 0.3, "level": 0.5 },
-    { "at": 1003, "do": "start_drone", "layer": 1, "warmth": 0.4, "movement": 0.5, "level": 0.5 },
-    { "at": 2007, "do": "start_chimes", "layer": 2, "pace": 0.8, "size": 0.2, "level": 0.6 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "fan", "speed": 0.3, "level": 0.5 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "drone", "warmth": 0.4, "movement": 0.5, "level": 0.5 },
+    { "at": 2007, "do": "start", "layer": 2, "sound": "chimes", "pace": 0.8, "size": 0.2, "level": 0.6 },
     { "at": 90001, "do": "set", "layer": 0, "setting": "speed", "value": 1 },
     { "at": 120000, "do": "set_key", "key": 9 },
     { "at": 150000, "do": "set", "layer": 2, "setting": "echo", "value": 0.5 },
@@ -18,10 +18,10 @@
     { "at": 300000, "do": "set", "layer": 2, "setting": "size", "value": 0 },
     { "at": 350000, "do": "stop", "layer": 0 },
     { "at": 400000, "do": "set_key", "key": 11 },
-    { "at": 400000, "do": "start_drone", "layer": 1, "warmth": 1, "movement": 0, "level": 1 }
+    { "at": 400000, "do": "start", "layer": 1, "sound": "drone", "warmth": 1, "movement": 0, "level": 1 }
   ],
   "blocks_to_sha256": {
-    "3750": "e1ecd0dbfe30db3a5955173ba6227166c3abd23f0b9ec126cfcb74ebc93bcc5d",
-    "675000": "f14ac49601c98969968b1414b31be8f446b35f399f279e36ce6467c3589bc0cb"
+    "3750": "b84e24a20ea2ade1aeb8d3c083d4dc38bf2e279d82a858cc8d446ea60d949ba3",
+    "675000": "f2254fda9a763448f955e5dd151fd439bdccd17025daf3a02024eb10420265b4"
   }
 }

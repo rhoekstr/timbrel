@@ -1,0 +1,130 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "strings",
+  "about": "Plucked strings that play a short tune over and over, in the key and scale of the whole mix. With melody, touch and timing at 0, each time round is exactly the same.",
+  "settings": {
+    "tune": {
+      "from": 0, "to": 3, "usual": 0, "at_once": true,
+      "about": "Which tune. Anything between two is rounded."
+    },
+    "tempo": {
+      "from": 40, "to": 200, "usual": 90, "at_once": true,
+      "about": "In beats a minute. A tune is eight beats long."
+    },
+    "melody": {
+      "from": 0, "to": 1, "usual": 0.3, "at_once": true,
+      "about": "How many notes are swapped for others from the same chord. The tune comes back as written every fourth time."
+    },
+    "touch": {
+      "from": 0, "to": 1, "usual": 0.5, "at_once": true,
+      "about": "How much the notes differ in loudness and brightness."
+    },
+    "timing": {
+      "from": 0, "to": 1, "usual": 0.3, "at_once": true,
+      "about": "How far the notes stray from the beat: at most 30 milliseconds."
+    }
+  },
+  "tables": {
+    "melodies": [
+      2, -1, 3, 5, 4, -1, 3, 2, 3, -1, 1, 3, 2, 1, 0, -1,
+      0, 2, 3, 5, 7, 5, 3, 2, 4, 5, 7, 5, 3, 6, 3, 1,
+      5, -1, -1, 7, 6, -1, 5, -1, 3, -1, -1, 4, 5, -1, -1, -1,
+      5, 5, 3, 4, 5, -1, 7, 6, 5, 4, 3, 1, 2, 3, 0, -1
+    ],
+    "roots": [
+      0, 4, 3, 0,
+      0, 0, 4, 3,
+      0, 3, 4, 0,
+      0, 0, 3, 0
+    ],
+    "accents": [1, 0.65, 0.8, 0.65],
+    "loosenesses": [0.3, 0.9, 0.6, 0.9]
+  },
+  "start": ["start all string", "step = 0", "round = 0", "again after samples"],
+  "struck": [
+    "count = 16 * round + step",
+    "which = whole(tune + 0.5)",
+    "chord = whole(step / 4)",
+    "root = roots[4 * which + chord]",
+    "lateness = 0",
+    "steps_each = 1",
+    {
+      "repeat": 6,
+      "as": "layer",
+      "do": [
+        "lateness += repeatable(whole(count / steps_each), 4 + layer)",
+        "steps_each = 2 * steps_each"
+      ]
+    },
+    "most = 0.03 * samples",
+    "delay = whole(most + 0.01 * samples + timing * (lateness * (most / 6)))",
+    "strength = accents[step % 4] * exp2(0.9 * touch * repeatable(count, 2))",
+    "brightness = touch * repeatable(count, 3)",
+    "written = melodies[16 * which + step]",
+    {
+      "when": "written >= 0",
+      "do": [
+        "played = written",
+        {
+          "when": "round % 4 != 0 and 0.5 + 0.5 * repeatable(count, 0) < melody * loosenesses[step % 4]",
+          "do": ["played = neighbor(written, root, (0.5 + 0.5 * repeatable(count, 1)) * 2.99)"]
+        },
+        "pitch = note(261.626, played)",
+        "side = 0.35 + 0.03 * played",
+        "strike string[step % 8](hertz = pitch, force = strength, color = brightness, direction = side, wait = delay) after delay - 1"
+      ]
+    },
+    {
+      "when": "step % 4 == 0",
+      "do": [
+        "bass = note(0.5 * 261.626, root)",
+        "strike string[8 + chord % 2](hertz = bass, force = 0.9 * strength, color = brightness, direction = 0.4, wait = delay) after delay - 1"
+      ]
+    },
+    "tune_frames = whole(16 * 30 * samples / tempo + 0.5)",
+    "again after whole((step + 1) * tune_frames / 16) - whole(step * tune_frames / 16)",
+    "step += 1",
+    { "when": "step == 16", "do": ["step = 0", "round += 1"] }
+  ],
+  "play": ["out = pair(0, 0)", "out += string"],
+  "voices": {
+    "string": {
+      "room": 10,
+      "with": ["hertz", "force", "color", "direction", "wait"],
+      "rings": 16,
+      "struck": [
+        "ears = place(direction)",
+        "touch_seconds = 0.0012 * exp2(-1.2 * color)",
+        "ring_seconds = 2.6 * exp2(-0.0022 * hertz)",
+        "loudness = 0.2 * force",
+        "along = 0.21 - 0.05 * color",
+        "stop_rings()",
+        {
+          "repeat": 12,
+          "as": "n",
+          "do": [
+            "number = n + 1",
+            "overtone = hertz * number * (1 + 0.00005 * number * number)",
+            "# The highest three are silent: the tiny turn stands for none.",
+            "turns = 0.5 * number * along",
+            "reach = sine(if(turns < 1, turns, -0.00000000023283064365))",
+            "gain = reach / number * exp2(-overtone / (3200 * exp2(color)))",
+            "seconds = ring_seconds / (1 + 0.3 * n + 0.05 * n * n)",
+            "set_ring(n, min(overtone, 14000), seconds, if(overtone < 14000, loudness * gain, 0))",
+            {
+              "when": "n < 2",
+              "do": ["set_ring(12 + n, overtone + 0.35, 1.4 * seconds, loudness * (0.3 * gain))"]
+            }
+          ]
+        },
+        "set_ring(14, 108, 0.05, loudness * 0.1)",
+        "set_ring(15, 212, 0.05, loudness * 0.07)",
+        "life = 12 * ring_seconds * samples"
+      ],
+      "play": [
+        "fade = if(due > 0, ease(due / wait), 1)",
+        "out = rings(touch(touch_seconds)) * fade * ears"
+      ]
+    }
+  }
+}

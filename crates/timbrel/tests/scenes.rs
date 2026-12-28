@@ -2,7 +2,11 @@
 
 use std::fmt::Write;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS, MAX_SCENE_BYTES, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_FILE_BYTES, MAX_LAYERS};
+
+mod common;
+
+use common::{begin, sound};
 
 const NIGHT: &str = include_str!("../../../scenes/night.json");
 const PORCH: &str = include_str!("../../../scenes/porch.json");
@@ -37,23 +41,25 @@ fn listen(mut engine: Engine) -> Vec<u32> {
 #[test]
 fn a_scene_sounds_like_the_same_commands() {
     let set = |layer, setting, value| Command::Set { layer, setting, value };
-    let start = |layer, sound, level| Command::Start { layer, sound, level };
     let mut engine = Engine::new(12);
     for command in [
         Command::SetVolume { volume: 0.9 },
         Command::SetSpace { space: 0.3 },
         Command::SetKey { key: 7.0 },
         Command::SetScale { scale: 1.0 },
-        start(
+        begin(
             0,
-            Sound::Strings { tune: 0.0, tempo: 84.0, melody: 0.3, touch: 0.5, timing: 0.5 },
+            sound(
+                "strings",
+                &[("tune", 0.0), ("tempo", 84.0), ("melody", 0.3), ("touch", 0.5), ("timing", 0.5)],
+            ),
             0.7,
         ),
-        set(0, Setting::Echo, 0.2),
-        start(1, Sound::Chimes { pace: 0.3, size: 0.2 }, 0.3),
-        set(1, Setting::Pan, -0.6),
-        set(1, Setting::Echo, 0.4),
-        start(2, Sound::Wind { strength: 0.3, gustiness: 0.6 }, 0.5),
+        set(0, "echo", 0.2),
+        begin(1, sound("chimes", &[("pace", 0.3), ("size", 0.2)]), 0.3),
+        set(1, "pan", -0.6),
+        set(1, "echo", 0.4),
+        begin(2, sound("wind", &[("strength", 0.3), ("gustiness", 0.6)]), 0.5),
     ] {
         engine.schedule(0, command).unwrap();
     }
@@ -72,13 +78,16 @@ fn the_order_in_a_file_changes_nothing() {
         "seed": 9007199254740991, "mix": { "scale": 2, "key": 5 }, "about": "",
         "app": { "off": ["rain"], "sounds": null }, "format": "timbrel-scene\/0.1"
     }"#;
-    let sound = Sound::Strings { tune: 1.0, tempo: 90.0, melody: 0.0, touch: 0.0, timing: 0.0 };
+    let sound = sound(
+        "strings",
+        &[("tune", 1.0), ("tempo", 90.0), ("melody", 0.0), ("touch", 0.0), ("timing", 0.0)],
+    );
     let mut engine = Engine::new(9_007_199_254_740_991);
     for command in [
         Command::SetKey { key: 5.0 },
         Command::SetScale { scale: 2.0 },
-        Command::Start { layer: 3, sound, level: 1.0 },
-        Command::Set { layer: 3, setting: Setting::Loop, value: 1.0 },
+        begin(3, sound, 1.0),
+        Command::Set { layer: 3, setting: "loop", value: 1.0 },
     ] {
         engine.schedule(0, command).unwrap();
     }
@@ -131,7 +140,7 @@ fn each_mistake_is_named_with_its_line() {
         ),
         (night("\"rain\"", "1"), "line 6: sound must be in double quotes"),
         (night("0.45", "4.5"), "line 6: intensity must be from 0 to 1"),
-        (night("0.45", "1e999"), "line 6: intensity must be from 0 to 1"),
+        (night("0.45", "1e999"), "line 6: intensity must be a number"),
         (night("0.45", "\"0.45\""), "line 6: intensity must be a number"),
         (night("\"intensity\": 0.45, ", ""), "line 6: intensity is missing"),
         (night("\"loop\": 45", "\"loop\": 601"), "line 8: loop must be from 0 to 600"),
@@ -180,8 +189,8 @@ fn each_mistake_is_named_with_its_line() {
 #[test]
 fn a_file_that_is_too_big_or_not_text_is_refused() {
     let padded = |size: usize| format!("{NIGHT}{}", " ".repeat(size - NIGHT.len()));
-    open(&padded(MAX_SCENE_BYTES));
-    assert_eq!(error(padded(MAX_SCENE_BYTES + 1)), "line 1: a scene file has at most 65536 bytes");
+    open(&padded(MAX_FILE_BYTES));
+    assert_eq!(error(padded(MAX_FILE_BYTES + 1)), "line 1: a file has at most 65536 bytes");
     assert_eq!(error(b"\xff\xfe{\0}\0"), "line 1: this is not a text file in UTF-8");
     assert_eq!(error(b"{\n\n\xff}"), "line 3: this is not a text file in UTF-8");
     // Some Windows programs begin a file with a mark.

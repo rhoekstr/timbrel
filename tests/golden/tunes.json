@@ -3,12 +3,12 @@
   "seed": 7,
   "commands": [
     { "at": 0, "do": "set_key", "key": 7 },
-    { "at": 0, "do": "start_strings", "layer": 0, "tune": 0, "tempo": 97, "melody": 0, "touch": 0, "timing": 0, "level": 0.7 },
-    { "at": 1003, "do": "start_strings", "layer": 1, "tune": 3, "tempo": 97, "melody": 1, "touch": 0.7, "timing": 1, "level": 0.5 },
-    { "at": 2007, "do": "start_rain", "layer": 2, "intensity": 0.3, "distance": 0.6, "level": 0.4 },
+    { "at": 0, "do": "start", "layer": 0, "sound": "strings", "tune": 0, "tempo": 97, "melody": 0, "touch": 0, "timing": 0, "level": 0.7 },
+    { "at": 1003, "do": "start", "layer": 1, "sound": "strings", "tune": 3, "tempo": 97, "melody": 1, "touch": 0.7, "timing": 1, "level": 0.5 },
+    { "at": 2007, "do": "start", "layer": 2, "sound": "rain", "intensity": 0.3, "distance": 0.6, "level": 0.4 },
     { "at": 2007, "do": "set", "layer": 2, "setting": "loop", "value": 3.3 },
     { "at": 60001, "do": "set", "layer": 1, "setting": "pan", "value": 0.6 },
-    { "at": 120000, "do": "start_chimes", "layer": 3, "pace": 0.8, "size": 0.4, "level": 0.4 },
+    { "at": 120000, "do": "start", "layer": 3, "sound": "chimes", "pace": 0.8, "size": 0.4, "level": 0.4 },
     { "at": 120000, "do": "set", "layer": 3, "setting": "loop", "value": 7 },
     { "at": 200000, "do": "set_scale", "scale": 1 },
     { "at": 260000, "do": "set_key", "key": 3 },
@@ -21,7 +21,7 @@
     { "at": 420000, "do": "set", "layer": 2, "setting": "loop", "value": 0 }
   ],
   "blocks_to_sha256": {
-    "3750": "0fe8d01fdd53e2a28db1a6529255fd75dd206be9bd196076900f8cf37543f0b3",
-    "675000": "6609bafa345d3f699bc8fdd189845e7e20eefabbe38e7d7bee2d29fc02645513"
+    "3750": "8063362eceac8b2cfa49461eabcac58769f0a8ba005c2d2ed2fe245dd2ac6c8b",
+    "675000": "97806ec44ac4782ecca37ddc267c50d8c7ebee816dbf09bd7f6fa1f293d22f13"
   }
 }

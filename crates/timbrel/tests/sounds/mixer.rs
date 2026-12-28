@@ -3,29 +3,27 @@
 
 use std::time::Instant;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS, Setting, Sound};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS};
+
+use crate::common::{Sound, begin as start, sound};
 
 use crate::{SECOND, brightness, listen, loudness, peak, steps};
 
 /// The limiter holds the mix to 0.891. This leaves room for rounding.
 const CEILING: f32 = 0.892;
-const TONE: Sound = Sound::Tone { hertz: 440.0 };
+const TONE: Sound = ("tone", &[("hertz", 440.0)]);
 
-fn start(layer: usize, sound: Sound, level: f32) -> Command {
-    Command::Start { layer, sound, level }
-}
-
-fn set(setting: Setting, value: f32) -> Command {
+fn set(setting: &'static str, value: f32) -> Command<'static> {
     Command::Set { layer: 0, setting, value }
 }
 
-fn engine_with(commands: &[Command]) -> Engine {
+fn engine_with(commands: &[Command<'static>]) -> Engine {
     let mut engine = Engine::new(7);
     tell(&mut engine, commands);
     engine
 }
 
-fn tell(engine: &mut Engine, commands: &[Command]) {
+fn tell(engine: &mut Engine, commands: &[Command<'static>]) {
     for &command in commands {
         engine.schedule(0, command).unwrap();
     }
@@ -40,7 +38,7 @@ fn listen_through(engine: &mut Engine, change: Command) -> Vec<[f32; 2]> {
 }
 
 /// What is heard once every fade is over.
-fn settled(commands: &[Command]) -> Vec<[f32; 2]> {
+fn settled(commands: &[Command<'static>]) -> Vec<[f32; 2]> {
     let mut engine = engine_with(commands);
     listen(&mut engine, 2);
     listen(&mut engine, 4)
@@ -48,7 +46,7 @@ fn settled(commands: &[Command]) -> Vec<[f32; 2]> {
 
 #[test]
 fn a_sound_moves_from_side_to_side_and_keeps_its_loudness() {
-    let at = |pan| settled(&[start(0, Sound::Noise, 0.3), set(Setting::Pan, pan)]);
+    let at = |pan| settled(&[start(0, sound("noise", &[]), 0.3), set("pan", pan)]);
     let middle = loudness(&at(0.0));
     for pan in [-1.0, -0.5, 0.5, 1.0] {
         let heard = at(pan);
@@ -63,7 +61,7 @@ fn a_sound_moves_from_side_to_side_and_keeps_its_loudness() {
 
 #[test]
 fn a_far_sound_is_softer_and_duller() {
-    let at = |distance| settled(&[start(0, Sound::Noise, 0.3), set(Setting::Distance, distance)]);
+    let at = |distance| settled(&[start(0, sound("noise", &[]), 0.3), set("distance", distance)]);
     let [near, middle, far] = [0.0, 0.5, 1.0].map(at);
     assert!(loudness(&near) > loudness(&middle) + 6.0 && loudness(&middle) > loudness(&far) + 6.0);
     assert!(brightness(&near) > brightness(&middle) + 3.0);
@@ -74,7 +72,7 @@ fn a_far_sound_is_softer_and_duller() {
 fn a_far_sound_echoes_by_itself_and_a_near_one_does_not() {
     let after_stop = |distance| {
         let mut engine =
-            engine_with(&[start(0, Sound::Noise, 0.3), set(Setting::Distance, distance)]);
+            engine_with(&[start(0, sound("noise", &[]), 0.3), set("distance", distance)]);
         listen(&mut engine, 3);
         tell(&mut engine, &[Command::Stop { layer: 0 }]);
         listen(&mut engine, 2);
@@ -88,8 +86,8 @@ fn a_far_sound_echoes_by_itself_and_a_near_one_does_not() {
 fn an_echo_outlasts_its_sound_and_then_ends() {
     let after_stop = |space| {
         let mut engine = engine_with(&[
-            start(0, Sound::Noise, 0.3),
-            set(Setting::Echo, 1.0),
+            start(0, sound("noise", &[]), 0.3),
+            set("echo", 1.0),
             Command::SetSpace { space },
         ]);
         listen(&mut engine, 3);
@@ -106,10 +104,10 @@ fn an_echo_outlasts_its_sound_and_then_ends() {
 fn an_echo_is_about_as_loud_in_every_space() {
     let share_of_echo = |space| {
         // Both have the same noise in them, so the difference is the echo.
-        let dry = settled(&[start(0, Sound::Noise, 0.2)]);
+        let dry = settled(&[start(0, sound("noise", &[]), 0.2)]);
         let wet = settled(&[
-            start(0, Sound::Noise, 0.2),
-            set(Setting::Echo, 1.0),
+            start(0, sound("noise", &[]), 0.2),
+            set("echo", 1.0),
             Command::SetSpace { space },
         ]);
         let echo: Vec<_> = wet.iter().zip(&dry).map(|(w, d)| [w[0] - d[0], w[1] - d[1]]).collect();
@@ -124,11 +122,11 @@ fn an_echo_is_about_as_loud_in_every_space() {
 #[test]
 fn everything_at_full_stays_under_the_ceiling() {
     let sounds = [
-        Sound::Rain { intensity: 1.0, distance: 0.0 },
-        Sound::Noise,
+        sound("rain", &[("intensity", 1.0), ("distance", 0.0)]),
+        sound("noise", &[]),
         TONE,
-        Sound::Crickets { count: 24.0, temperature: 35.0 },
-        Sound::BrownNoise { brightness: 0.0, swell: 0.0 },
+        sound("crickets", &[("count", 24.0), ("temperature", 35.0)]),
+        sound("brown_noise", &[("brightness", 0.0), ("swell", 0.0)]),
     ];
     let mut engine = engine_with(&[Command::SetSpace { space: 1.0 }]);
     for layer in 0..MAX_LAYERS {
@@ -136,7 +134,7 @@ fn everything_at_full_stays_under_the_ceiling() {
             &mut engine,
             &[
                 start(layer, sounds[layer % sounds.len()], 1.0),
-                Command::Set { layer, setting: Setting::Echo, value: 1.0 },
+                Command::Set { layer, setting: "echo", value: 1.0 },
             ],
         );
     }
@@ -149,7 +147,7 @@ fn everything_at_full_stays_under_the_ceiling() {
 
 #[test]
 fn the_limiter_lets_go_again() {
-    let quiet = start(0, Sound::Noise, 0.2);
+    let quiet = start(0, sound("noise", &[]), 0.2);
     let mut engine = engine_with(&[quiet, start(1, TONE, 1.0), start(2, TONE, 1.0)]);
     assert!(peak(&listen(&mut engine, 4)) < CEILING);
     tell(&mut engine, &[Command::Stop { layer: 1 }, Command::Stop { layer: 2 }]);
@@ -160,11 +158,8 @@ fn the_limiter_lets_go_again() {
 
 #[test]
 fn volume_turns_down_everything_even_the_echo() {
-    let mut engine = engine_with(&[
-        start(0, Sound::Noise, 0.2),
-        set(Setting::Echo, 1.0),
-        set(Setting::Pan, 0.3),
-    ]);
+    let mut engine =
+        engine_with(&[start(0, sound("noise", &[]), 0.2), set("echo", 1.0), set("pan", 0.3)]);
     listen(&mut engine, 3);
     let before = loudness(&listen(&mut engine, 2));
     tell(&mut engine, &[Command::SetVolume { volume: 0.5 }]);
@@ -180,15 +175,15 @@ fn no_control_clicks() {
     let mut engine = engine_with(&[start(0, TONE, 0.4)]);
     let usual = peak(&steps(&listen(&mut engine, 3), 1));
     let changes = [
-        set(Setting::Echo, 1.0),
-        set(Setting::Pan, -1.0),
-        set(Setting::Pan, 1.0),
-        set(Setting::Distance, 1.0),
+        set("echo", 1.0),
+        set("pan", -1.0),
+        set("pan", 1.0),
+        set("distance", 1.0),
         Command::SetSpace { space: 1.0 },
         Command::SetSpace { space: 0.0 },
-        set(Setting::Distance, 0.0),
-        set(Setting::Pan, 0.0),
-        set(Setting::Echo, 0.0),
+        set("distance", 0.0),
+        set("pan", 0.0),
+        set("echo", 0.0),
         Command::SetVolume { volume: 0.1 },
         Command::SetVolume { volume: 1.0 },
     ];
@@ -210,14 +205,14 @@ fn sharpest_bend(heard: &[[f32; 2]]) -> f32 {
 
 #[test]
 fn no_control_makes_a_small_jump_either() {
-    let deep = start(0, Sound::Tone { hertz: 61.0 }, 0.3);
+    let deep = start(0, sound("tone", &[("hertz", 61.0)]), 0.3);
     let changes = [
-        set(Setting::Pan, -1.0),
-        set(Setting::Pan, 1.0),
-        set(Setting::Pan, 0.0),
-        set(Setting::Echo, 1.0),
-        set(Setting::Distance, 1.0),
-        set(Setting::Distance, 0.0),
+        set("pan", -1.0),
+        set("pan", 1.0),
+        set("pan", 0.0),
+        set("echo", 1.0),
+        set("distance", 1.0),
+        set("distance", 0.0),
         Command::SetVolume { volume: 0.0 },
         Command::SetVolume { volume: 1.0 },
     ];
@@ -229,15 +224,15 @@ fn no_control_makes_a_small_jump_either() {
             let bend = sharpest_bend(&listen_through(&mut engine, change));
             assert!(bend < 0.000_3, "{change:?} bends the sound by {bend}");
         }
-        tell(&mut engine, &[set(Setting::Echo, 0.0)]);
+        tell(&mut engine, &[set("echo", 0.0)]);
         listen(&mut engine, 1);
     }
 }
 
 #[test]
 fn a_sound_started_again_stays_in_its_place() {
-    let noise = start(0, Sound::Noise, 0.3);
-    let mut engine = engine_with(&[noise, set(Setting::Pan, -1.0)]);
+    let noise = start(0, sound("noise", &[]), 0.3);
+    let mut engine = engine_with(&[noise, set("pan", -1.0)]);
     listen(&mut engine, 2);
     tell(&mut engine, &[noise]);
     assert!(listen(&mut engine, 1).iter().all(|frame| frame[1].abs() < 1e-6));
@@ -247,7 +242,7 @@ fn a_sound_started_again_stays_in_its_place() {
 fn a_sound_too_soft_to_echo_takes_no_longer() {
     // The fastest of many blocks, so that whatever else the computer does stays out of it.
     let fastest = |level| {
-        let mut engine = engine_with(&[start(0, Sound::Noise, level), set(Setting::Echo, 1.0)]);
+        let mut engine = engine_with(&[start(0, sound("noise", &[]), level), set("echo", 1.0)]);
         listen(&mut engine, 2);
         let blocks = (0..500).map(|_| {
             let began = Instant::now();
