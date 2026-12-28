@@ -27,9 +27,9 @@ An engine [built without scenes](../README.md#make-it-smaller) cannot open these
 
 **A scene can name sounds of your own.** Give their files as well: `Engine.open("night.json", sounds=[file])` in Python, `startTimbrel({ scene, sounds: [file] })` in JavaScript, or `add_sound` before `open_scene` in Rust. The scene holds only the name, so keep the two files together.
 
-**The same file gives the same samples** in all three, on every platform. A later version of Timbrel may improve a sound, and then the same file plays the improved one. [Getting an earlier sound back](OLD-SOUNDS.md) says what can be undone.
+**The same file gives the same samples** in all three, on every platform. A scene keeps settings, not samples. To keep the exact sound, render it and save the WAV file.
 
-**It is version 0.1, so it can still change.** It stays at 0 until notes and instruments have used it. A version of Timbrel reads only the format it was made for, and names it when it refuses another. New sounds, and new settings that can be left out, do not change the version.
+**Timbrel reads one format,** version 0.1, and names it when it refuses another.
 
 **To put a scene in a link,** encode the text of the file and give it to the same reader. The console's own links are shorter and only for the console.
 

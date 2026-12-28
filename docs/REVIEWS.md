@@ -712,3 +712,35 @@ What existed is as fast as before, within 2%. The engine for the web grew by 1.7
 | A shorter fade at the start of an instrument than 5 milliseconds | One that also hums would click. The guide says how to keep the edge of a first drum |
 
 Not checked: Safari, Firefox, a real phone, and how any of it sounds.
+
+## Only the newest version counts, December 28, 2026
+
+Robert decided that Timbrel ignores backwards compatibility until he says otherwise. What existed only for older versions is gone: the page on getting an earlier sound back, the reader for the key of a drone and the scale of chimes in old links, and the version number in links. No fingerprint changed.
+
+The same decision settled the SIMD question from the last two reviews. The web engine now uses it, and needs a browser from March 2023 or later.
+
+Microseconds for a block of 16 layers in WebAssembly, on an Apple M4: the average, and what 99 of 100 blocks stay under. A block has 2,667.
+
+| | Before | With SIMD |
+| --- | --- | --- |
+| Drones | 373 and 389 | 195 and 209 |
+| Strings | 408 and 448 | 231 and 270 |
+| Crickets | 418 and 468 | 301 and 340 |
+| Streams | 361 and 400 | 272 and 323 |
+| Rain | 226 and 254 | 214 and 257 |
+| Surf | 120 and 191 | 93 and 146 |
+| Chimes | 128 and 140 | 83 and 98 |
+| Wind | 94 and 102 | 78 and 91 |
+| Fan | 74 and 83 | 52 and 60 |
+| Fire | 70 and 82 | 60 and 73 |
+
+It costs 6 KB to download, 133 in all. The small engine grows by 1.3 KB to 93.
+
+A small change, so two reviewers read it, one the code and one the documentation. Speed was measured as above, and the console was played in Chrome.
+
+| Found | Fixed |
+| --- | --- |
+| The README named browsers that can run the engine, but the console's styling needs newer ones | It gives both |
+| Seven sentences still said how something used to be, or what a later version might change | They say what there is |
+
+A hundred thousand hostile links did no harm. Not checked: Safari, Firefox and a real phone.

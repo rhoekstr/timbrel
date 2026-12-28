@@ -44,7 +44,7 @@ engine.schedule(0, Command::Start { layer: 0, sound: "distant_road", settings, l
 
 A [scene](FORMAT.md) can name your sound too, if the engine that opens it was given the file first.
 
-**It is version 0.1, so it can still change.** A version of Timbrel reads only the format it was made for, and names it when it refuses another.
+**Timbrel reads one format,** version 0.1, and names it when it refuses another.
 
 ## One sound, line by line
 

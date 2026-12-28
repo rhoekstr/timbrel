@@ -100,7 +100,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 | 0.2 Own sine and random numbers | Accuracy is measured against the standard library and written down | Done. The sine is within 2.5e-7 |
 | 0.3 Engine skeleton: commands, blocks, one tone, one noise | Code that allocates cannot ship | Done. The web build has no allocator to link |
 | 0.4 Python package | `render()` returns samples and saves a WAV | Done |
-| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do. The console has replaced the test page |
+| 0.5 Web bridge, worklet and test page | Both sounds play in Chrome, Firefox and Safari | Chrome checked. Firefox and Safari still to do |
 | 0.6 Fingerprint check | Linux x86, Linux ARM, Apple silicon, Windows and WebAssembly give the same hash over 30 minutes | Done, on every push |
 | 0.7 Slowest-block test page | Robert opens it on his own phone and we record the slowest block, not the average | Published at <https://timbrel.awrylabs.com/>. Waiting for Robert to run the check on his phone |
 
@@ -110,14 +110,14 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) is the part of the engine that puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
 
-**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. At first each of them was plain Rust.
+**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three.
 
 | Step | Done when |
 | --- | --- |
 | 1.1 Building blocks: noise colors, filters, envelopes, random timing, drift, voice pool | Each is tested for its spectrum or statistics, and for NaN and tiny values |
 | 1.2 Mixer: gliding volume, left and right, distance, shared echo, limiter | Everything at full volume stays under the ceiling. No jumps on start, stop or change |
-| 1.3 Rain, crickets and brown noise in plain Rust | Each one is on the console, below, and ready to hear |
-| 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Done |
+| 1.3 Rain, crickets and brown noise | Each one is on the console, below, and ready to hear |
+| 1.5 Wind, surf, stream, fire, fan, drone and chimes | Each one is on the console and ready to hear. Done |
 | **Listen 1** | **Robert says keep, change or drop for each. Done on December 27: he keeps all ten** |
 | 1.4a Scene files: which sounds play together, and their settings | A file gives the same samples as the commands it stands for, in Rust, Python and the browser. Broken files give a clear message. The console saves and opens them. Done: see [the format](FORMAT.md) |
 | 1.4b Sound files: how one sound is made | Every built-in sound is a file, read in the same way as one from outside. An app can add its own in Rust, Python and the browser, and the console has a box for it. Done: see [the format](SOUNDS.md) |
@@ -125,15 +125,17 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file. Done: see [the listening test](LISTENING.md) |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 
-**The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
+**The console** is what Robert asked for on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
 
-**Links carry the settings.** Robert asked for this on December 26. "Copy link" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one. Robert decided on December 27 that Timbrel keeps no old versions of its sounds. When settings can bring an earlier one back, [this page](OLD-SOUNDS.md) says how.
+**Links carry the settings.** Robert asked for this on December 26. "Copy link" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. A link keeps settings, not samples.
+
+**Only the newest version counts.** Robert decided this on December 28: until he says otherwise, a better way replaces the one before it at once. There are no old names, no old links that still open, and no notes on how to move over.
 
 **Scene files came before sound files.** Step 1.4 covers two kinds of file, and Robert asked to start on December 27. A scene names the sounds it wants, so it is small, useful at once, and ready to name sounds from files later. Sound files are the hard half: ten sounds with parts of their own have to be described without changing one bit. One reader, in the engine, serves Rust, Python and the browser, so they cannot disagree about a file. It claims no memory, and it runs before the first block, which is why change 4 above came out as it did.
 
 **The engine knows no sound by name.** Robert decided this on December 27: the package should be made of sound files entirely, set up just as someone outside would provide them. So the engine has a small language of formulas, and all thirteen sounds are written in it. No sound has a building block made only for it. `add_sound` takes a file from anyone, and the built-in ones go through the same door. A file is checked in full before it plays, down to how long it could take, so a wrong one cannot stop the sound.
 
-Moving them changed nine of the thirteen by rounding in the last bit, at most 1.8 parts in 10 million, which is 140 dB below the music. Tone, noise, brown noise and the fan are the same to the last bit. It also made them slower to work out, two to six times for most. Robert accepted both. Finding ways to make them quicker is worth trying in each review, and not essential: the heaviest mix of all takes a seventh of the time there is.
+Formulas take longer to work out than plain Rust would, and Robert accepted that. Making them quicker is worth trying in each review, and not essential: 16 layers of the heaviest sound take about a ninth of the time there is, on the web.
 
 **To settle before the format reaches 1.0:** whether an app can ask for as much of a scene as this version understands, with a list of what was skipped. Today one mistake refuses the whole file, which is what catches a slip in spelling. An app that shares scenes will want this, and should help decide what it does.
 
@@ -165,7 +167,7 @@ Robert asked on December 27 to go on with the library, before his verdicts on th
 
 **A loop is not a recording.** The first plan was to record each loop as it played, at about 23 MB a minute. Instead a sound that loops starts over from the same seed each time round, and the end of one round fades into the start of the next over two seconds. The seed decides every sample, so the rounds are the same to the last bit, and nothing is stored. A loop lasts from 1 to 600 seconds, and while two rounds blend, that sound takes twice the work.
 
-**Key and scale belong to the whole mix.** The drone used to have a key and the chimes a scale. Now `set_key` moves everything that plays notes, and `set_scale` picks the notes of the chimes and the strings, so they always agree. Links made before this still open with their key and scale.
+**Key and scale belong to the whole mix.** `set_key` moves everything that plays notes, and `set_scale` picks the notes of the chimes and the strings, so they always agree.
 
 **Timing** wanders the way a person's does. Six slow wanderings add up, the quickest new at each note and the slowest new every 32 notes, so a late note is mostly followed by late ones. The beat underneath never moves.
 
@@ -177,7 +179,7 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 125 KB | 466 KB |
+| All of it | 133 KB | 466 KB |
 | The echo | 1 KB | 127 KB |
 | Each of the 16 layers | 0 | 12 KB |
 | Room for each of the 32 sounds | 0 | 3 KB |
@@ -185,7 +187,9 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 | Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
 | Being built for speed, not size | 26 KB | 0 |
-| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **90 KB** | **114 KB** |
+| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **93 KB** | **114 KB** |
+
+**It works out four numbers at once** with SIMD, a part of WebAssembly that every major browser has had since March 2023. That adds 6 KB, and makes drones and strings nearly twice as fast.
 
 A page also needs room for the file that is being read and for work in progress. With those, all of it takes 704 KB of a page's memory, and the small one 320.
 
