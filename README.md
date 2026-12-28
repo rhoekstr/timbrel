@@ -9,6 +9,7 @@ A Rust library that makes sound from code instead of playing recordings.
 - **Same seed, same sound.** That holds within one version, and [a page](docs/OLD-SOUNDS.md) says what changed since earlier ones. Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone can also loop, with the same samples each time before any echo. And the strings can play a tune the same way every time or a little differently, like a person.
+- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 125 KB to download, or 90 for six sounds of nature.
 - **Private by design.** No server, no tracking, no recordings.
 
 ## Try it
@@ -46,6 +47,12 @@ Or open the console at <http://localhost:8000>:
 ```sh
 python3 -m http.server --bind 127.0.0.1 --directory web/dist
 ```
+
+## Make it smaller
+
+`./scripts/build-small.sh` builds a web engine with four layers and the six sounds of nature, and nothing else. Change the names and numbers in it to suit your page. The result is `target/timbrel-small.wasm`. On your page, call it `timbrel.wasm` and put it beside `timbrel.js`, `worklet.js` and `engine.js` from `web/`. The console needs the full one. In Rust, the same choices are features in `Cargo.toml` and the type of the engine, such as `Engine::<4, 6>`. The help of the crate lists them: `cargo doc --open --package timbrel`.
+
+What is left gives the same samples as in the full engine, except that nothing echoes if you leave out the echo. A test compares them on every push.
 
 ## Find your way around
 

@@ -319,7 +319,7 @@ Timbrel refuses the whole file and says why, such as `line 17: sky is not a stre
 | What | At most |
 | --- | --- |
 | The file | 65,536 bytes |
-| Sounds in one engine | 32, or fewer if they are long: 11 as long as the strings. A built-in one that is not playing makes way |
+| Sounds in one engine | 32, or fewer if they are long: 19 as long as the strings. [A smaller engine](../README.md#make-it-smaller) has room for fewer. A built-in one that is not playing makes way |
 | Numbers in one of the `rows`, turns of a `repeat`, and voices of one kind | 64 |
 | Different numbers in the file, with its tables | About 220 |
 | All numbers in its formulas, counting each time that one is written | About 2,000 |

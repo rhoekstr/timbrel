@@ -161,30 +161,32 @@ Robert asked on December 27 to go on with the library, before his verdicts on th
 
 Left for later: several sets of strings that share a tempo and wander together, and tunes of your own. Tunes of your own need a place in a file.
 
-## Next: an engine in parts
+## An engine in parts
 
-Robert asked for this on December 27: an app that only needs simple sounds should not have to carry what music needs. This is where the room goes today, in the web version:
+Robert asked for this on December 27: an app that only needs simple sounds should not have to carry what music needs. This is where the room goes, in the web version:
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 130 KB | 438 KB |
+| All of it | 125 KB | 466 KB |
 | The echo | 1 KB | 127 KB |
 | Each of the 16 layers | 0 | 12 KB |
-| Room for sounds that have been read | 0 | 67 KB |
-| The files of the drone, chimes and strings | 3 KB | 0 |
-| Scene files | 6 KB | 0 |
+| Room for each of the 32 sounds | 0 | 3 KB |
+| The files of the drone, chimes and strings | 2 KB | 0 |
+| Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
-| Being built for speed, not size | 30 KB | 0 |
-| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **93 KB** | **119 KB** |
+| Being built for speed, not size | 26 KB | 0 |
+| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **90 KB** | **114 KB** |
 
-So music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, and the split has to be ready before they come.
+A page also needs room for the file that is being read and for work in progress. With those, all of it takes 704 KB of a page's memory, and the small one 320.
 
-1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them.
-2. **An app chooses its parts when it builds.** `echo`, `scenes` and each group of built-in sounds become Cargo features, all on unless switched off. An app with its own sounds can leave ours out. Every sound that stays has the same samples as in the full engine, and a test compares them.
-3. **An app chooses its size.** How many layers and sounds there is room for becomes part of the engine's type, with 16 and 32 as they are now.
+Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
+
+1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them. This holds from the next phase on.
+2. **An app chooses its parts when it builds.** Done: `echo`, `scenes`, `noises`, `nature` and `music` are Cargo features, all on unless switched off. An app with its own sounds can leave ours out.
+3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 16 and 32 if it says nothing.
 4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
 
-Steps 2 and 3 are done when the small one above is built on every push, so it cannot grow by accident.
+Every push builds the small one, holds it to 95 KB to download and 320 KB of memory, and compares its samples with the full one.
 
 ## Later: a realism round
 

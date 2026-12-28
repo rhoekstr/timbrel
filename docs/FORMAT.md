@@ -23,6 +23,8 @@ All the sounds fade in together at the start, and play until the program stops. 
 | JavaScript | `startTimbrel({ scene: text })` from `web/timbrel.js` for the speakers, or `Engine.fromScene(wasm, bytes)` from `web/engine.js` for samples |
 | Rust | `Engine::new(0)`, and then `engine.open_scene(bytes)?` |
 
+An engine [built without scenes](../README.md#make-it-smaller) cannot open these files.
+
 **A scene can name sounds of your own.** Give their files as well: `Engine.open("night.json", sounds=[file])` in Python, `startTimbrel({ scene, sounds: [file] })` in JavaScript, or `add_sound` before `open_scene` in Rust. The scene holds only the name, so keep the two files together.
 
 **The same file gives the same samples** in all three, on every platform. A later version of Timbrel may improve a sound, and then the same file plays the improved one. [Getting an earlier sound back](OLD-SOUNDS.md) says what can be undone.
@@ -37,7 +39,7 @@ All the sounds fade in together at the start, and play until the program stops. 
 | --- | --- | --- |
 | `format` | Always `"timbrel-scene/0.1"` | Required |
 | `seed` | A whole number from 0 to 9007199254740991. Another seed gives other raindrops | Required |
-| `sounds` | A list of up to 16 sounds. It can be empty | Required |
+| `sounds` | A list of up to 16 sounds, or as many as the engine has layers. It can be empty | Required |
 | `mix` | Settings of the whole mix | |
 | `about` | Any text, for people. Timbrel ignores it | |
 | `app` | Anything at all, for the program that wrote the file: a sleep timer, or sounds that are switched off. Timbrel ignores it | |
@@ -82,7 +84,7 @@ Any sound can also have these:
 | `distance` | 0, close, to 1, far away. Rain has its own, above | 0 |
 | `echo` | 0 to 1 | 0 |
 | `loop` | How many seconds until it starts over, from 1 to 600. Under 1, it never does. A tone has none | 0 |
-| `layer` | A whole number from 0 to 15. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
+| `layer` | A whole number from 0 to 15, or to one less than the engine has layers. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
 
 **Loop strings** for a whole number of rounds, or the beat will jump. A round lasts 480 / `tempo` seconds.
 
