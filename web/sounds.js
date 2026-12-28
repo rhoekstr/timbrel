@@ -221,8 +221,8 @@ export const SOUNDS = [
 ];
 
 /**
- * The settings in `PLACE` that a kind of sound does not already have. A plain tone has no loop:
- * it repeats by itself.
+ * The settings in `PLACE` that a kind of sound does not already have. A plain tone has no loop,
+ * because it repeats by itself, and neither has a sound that takes notes.
  */
 export function placeSettings({ settings, hasLoop = true }) {
   const skipped = settings.map(({ name }) => name);
@@ -271,7 +271,7 @@ export function startCommands({ master, sounds }) {
     ...playing.flatMap((sound) => {
       const moves = changed(placeSettings(sound.kind), sound.place);
       const placed = moves.map((move) => changeCommand(sound.layer, ...move));
-      return [startCommand(sound), ...placed, ...(sound.note?.hertz ? [noteCommand(sound)] : [])];
+      return [startCommand(sound), ...placed, ...(sound.kind.takesNotes && sound.note?.hertz ? [noteCommand(sound)] : [])];
     }),
   ];
 }
@@ -283,7 +283,7 @@ export function changeCommand(layer, setting, value) {
     : { do: "set", layer, setting, value };
 }
 
-/** The command that plays the last note again. */
+/** The command that plays the note that the keys and dials of a sound are set to. */
 export const noteCommand = ({ layer, note: { hertz, ...touch } }) => ({ do: "play_note", layer, hertz, ...touch });
 
 /** The command that moves one setting of the whole mix. */

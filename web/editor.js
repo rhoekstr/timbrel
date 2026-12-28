@@ -7,7 +7,7 @@ import { fetchBytes } from "./timbrel.js";
 const find = (selector) => document.querySelector(selector);
 
 /** A file to start from that is not a sound of Timbrel, because it needs someone to play it. */
-const INSTRUMENT = { name: "small_organ", label: "An organ to play" };
+const INSTRUMENT = { name: "small_organ", label: "Small organ, with keys" };
 
 /** Where the browser keeps your sound for as long as this tab is open. */
 const STORED = { file: "own-sound", draft: "own-draft" };
@@ -95,8 +95,9 @@ export function addEditor(module, { inUse, use, save }) {
     if (!mayReplace()) return;
     try {
       const contents = new TextDecoder().decode(await fetchBytes(`sounds/${name}.json`));
-      // Its own box has the name already.
-      write(contents.replace(`"name": "${name}"`, `"name": "my_${name}"`));
+      // A sound of Timbrel has its name, and a box, already.
+      const isTaken = name !== INSTRUMENT.name;
+      write(isTaken ? contents.replace(`"name": "${name}"`, `"name": "my_${name}"`) : contents);
     } catch ({ message }) {
       problem(message);
     }

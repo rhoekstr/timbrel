@@ -1391,7 +1391,6 @@ details.panel {
 
 .keyboard {
   display: flex;
-  align-items: start;
   height: 8rem;
   padding: 0.3rem 0.3rem 0;
   border-radius: 0.3rem;
@@ -1404,14 +1403,21 @@ details.panel {
 .key {
   flex: 1;
   height: 100%;
-  min-width: 0;
   padding: 0;
   border: 0;
   border-right: 1px solid var(--edge);
   border-radius: 0 0 0.25rem 0.25rem;
-  background: linear-gradient(#cfc3a2, #efe6cc 12% 88%, #b9ab86);
+  background: url("grime.svg") var(--at, 0 0), linear-gradient(#cfc3a2, #efe6cc 12% 88%, #b9ab86);
   box-shadow: inset 0 -0.35rem 0 #a8996f;
-  cursor: pointer;
+}
+
+/* No two neighbors are worn in the same places. */
+.key:nth-child(3n) {
+  --at: -5rem -9rem;
+}
+
+.key:nth-child(5n + 1) {
+  --at: -14rem -3rem;
 }
 
 /* It lies over the edge between its neighbors, and takes no room from them. */
@@ -1429,13 +1435,33 @@ details.panel {
   box-shadow: inset 0 -0.1rem 0 #00000060;
 }
 
-.key:focus-visible {
-  z-index: 2;
+/* A black key is too dark to get any darker. */
+.key.sharp:active {
+  filter: brightness(1.7);
 }
 
-.touch {
-  display: flex;
-  gap: 0.75rem;
+/* On the key itself, so that it neither hides its neighbors nor is lost on them. */
+.key:focus-visible {
+  outline-color: var(--edge);
+  outline-offset: -5px;
+}
+
+.key.sharp:focus-visible {
+  outline-color: var(--cream);
+}
+
+/* As tall as the faders beside them */
+@media (64rem <= width) {
+  .keyboard {
+    height: auto;
+    min-height: 8rem;
+  }
+}
+
+@media (width < 64rem) {
+  .keys {
+    grid-template: "keyboard" auto "touch" auto "words" auto / minmax(0, 1fr);
+  }
 }
 
 @container (width < 35rem) {
@@ -2112,7 +2138,7 @@ footer a {
   }
 
   /* Its first words stay, or nobody would know what the box is for. */
-  .module:not(.on) .editor > :not(:first-child) {
+  .module:not(.on) .editor > :not(.keys + p) {
     display: none;
   }
 

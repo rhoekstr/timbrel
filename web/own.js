@@ -49,20 +49,6 @@ export const FIRST_SOUND = `{
 }
 `;
 
-/** How the keys of the box play a note. Its pitch comes from the key. */
-export const TOUCH = [
-  { name: "force", label: "Force", ends: ["Soft", "Hard"], value: 0.7, show: percent },
-  {
-    name: "seconds",
-    label: "Length",
-    ends: ["Short", "Long"],
-    value: 0.5,
-    show: (seconds) => `${seconds} s`,
-    toValue: (dial) => Math.round(dial * 400) / 100,
-    toDial: (seconds) => seconds / 4,
-  },
-];
-
 /** An octave of keys from middle C: what each is called, and its pitch in hertz. */
 export const KEYS = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B", "High C"].map(
   (name, index) => ({ name, hertz: Math.round(44_000 * 2 ** ((index - 9) / 12)) / 100 }),
@@ -85,6 +71,12 @@ function dialFor([name, { from, to, usual }]) {
     toDial: (value) => (value - from) / (to - from),
   };
 }
+
+/** How the keys of the box play a note. Its pitch comes from the key. */
+export const TOUCH = [
+  { ...dialFor(["force", { from: 0, to: 1, usual: 0.7 }]), ends: ["Soft", "Hard"], show: percent },
+  { ...dialFor(["seconds", { from: 0, to: 4, usual: 0.5 }]), label: "Length", ends: ["Short", "Long"], show: (seconds) => `${seconds} s` },
+];
 
 /**
  * The entry for the text of a sound file, which the engine has already accepted. Throws if this

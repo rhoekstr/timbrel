@@ -36,10 +36,10 @@ const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find(
 const state = stateFromLink(location.hash, storedSound());
 /** The sound whose file is on the page. Its box is the last one. */
 const own = state.sounds.at(-1);
-/** The last note that was played on its keys. It has no pitch before the first. */
-const ownNote = firstValues(TOUCH);
-/** Settles once every older version of it has faded out, if any still plays. */
-let ownEnding = Promise.resolve();
+/** How its keys play a note, and the pitch of the last one, if any was pressed. */
+own.note = firstValues(TOUCH);
+/** Settles once every older version of it has faded out. There is none if nothing has to. */
+let ownEnding;
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
 // takes this address in place of the real one, and the mix would be lost: webkit.org/b/250317.
 if (location.hash) find("link[rel=canonical]").remove();
@@ -145,6 +145,8 @@ function showPlaying() {
   else showMatch("Ready to play");
 }
 
+const CHANGED = "Changed since you pressed Play";
+
 /** Says whether the Python still makes the sound that Play started. If so, the lamp is lit. */
 function showMatch(words, isLit = false) {
   const match = find("#match");
@@ -159,7 +161,7 @@ function showPython() {
   // The dials of a sound that is off are not in the Python, so moving them changes nothing.
   if (python === before) return;
   // Turning a dial back does not restore the match: the sound has already moved.
-  if (playing) showMatch("Changed since you pressed Play");
+  if (playing) showMatch(CHANGED);
   // A line too long for the page wraps with an indent, so each line is its own block.
   const lines = python.split("\n").map((line) => {
     const block = document.createElement("span");
@@ -193,29 +195,30 @@ function showDials(module, sound) {
 function addKeys() {
   const keys = KEYS.map(({ name, hertz }) =>
     buildKey(name, () => {
-      ownNote.hertz = hertz;
+      own.note.hertz = hertz;
       showPython();
-      if (own.on) playNote(noteCommand(own));
+      // While an older version fades out, there is nothing to play it. Kept for later, all of
+      // them would come at once.
+      if (!own.on || ownEnding) return;
+      // Before the next key can change it.
+      const command = noteCommand(own);
+      whilePlaying(({ send }) => {
+        send(command);
+        // The same key twice leaves the Python as it was.
+        showMatch(CHANGED);
+      });
     }),
   );
   find("#own-keys").querySelector(".keyboard").append(...keys);
   // They only change the next note, so there is nothing to send.
-  const dials = TOUCH.map((setting) => buildDial(setting, ownNote, () => {}));
+  const dials = TOUCH.map((setting) => buildDial(setting, own.note, () => {}));
   find("#own-keys").querySelector(".touch").append(...dials);
   showKeys();
 }
 
-/** Plays a note, once an older version of the sound is out of the way. */
-async function playNote(command) {
-  await ownEnding;
-  await whilePlaying(({ send }) => send(command));
-}
-
 /** Shows the keys only if your own sound takes notes. */
 function showKeys() {
-  const { takesNotes } = own.kind;
-  own.note = takesNotes ? ownNote : undefined;
-  find("#own-keys").hidden = !takesNotes;
+  find("#own-keys").hidden = !own.kind.takesNotes;
 }
 
 function buildKey(name, onPress) {
@@ -224,7 +227,7 @@ function buildKey(name, onPress) {
   key.className = name.endsWith("sharp") ? "key sharp" : "key";
   key.setAttribute("aria-label", name);
   // A click would only come once it is let go, which is late for a note.
-  key.addEventListener("pointerdown", onPress);
+  key.addEventListener("pointerdown", ({ button }) => button === 0 && onPress());
   // A keyboard or a screen reader sends no more than the click, and counts no presses in it.
   key.addEventListener("click", ({ detail }) => detail === 0 && onPress());
   return key;
@@ -310,11 +313,16 @@ async function useSound(text, module) {
   showKeys();
   showPython();
   // The old version fades out before the new one can have its layer.
-  ownEnding = whilePlaying(async ({ send }) => {
+  const ending = whilePlaying(async ({ send }) => {
     send({ do: "stop", layer: own.layer });
     send({ do: "add_sound", file: text });
     // The sound's own clock starts later than this one, and a start that comes too early is refused.
     await wait(FADE_TIME + ECHO_FADE_TIME);
+  });
+  ownEnding = ending;
+  ending.then(() => {
+    // Someone may have changed it again since.
+    if (ownEnding === ending) ownEnding = undefined;
   });
   if (own.on) startSound(own);
 }

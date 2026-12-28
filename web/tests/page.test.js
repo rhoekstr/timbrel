@@ -515,18 +515,24 @@ test("a sound of your own is used once it is right, and the old one fades first"
   assert.ok(keys.hidden, "a surf takes no notes");
   type(readFileSync(new URL("../dist/sounds/small_organ.json", import.meta.url), "utf8"));
   await use();
-  await pass(t, 1_700);
+  await pass(t, 100);
+  told = [];
+  keys.querySelector(".keyboard").children[4].dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
+  assert.match(python(), /hertz=329\.63/);
+  await pass(t, 1_600);
+  assert.deepEqual(told.filter((command) => command.do === "play_note"), [], "it is not kept for later");
   told = [];
   assert.equal(keys.hidden, false);
-  assert.doesNotMatch(python(), /play_note/);
   const [low, high] = [0, 9].map((index) => keys.querySelector(".keyboard").children[index]);
-  high.dispatchEvent(new Event("pointerdown"));
+  for (const button of [2, 0]) high.dispatchEvent(Object.assign(new Event("pointerdown"), { button }));
   // This one comes with the end of the same press.
   high.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));
   low.dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
   await new Promise(setImmediate);
   const note = { do: "play_note", layer: 15, force: 0.7, seconds: 0.5 };
   assert.deepEqual(told, [{ ...note, hertz: 440 }, { ...note, hertz: 261.63 }]);
+  await press("#play");
+  assert.equal(page.querySelector("#match").textContent, "Changed since you pressed Play");
   assert.match(python(), /\nengine\.play_note\(15, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
   type(buzz.replace("old_fridge", "my_surf"));
   await use();
