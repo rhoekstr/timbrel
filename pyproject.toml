@@ -29,6 +29,8 @@ Issues = "https://github.com/rhoekstr/timbrel/issues"
 
 [dependency-groups]
 dev = ["mypy==1.18.2", "numpy==2.4.6", "pytest==8.4.2", "ruff==0.14.0"]
+# For making the listening test. It reads recordings and writes MP3 files.
+listening = ["numpy==2.4.6", "soundfile==0.13.1"]
 
 [tool.maturin]
 manifest-path = "crates/timbrel-py/Cargo.toml"
@@ -44,7 +46,13 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PT"]
 
 [tool.mypy]
 strict = true
-files = ["python", "tests"]
+files = ["python", "tests", "listening"]
+mypy_path = "listening"
+
+[[tool.mypy.overrides]]
+module = "soundfile"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["listening"]

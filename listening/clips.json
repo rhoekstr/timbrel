@@ -1,0 +1,297 @@
+[
+  {
+    "sound": "rain",
+    "recorded_by": "RorySmith",
+    "place": "Howell Wood, Hemsworth, England",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_25787_29851",
+    "file": "https://archive.org/download/aporee_25787_29851/Forestrain.mp3",
+    "sha256": "c11c17d3e2e71997ba0f9f922a2998a9c336401531b718543addeb8c20748891",
+    "start": 70,
+    "settings": {
+      "intensity": 0.75,
+      "distance": 0.0
+    }
+  },
+  {
+    "sound": "rain",
+    "recorded_by": "alas23/sala",
+    "place": "Pačkėnai, Lithuania",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_47589_54069",
+    "file": "https://archive.org/download/aporee_47589_54069/rainintheforest.wav",
+    "sha256": "6b27ec8d3c31704f732c29feecd792f793c3c7a6198cb57153951e8e78cc68f0",
+    "start": 160,
+    "settings": {
+      "intensity": 0.75,
+      "distance": 0.0
+    }
+  },
+  {
+    "sound": "rain",
+    "recorded_by": "joedeshon",
+    "place": "Place not given",
+    "license": "CC0 1.0",
+    "page": "https://archive.org/details/soundica-fs-430765-long-easy-rain-08-wav",
+    "file": "https://archive.org/download/soundica-fs-430765-long-easy-rain-08-wav/430765.mp3",
+    "sha256": "837f9a1dfa4573d04c1b008e3f474c2415cbfcfc541b9f358c38edae099c2051",
+    "start": 60,
+    "settings": {
+      "intensity": 0.62,
+      "distance": 0.0
+    }
+  },
+  {
+    "sound": "crickets",
+    "recorded_by": "National Park Service",
+    "place": "Mojave National Preserve, California",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/subjects/sound/gallery.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-Cricket.mp3",
+    "sha256": "e15a0818d8476a0d8dfb7293cf8d3072a897adc21901d0985108b181fa856081",
+    "start": 8,
+    "settings": {
+      "count": 4,
+      "temperature": 20
+    },
+    "behind": {
+      "brown_noise": 0.08
+    }
+  },
+  {
+    "sound": "crickets",
+    "recorded_by": "Frank Schulte",
+    "place": "Cluj, Romania",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_23347_27114",
+    "file": "https://archive.org/download/aporee_23347_27114/Clujcetatuianightcrickets.mp3",
+    "sha256": "c9b26ed4972328ffd5c2b05990f5271730ae20335d40097d0e1f70afad039f29",
+    "start": 60,
+    "settings": {
+      "count": 2,
+      "temperature": 23
+    },
+    "behind": {
+      "brown_noise": 0.02
+    }
+  },
+  {
+    "sound": "crickets",
+    "recorded_by": "LOCAL ACT",
+    "place": "Staré Mesto, Slovakia",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_19048_22092",
+    "file": "https://archive.org/download/aporee_19048_22092/cvrcky.MP3",
+    "sha256": "5c78b1682fcd49977162b13e90ce44eb7d72d0d27c09e0e81b50caaaf25ea199",
+    "start": 2,
+    "settings": {
+      "count": 3,
+      "temperature": 21
+    },
+    "behind": {
+      "noise": 0.004,
+      "brown_noise": 0.04
+    }
+  },
+  {
+    "sound": "wind",
+    "recorded_by": "National Park Service, J. Job",
+    "place": "Gem Lake, Rocky Mountain National Park, Colorado",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-WindAmbientGemLakeROMO52516Final1.mp3",
+    "sha256": "aa4bd8042d04eb6b956bc1721fe6856145526bda5ff89edd8bc78559cd38451c",
+    "start": 100,
+    "settings": {
+      "strength": 1.0,
+      "gustiness": 0.5
+    }
+  },
+  {
+    "sound": "wind",
+    "recorded_by": "National Park Service, Peter Comley",
+    "place": "Lower Geyser Basin, Yellowstone National Park, Wyoming",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-040201LowerGeyserBasinWindInTreesBinaural01011.mp3",
+    "sha256": "99c01be96dea5aa960175cad7ce7ac7f0d232a6d8a6fe9c03f88e3f73fb95146",
+    "start": 100,
+    "settings": {
+      "strength": 0.88,
+      "gustiness": 0.75
+    }
+  },
+  {
+    "sound": "wind",
+    "recorded_by": "National Park Service",
+    "place": "A cabin in Yellowstone National Park, Wyoming",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLCabinSoundsWind20160912T032.mp3",
+    "sha256": "64fe456de76c29144b10f6a25a3199e1cca3ef8800454af3ee286073a6646020",
+    "start": 10,
+    "settings": {
+      "strength": 0.88,
+      "gustiness": 0.25
+    }
+  },
+  {
+    "sound": "surf",
+    "recorded_by": "Nicolas Germain",
+    "place": "Praia de Seaia, Malpica, Spain",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_45977_52245",
+    "file": "https://archive.org/download/aporee_45977_52245/PraiaDeSeaia1808191758.WAV",
+    "sha256": "ed0aedbeafa3437e64b11134bf47c3de4283ce9cc67becc52a0b6c087c81381e",
+    "start": 80,
+    "settings": {
+      "size": 0.8
+    }
+  },
+  {
+    "sound": "surf",
+    "recorded_by": "Felix Blume",
+    "place": "Caleta Portales, Chile",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_37577_43022",
+    "file": "https://archive.org/download/aporee_37577_43022/MarenCaletaPortales.mp3",
+    "sha256": "45e85a8e5fa662e2df1a21beb1b6c36777fe0de1a9bf7f739c39c4ac7bda2e9c",
+    "start": 100,
+    "settings": {
+      "size": 0.8
+    }
+  },
+  {
+    "sound": "surf",
+    "recorded_by": "Adam Johnson",
+    "place": "Tybee Island, Georgia",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_69842_81323",
+    "file": "https://archive.org/download/aporee_69842_81323/WATRSurfOceanWavesSurfBeachRollingsurfontothebeachatTybeeIsland.wav",
+    "sha256": "489657199447e6f95be91b9991baee9d98fda5eabc337d310b292f3c89c6c40e",
+    "start": 50,
+    "settings": {
+      "size": 1.0
+    }
+  },
+  {
+    "sound": "stream",
+    "recorded_by": "National Park Service, J. Job",
+    "place": "Black Canyon Trail, Rocky Mountain National Park, Colorado",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-StreamAmbientROMO52516BlackCanyonTrailFinal1.mp3",
+    "sha256": "efca2f156a26e63ca2348e20107c3c99b9a4d1c9f22231feba7e6e690a512c7f",
+    "start": 100,
+    "settings": {
+      "flow": 0.5
+    }
+  },
+  {
+    "sound": "stream",
+    "recorded_by": "Jillis Molenaar",
+    "place": "Sandnes, Norway",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_70987_82782",
+    "file": "https://archive.org/download/aporee_70987_82782/NorwayHleSmallstreamFastrunningCloseBinaural.wav",
+    "sha256": "aa797d5fee03f8d099c36edd560a9c01453a26d4f72f3b9534c1cfca6b60a8f7",
+    "start": 120,
+    "settings": {
+      "flow": 1.0
+    }
+  },
+  {
+    "sound": "stream",
+    "recorded_by": "Pierrot Desperes",
+    "place": "Owl Creek, Queeny Park, Missouri",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_58269_66834",
+    "file": "https://archive.org/download/aporee_58269_66834/OwlCreekCascade.wav",
+    "sha256": "30e6a2d8d785e53287e4d2ad0f0460fe95ab2b93e6e5065881b4156e05fdc290",
+    "start": 60,
+    "settings": {
+      "flow": 1.0
+    }
+  },
+  {
+    "sound": "fire",
+    "recorded_by": "Jeremy Hegge",
+    "place": "Marley Lagoon, Royal National Park, Australia",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_40321_46050",
+    "file": "https://archive.org/download/aporee_40321_46050/marleylagoonfire.mp3",
+    "sha256": "5c74ddab1fc42c6ca698d4cff598eca1a701b51e2887b5508e69ffa5530281e8",
+    "start": 160,
+    "settings": {
+      "size": 0.4,
+      "crackle": 1.0
+    }
+  },
+  {
+    "sound": "fire",
+    "recorded_by": "National Park Service and MSU Acoustic Atlas",
+    "place": "Peale Cabin, Yellowstone National Park, Wyoming",
+    "license": "Public domain, U.S. National Park Service",
+    "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
+    "file": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLPealeCabinWoodstove20160914T15ms.mp3",
+    "sha256": "8df0e94fda0312e7de4f532e902f5388081fabdc62758abcf30b193c8c95e9c0",
+    "start": 1,
+    "settings": {
+      "size": 0.4,
+      "crackle": 0.8
+    }
+  },
+  {
+    "sound": "fire",
+    "recorded_by": "Piotrek Zyla",
+    "place": "A fireplace in Kłodzko, Poland",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_60408_69385",
+    "file": "https://archive.org/download/aporee_60408_69385/944ABWOJCIECHOWICEfireplacehissandcracklingat2119221201002.wav",
+    "sha256": "d9ef970f444a4e9ad776c9c41efd6f5f8dd83947024910b75cc935a1e7d5ed4f",
+    "start": 30,
+    "settings": {
+      "size": 0.2,
+      "crackle": 0.3
+    }
+  },
+  {
+    "sound": "fan",
+    "recorded_by": "severine.champeaux",
+    "place": "A bakery in Brussels, Belgium",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_17145_19956",
+    "file": "https://archive.org/download/aporee_17145_19956/Ventilator.wav",
+    "sha256": "b0313a9f0dd242439e1380de8c184ce28927e23a82d60d35fd5d31f33fad6ccd",
+    "start": 12,
+    "settings": {
+      "speed": 1.0
+    }
+  },
+  {
+    "sound": "fan",
+    "recorded_by": "maciej janasik",
+    "place": "Jeżycki Market, Poznań, Poland",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_51214_58449",
+    "file": "https://archive.org/download/aporee_51214_58449/fan20201004171457.mp3",
+    "sha256": "f7ea03439111f8b1c89e14bb5403713f59331a4ba5078cf7e4b4bdd385180188",
+    "start": 120,
+    "settings": {
+      "speed": 1.0
+    }
+  },
+  {
+    "sound": "fan",
+    "recorded_by": "alimertzeybek",
+    "place": "Straße des 17. Juni, Berlin, Germany",
+    "license": "Public Domain Mark 1.0",
+    "page": "https://archive.org/details/aporee_59479_68276",
+    "file": "https://archive.org/download/aporee_59479_68276/101026006.wav",
+    "sha256": "414bf4a466c81e9239d5e9fc5f766c4afd5f6f97e5498a55fa7d6a717973eab3",
+    "start": 60,
+    "settings": {
+      "speed": 0.0
+    }
+  }
+]

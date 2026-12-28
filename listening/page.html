@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Which one is real? A Timbrel listening test</title>
+<style>
+/* A tape box from the same studio as the console, with a paper label to write on. */
+:root {
+  color-scheme: dark;
+  --cream: #f4ead2;
+  --soot: #1b1511;
+  --faded: #6b5d4c;
+  --black: #15110e;
+  --amber: #ffb43c;
+  --red: #b3362b;
+  --lettering: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Bahnschrift, sans-serif;
+  font: 500 1.125rem/1.5 "Avenir Next", Avenir, Roboto, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  display: grid;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1rem;
+  place-items: center;
+  background: var(--black);
+}
+main {
+  width: min(100%, 38rem);
+  padding: 1.75rem;
+  background: var(--cream);
+  color: var(--soot);
+  border-top: 0.75rem solid var(--red);
+  border-radius: 4px;
+}
+h1 {
+  margin: 0 0 1rem;
+  font: 700 1.9rem/1.15 var(--lettering);
+}
+h1:focus { outline: none; }
+p { margin: 0 0 1rem; }
+p, li { text-wrap: pretty; }
+section > :last-child { margin-bottom: 0; }
+ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+a { color: inherit; }
+button {
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--soot);
+  border: 2px solid var(--soot);
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* A finger leaves no hover behind, so one clip never keeps a color that the other lacks. */
+@media (hover: hover) { button:hover:enabled { background: #3a2f27; } }
+button.on:enabled { color: var(--soot); background: var(--amber); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+button:disabled { color: var(--faded); background: none; border-color: #8f7f66; cursor: default; }
+.count { margin: 0 0 0.25rem; color: var(--faded); }
+.clips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; margin-bottom: 1.5rem; }
+.play { min-height: 5rem; font-size: 1.25rem; }
+/* The next pair is ready in a moment, so only a longer wait shows. */
+.play:disabled { transition: color 0s 0.15s, background-color 0s 0.15s, border-color 0s 0.15s; }
+progress { width: 100%; height: 0.4rem; appearance: none; background: #d9cbae; border: 0; }
+progress::-webkit-progress-bar { background: #d9cbae; }
+progress::-webkit-progress-value { background: var(--red); }
+progress::-moz-progress-bar { background: var(--red); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.actions button { min-width: 10rem; }
+summary { padding: 0.6rem 0; cursor: pointer; }
+.note { color: var(--faded); font-size: 1rem; }
+/* The same label tape as on the console. */
+.tape {
+  width: fit-content;
+  margin: 0 0 0.9rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.1rem;
+  background: #17120f;
+  color: var(--cream);
+  font: 700 1rem/1.4 var(--lettering);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  rotate: -0.7deg;
+}
+@media (max-width: 30rem) { main { padding: 1.25rem; } h1 { font-size: 1.65rem; } .clips { gap: 0.6rem; } }
+@media (max-height: 30rem) { .tape { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="tape">Timbrel</p>
+  <section id="welcome">
+    <h1 tabindex="-1">Which one is real?</h1>
+    <p>You will hear <span id="how-many"></span> pairs of sounds, ten seconds each. In every pair, one is a recording and a computer made the other from nothing. Say which one is the recording.</p>
+    <ul>
+      <li>Wear headphones, somewhere quiet.</li>
+      <li>It takes about 15 minutes. Keep this page open until the end.</li>
+      <li>Guess when you are not sure. A guess helps too.</li>
+    </ul>
+    <p>Set your volume first. This rushing noise should be easy to hear, and never loud.</p>
+    <div class="actions">
+      <button id="volume" type="button">Play the noise</button>
+      <button id="begin" type="button">Start the test</button>
+    </div>
+    <p class="note">Nothing you do here is sent anywhere. At the end you get a small file to send back yourself.</p>
+  </section>
+
+  <section id="pair" hidden>
+    <p class="count" id="count"></p>
+    <h1 tabindex="-1" id="question"></h1>
+    <div class="clips">
+      <button class="play" type="button">Play A</button>
+      <button class="play" type="button">Play B</button>
+      <progress max="1" value="0" aria-label="How far A has played"></progress>
+      <progress max="1" value="0" aria-label="How far B has played"></progress>
+      <button class="pick" type="button">A is real</button>
+      <button class="pick" type="button">B is real</button>
+    </div>
+    <p class="note">Listen to both, as often as you like. Then choose.</p>
+  </section>
+
+  <section id="end" hidden>
+    <h1 tabindex="-1">Thank you!</h1>
+    <p>Press “Save the file”, and send that file to the person who asked you. It holds your answers and nothing about you. Keep this page open until you have saved it.</p>
+    <div class="actions"><button id="save" type="button">Save the file</button></div>
+    <p id="score"></p>
+    <details>
+      <summary>Who made the recordings</summary>
+      <ul id="credits"></ul>
+    </details>
+  </section>
+</main>
+<script>
+"use strict";
+const TEST = "THE TEST";
+const find = (id) => document.getElementById(id);
+const sections = [find("welcome"), find("pair"), find("end")];
+const plays = [...document.querySelectorAll(".play")];
+const picks = [...document.querySelectorAll(".pick")];
+const bars = [...document.querySelectorAll("progress")];
+// How much of each clip has to play before an answer counts.
+const SECONDS_TO_HEAR = 3;
+
+// Every listener gets an order of their own, for the pairs and for the two halves of each.
+function shuffled(list) {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+const order = shuffled(TEST.pairs).map((pair) => ({ ...pair, realFirst: Math.random() < 0.5 }));
+const answers = [];
+let saved = false;
+const heard = [false, false];
+let context;
+let playing;
+let clips = [];
+
+function show(section) {
+  for (const other of sections) other.hidden = other !== section;
+  section.querySelector("h1").focus();
+}
+
+// Moves the bar, and unlocks the answers once enough of both clips has really played.
+function follow() {
+  const { began, buffer, side } = playing;
+  if (side === undefined) return;
+  const seconds = context.currentTime - began;
+  bars[side].value = seconds / buffer.duration;
+  if (seconds >= SECONDS_TO_HEAR) heard[side] = true;
+  for (const pick of picks) pick.disabled = !heard.every(Boolean);
+}
+
+function stop() {
+  if (!playing) return;
+  follow();
+  const { source, gain, button, label, side } = playing;
+  playing = undefined;
+  gain.gain.setTargetAtTime(0, context.currentTime, 0.01);
+  source.stop(context.currentTime + 0.1);
+  button.classList.remove("on");
+  button.textContent = label;
+  if (side !== undefined) bars[side].value = 0;
+}
+
+function play(buffer, button, side) {
+  stop();
+  // The browser may have put the page's sound to sleep since the last clip.
+  context.resume();
+  const source = new AudioBufferSourceNode(context, { buffer });
+  const gain = new GainNode(context);
+  source.connect(gain).connect(context.destination);
+  const now = { source, gain, buffer, button, label: button.textContent, side, began: context.currentTime };
+  source.onended = () => playing === now && stop();
+  source.start();
+  playing = now;
+  button.classList.add("on");
+  button.textContent = now.label.replace("Play", "Stop");
+  requestAnimationFrame(function move() {
+    if (playing !== now) return;
+    follow();
+    requestAnimationFrame(move);
+  });
+}
+
+function decode(text) {
+  const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+  return context.decodeAudioData(bytes.buffer);
+}
+
+// Both halves are ready before either can play, so that a wait gives nothing away.
+async function ask() {
+  const pair = order[answers.length];
+  find("count").textContent = `Pair ${answers.length + 1} of ${order.length}`;
+  find("question").textContent = `Which ${pair.sound} ${pair.sound === "crickets" ? "are" : "is"} real?`;
+  heard.fill(false);
+  for (const button of [...plays, ...picks]) button.disabled = true;
+  show(find("pair"));
+  try {
+    clips = await Promise.all((pair.realFirst ? [pair.real, pair.timbrel] : [pair.timbrel, pair.real]).map(decode));
+  } catch {
+    // A pair that cannot play is left out, so that the other answers still count.
+    order.splice(answers.length, 1);
+    next();
+    return;
+  }
+  for (const button of plays) button.disabled = false;
+}
+
+function next() {
+  if (answers.length < order.length) ask();
+  else finish();
+}
+
+function answer(side) {
+  stop();
+  const { pair, sound, realFirst } = order[answers.length];
+  answers.push({ pair, sound, real_first: realFirst, found_real: (side === 0) === realFirst });
+  next();
+}
+
+function finish() {
+  const right = answers.filter((one) => one.found_real).length;
+  find("score").textContent = `You found the recording in ${right} of ${answers.length} pairs. Guessing alone finds about half.`;
+  for (const pair of TEST.pairs) {
+    const link = document.createElement("a");
+    Object.assign(link, { href: pair.page, target: "_blank", rel: "noopener", textContent: pair.place });
+    const item = document.createElement("li");
+    item.append(`${pair.sound}: `, link, `, by ${pair.recorded_by}. ${pair.license}.`);
+    find("credits").append(item);
+  }
+  show(find("end"));
+}
+
+const listener = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0");
+function save() {
+  const results = JSON.stringify({ test: TEST.test, listener, answers }, null, 2);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([results], { type: "application/json" }));
+  link.download = `timbrel-listening-${listener}.json`;
+  link.click();
+  saved = true;
+}
+
+find("how-many").textContent = TEST.pairs.length;
+find("volume").addEventListener("click", async ({ currentTarget }) => {
+  if (playing) return stop();
+  context ??= new AudioContext();
+  const noise = await decode(TEST.noise);
+  if (!find("welcome").hidden) play(noise, currentTarget);
+});
+find("begin").addEventListener("click", () => {
+  // Browsers let a page make sound only after a click.
+  context ??= new AudioContext();
+  stop();
+  ask();
+});
+plays.forEach((button, side) =>
+  button.addEventListener("click", () => {
+    if (playing?.button === button) return stop();
+    play(clips[side], button, side);
+  }),
+);
+picks.forEach((button, side) => button.addEventListener("click", () => answer(side)));
+find("save").addEventListener("click", save);
+// Closing the page by accident would lose every answer.
+window.addEventListener("beforeunload", (event) => {
+  if (answers.length > 0 && !saved) event.preventDefault();
+});
+</script>
+</body>
+</html>
