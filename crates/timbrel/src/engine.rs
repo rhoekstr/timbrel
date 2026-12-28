@@ -28,7 +28,7 @@ struct Pending {
 /// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
 /// sounds do not fit at all, but room for as many as an app uses is enough for any of ours.
 ///
-/// All of its memory is inside it from the start: about 660 kilobytes, of which each layer takes
+/// All of its memory is inside it from the start: about 760 kilobytes, of which each layer takes
 /// 12 and each sound 3. While a program makes one, two or three copies can be on the stack, even
 /// on the way into a box, and a Windows program starts with a stack of only a megabyte. So let the
 /// compiler make it, and put it straight into a box:
@@ -143,7 +143,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.library.add(file, Origin::Added, self.slots_in_use()).map(|_| ())
     }
 
-    /// Makes sure that an instrument could start on a layer right now, and changes nothing.
+    /// Makes sure that an instrument could start on a layer right now, and starts nothing.
     /// `settings` are its own, and those that [`Command::Set`] can change for any sound. So a song
     /// can check all of its parts before the first one starts.
     ///
@@ -298,7 +298,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.pending_count = 0;
         (self.refused, self.broken) = (0, 0);
         self.harmony = Harmony { key: 0.0, scale: 0.0 };
-        self.echo = Echo::new(0.5);
+        self.echo.start_over(0.5);
         self.volume = Glide::at(1.0);
         self.limiter = Limiter::new();
     }

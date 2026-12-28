@@ -472,7 +472,16 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   };
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const [power, text] = [page.querySelector("#song-on"), page.querySelector("#song-text")];
+  // Until everything that was fetched has been read, which takes longer on some machines.
+  let busy = 0;
+  const { instantiate } = WebAssembly;
+  t.after(() => Object.assign(WebAssembly, { instantiate }));
+  WebAssembly.instantiate = (...given) => {
+    busy += 1;
+    return instantiate(...given).finally(() => (busy -= 1));
+  };
   const settle = async () => {
+    for (let turn = 0; turn < 50 || busy > 0; turn++) await new Promise(setImmediate);
     for (let turn = 0; turn < 50; turn++) await new Promise(setImmediate);
   };
   const change = async (part, values) => {

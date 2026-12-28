@@ -67,6 +67,15 @@ impl Echo {
         }
     }
 
+    /// Becomes a new one, in place. Another beside it may not fit on the stack.
+    pub(crate) fn start_over(&mut self, space: f32) {
+        self.memory.fill(0.0);
+        (self.positions, self.lows) = ([0; LINES], [0.0; 2]);
+        (self.returns, self.softened) = ([0.0; LINES], [0.0; LINES]);
+        (self.space, self.input_gain) = (Glide::at(space), Glide::at(0.0));
+        (self.frames_to_update, self.quiet_frames) = (0, LENGTHS[LINES - 1]);
+    }
+
     pub(crate) fn set_space(&mut self, space: f32) {
         self.space.go_to(space, SETTING_UPDATES);
     }

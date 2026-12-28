@@ -7,6 +7,8 @@ impl Echo {
         Self
     }
 
+    pub(crate) fn start_over(&mut self, _space: f32) {}
+
     pub(crate) fn set_space(&mut self, _space: f32) {}
 
     pub(crate) fn is_over(&self) -> bool {
