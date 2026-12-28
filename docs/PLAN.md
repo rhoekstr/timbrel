@@ -122,7 +122,7 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.4a Scene files: which sounds play together, and their settings | A file gives the same samples as the commands it stands for, in Rust, Python and the browser. Broken files give a clear message. The console saves and opens them. Done: see [the format](FORMAT.md) |
 | 1.4b Sound files: how one sound is made | Every built-in sound is a file, read in the same way as one from outside. An app can add its own in Rust, Python and the browser, and the console has a box for it. Done: see [the format](SOUNDS.md) |
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings. Done, in `crates/timbrel/tests/eight_hours.rs` |
-| 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
+| 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file. Done: see [the listening test](LISTENING.md) |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
 
 **The console** replaces the plain test page. Robert asked for it on December 26: a page with a switch or knob for every setting the library has, play and stop, an oscilloscope, a spectrum analyzer with bouncing bars, and a readout of the Python code that makes the same sound. It began as an army field radio. Robert found that too harsh, so now it is the mixing desk of a punk studio: chipped enamel, a color for each sound, and a dingy placard for a name. Its lamps say whether it is on, whether there is a signal, whether the limiter is holding the mix back, which sounds are on, and whether the Python still matches. On a wide screen the left side has Play and Stop, the seed, the volume, space, key and scale of the whole mix, the screens, the Python and the links, and the right side has a box for each sound, with its dials and a switch that suits it. The two scroll separately, so the scope and the spectrum stay in view. The other two screens scroll with the Python. Phones and narrow windows have a layout of their own, with the first two screens pinned at the top unless the phone is on its side. Two more screens show the pitches of the last ten seconds or the last minute, and how loud the sound is in each ear. It is published at <https://timbrel.awrylabs.com/>. **No sound or setting is finished until it is on the console.** It is a workbench that shows everything.
@@ -138,6 +138,16 @@ Moving them changed nine of the thirteen by rounding in the last bit, at most 1.
 **To settle before the format reaches 1.0:** whether an app can ask for as much of a scene as this version understands, with a list of what was skipped. Today one mistake refuses the whole file, which is what catches a slip in spelling. An app that shares scenes will want this, and should help decide what it does.
 
 **Recordings** for the listening test must be public domain or CC0. They stay out of the repository, with a list of sources and licenses in it.
+
+**What the recordings already say.** Making the pairs meant measuring Timbrel against 21 real recordings, before anyone has listened. Each of these can be a change to a sound's file, once Robert has heard the pairs:
+
+| Sound | Against the recordings |
+| --- | --- |
+| Wind | Too bright. Above 3,000 Hz it has 5 to 20 decibels more than any of the three, at every strength |
+| Rain, stream | The balance of low and high is close, mostly within 3 decibels. But both are too even. In real ones, a few single drops and splashes in ten seconds stand 20 to 30 decibels above the rest, and ours stop at about 18 |
+| Fire | The number of crackles can be matched. Real fires have more of a low roar, and their loudest cracks are sharper |
+| Crickets | One recorded cricket has four pulses a chirp, about 50 milliseconds apart, twice a second. One of ours does nearly the same |
+| Surf, fan | Close below 3,000 Hz. Ours are brighter above it than most of the recordings |
 
 **Gate:** the PRD's phase 1 table, with the changes above.
 

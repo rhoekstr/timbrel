@@ -624,3 +624,45 @@ The small one is built for size, so each of its layers takes about twice as long
 | Run the tests with parts left out as well | They play all kinds of sounds. Every part is compiled alone on each push, and the small web engine is played against the full one |
 | Let a new sound take the place of its older version when the engine is full | The old one has to stay until the new one proves right. The help says that there has to be room for both |
 | Allow unused code where scenes are left out, in place of a condition | It would hide code that really is unused |
+
+## The listening test, December 28, 2026
+
+Six reviewers read and tried the listening test: 21 pairs of a real recording and Timbrel, on one page that can be sent to people. The engine did not change.
+
+### Fixed
+
+| Found | Fixed |
+| --- | --- |
+| Two recordings were the same on both sides, and Timbrel never is. With headphones, that gives it away. Two reviewers measured it separately | Both halves of every pair play one side in both ears |
+| Two of our three fires had no crackle at all, against recordings with 15 and 76 crackles. The search for settings had compared only how loud each band of pitch was | It counts the crackles too. The three fires now have about as many as their recordings |
+| The hiss behind two of the crickets was up to 21 decibels too bright | Set again by its lowest and highest bands. All three are now within 2 decibels of their recordings above 8,000 Hz |
+| Closing the page at the end, or opening a link to a recording there, lost all 21 answers without a warning | It warns until the answers are saved, and links open in a new tab |
+| If the browser had put the page's sound to sleep, answers counted without anything being heard | Playing wakes the sound, and the answers unlock after three seconds of each clip have really played |
+| One clip that could not be read would have ended the test | That pair is left out, and the rest counts |
+| "Play the noise" and then "Start the test" at once played the noise over the first pair | It plays only on the first screen |
+| The Tab key reached "B is real" sooner than "A is real", and on a phone a pressed button could stay a different color from its twin | Both sides are the same for keys and for touch |
+| A damaged or edited file of answers was counted wrongly, or stopped the tally without saying which file it was | Each file is checked and named. Two different files from one listener are refused |
+| A download stopped halfway left a broken file that blocked every later run | It is moved into place when it is whole |
+| The guide's commands failed on a new Mac, and it gave the wrong size for the download | Commands that make their own Python, and the measured size |
+
+Also done: the buttons no longer move or blink between pairs, a playing clip keeps its letter, a strip of label tape ties the page to the console, and names say what they hold. The table of scores for each sound and a list of seven questions are gone.
+
+### Measured
+
+| | |
+| --- | --- |
+| Making the page, with the recordings already here | 6 seconds |
+| The page | 12 MB |
+| Two clips ready to play | 20 milliseconds, 42 at most |
+| Loudness of two halves of a pair | Within 0.1 decibels |
+| MP3 quality | 160 kilobits a second for one side. That is about 320 for two, where the reviewer's estimate put the errors well below what can be heard, equally for both halves. Not measured again for one side |
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| The page's own audio player in place of Web Audio, to save 20 lines | Stopping a clip would click, and the two halves could become ready at different times |
+| Match real peaks by making our cracks and drops louder | That changes a sound, so it waits for Robert's ears. The plan lists what the recordings say |
+| Commit the search that chose the settings | It was used once. Its result is in clips.json. **Look again** when sounds are tuned against recordings |
+
+Not checked: Safari, Firefox, and whether a bird or a voice is in one of the calm stretches. Someone has to listen to all 21 pairs once.

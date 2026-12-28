@@ -2,7 +2,7 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [The plan](docs/PLAN.md)
+[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
 
 **Early days.** Eleven sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
