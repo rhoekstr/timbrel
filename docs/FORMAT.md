@@ -1,6 +1,6 @@
 # The scene file
 
-A scene file says which sounds play together, and how. It is JSON, so any program can write one. It holds settings and never code or recordings.
+A scene file says which sounds play together, and how. It is JSON, so any program can write one. It holds settings and never code or recordings. How one sound is made is a file of its own: [the sound file](SOUNDS.md).
 
 ```json
 {
@@ -22,6 +22,8 @@ All the sounds fade in together at the start, and play until the program stops. 
 | Python | `Engine.open("night.json")`, or `Engine.from_scene(contents)` for bytes |
 | JavaScript | `startTimbrel({ scene: text })` from `web/timbrel.js` for the speakers, or `Engine.fromScene(wasm, bytes)` from `web/engine.js` for samples |
 | Rust | `Engine::new(0)`, and then `engine.open_scene(bytes)?` |
+
+**A scene can name sounds of your own.** Give their files as well: `Engine.open("night.json", sounds=[file])` in Python, `startTimbrel({ scene, sounds: [file] })` in JavaScript, or `add_sound` before `open_scene` in Rust. The scene holds only the name, so keep the two files together.
 
 **The same file gives the same samples** in all three, on every platform. A later version of Timbrel may improve a sound, and then the same file plays the improved one. [Getting an earlier sound back](OLD-SOUNDS.md) says what can be undone.
 
@@ -68,8 +70,9 @@ Every sound needs its `sound`, its `level` from 0 to 1, and all of its own setti
 | `strings` | `tune` from 0 to 3, `tempo` from 40 to 200 beats a minute, `melody`, `touch`, `timing` |
 | `tone` | `hertz` from 20 to 20000 |
 | `noise` | None |
+| One of yours | Those in its file |
 
-Those without a range here run from 0 to 1. `tune` and `scale` are rounded to a whole number, and everything else can have a fraction. Turn the dials on the [console](https://timbrel.awrylabs.com/) to hear what each does. Its Python shows their names as they are written here.
+Those without a range here run from 0 to 1. The sound's own file has the range of each, and what it does. `tune` and `scale` are rounded to a whole number, and everything else can have a fraction. Turn the dials on the [console](https://timbrel.awrylabs.com/) to hear what each does. Its Python shows their names as they are written here.
 
 Any sound can also have these:
 
@@ -90,6 +93,7 @@ Any sound can also have these:
 Save scene writes every setting of the sounds that are on. Open scene sets the dials from a file, with a few limits:
 
 - There is one box for each sound, so it refuses a scene that has a sound twice.
+- A sound of your own has to be in use in its box, which holds one.
 - Each sound has a layer of its own there, so a file with other layers gets other drops and chirps.
 - Loops stop at 60 seconds, and some dials stop only at whole numbers.
 - `about` and `app` are gone if you save again.

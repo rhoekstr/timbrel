@@ -18,7 +18,7 @@ Timbrel is a Rust library that makes sound from code instead of playing recordin
 
 ### Design
 
-**4. Read files outside the audio thread.** The PRD bans allocation in the audio path but does not say where a web page parses its files. If the worklet does it, adding a layer can cause a dropout. Instead the page runs a second copy of the same WebAssembly module, which checks the file and turns it into a flat block of numbers. The worklet copies that block into memory it already owns.
+**4. Read files where they are played.** The PRD bans allocation in the audio path but does not say where a web page parses its files. The first plan was a second copy of the engine that reads them outside the audio thread. It turned out not to be needed: the reader claims no memory, and a sound file takes it about 50 microseconds of the 2,667 that a block has. The page does run a second copy to check a file, so that a mistake is found before anything stops.
 
 **5. Give every event its own seed.** An exact loop needs event 12 to sound the same on every pass, whatever else is playing. That only works if each event's randomness comes from its own number, and adding it later would change every sound. It goes in from the start.
 
@@ -64,23 +64,20 @@ The first row covers a gap the PRD names, that nobody had compared an Apple chip
 
 ## Where the repository is heading
 
-Today only the first three crates, `python/`, `web/`, `scenes/`, `scripts/`, `tests/`, `docs/` and `.claude/agents/` exist, and the engine has only what today's sounds and its own mixer need. The rest arrives with the phase that needs it. A crate, its web and Python versions and the console change together, so they share one repository.
+Everything here exists but `crates/timbrel-c/`, which arrives with the phase that needs it. A crate, its web and Python versions and the console change together, so they share one repository.
 
 ```
 crates/timbrel/        the engine: no dependencies, no standard library
-  math, random         own sine, exponent, square root; seeded generators
-  blocks/              noise, filters, envelopes, oscillators, resonators
-  events/              random timing, drift, colonies; patterns from 1b
-  voices, mixer        voice pool, distance, shared echo, limiter
-  format/              JSON reader, checks, conversion to flat blocks
+  sounds/              the built-in sounds, the same kind of file people can write
+  src/                 the reader of sound and scene files, the player, the mixer
 crates/timbrel-wasm/   hand-written bridge, no wasm-bindgen
 crates/timbrel-py/     PyO3 bindings
 crates/timbrel-c/      C interface, which the Swift version will call
 python/timbrel/        Python package and type hints
 web/                   worklet, JavaScript interface, console
-sounds/  scenes/       built-in files, the same kind people can write
+scenes/                example scenes
 tests/golden/          expected fingerprints of rendered sound
-docs/                  this plan, the format, decisions
+docs/                  this plan, both file formats, reviews
 .claude/agents/        instructions for reviewers, such as the one for the console's look
 ```
 
@@ -113,7 +110,7 @@ With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does
 
 Rain came first, so that Robert could judge one sound before the others copied its parts. It brought its own filters, exponent and drift. Crickets and brown noise followed. The mixer (1.2) is the part of the engine that puts each sound somewhere from left to right, near or far, in one echo they all share, under a limiter that keeps the whole mix from breaking up. The other building blocks came with the sounds that needed them.
 
-**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. Until sound files exist, each sound is plain Rust.
+**The order changed on December 26.** Robert asked for the remaining sounds to be built overnight, so that he can judge them all in one morning. So 1.5 now comes before 1.4, and the first listening stop covers all ten sounds instead of three. This also helps the file format: ten sounds say more about what it needs than three. At first each of them was plain Rust.
 
 | Step | Done when |
 | --- | --- |
@@ -123,7 +120,7 @@ Rain came first, so that Robert could judge one sound before the others copied i
 | 1.5 Wind, surf, stream, fire, fan, drone and chimes in plain Rust | Each one is on the console and ready to hear. Done |
 | **Listen 1** | **Robert says keep, change or drop for each. Done on December 27: he keeps all ten** |
 | 1.4a Scene files: which sounds play together, and their settings | A file gives the same samples as the commands it stands for, in Rust, Python and the browser. Broken files give a clear message. The console saves and opens them. Done: see [the format](FORMAT.md) |
-| 1.4b Sound files: how one sound is made | All eleven sounds move to files with their fingerprints unchanged |
+| 1.4b Sound files: how one sound is made | Every built-in sound is a file, read in the same way as one from outside. An app can add its own in Rust, Python and the browser, and the console has a box for it. Done: see [the format](SOUNDS.md) |
 | 1.6 Eight-hour checks, run nightly | No clicks, NaNs, repeats or drift away from the settings. Done, in `crates/timbrel/tests/eight_hours.rs` |
 | 1.7 Listening test page | Loudness-matched pairs in random order, with results saved to a file |
 | **Listen 2** | **Five people take the test. Robert judges noise, chimes and drone** |
@@ -132,7 +129,11 @@ Rain came first, so that Robert could judge one sound before the others copied i
 
 **Links carry the settings.** Robert asked for this on December 26. "Copy link" puts the seed, the settings of the whole mix, and every switched-on sound after the `#`, a part of the address browsers never send to a server. A link never plays by itself, and values out of range are held to the range. It starts with a version number, so old links can still be understood if the format changes. A link keeps settings, not samples: if a sound is improved later, the same link plays the improved one. Robert decided on December 27 that Timbrel keeps no old versions of its sounds. When settings can bring an earlier one back, [this page](OLD-SOUNDS.md) says how.
 
-**Scene files came before sound files.** Step 1.4 covers two kinds of file, and Robert asked to start on December 27. A scene names the sounds it wants, so it is small, useful at once, and ready to name sounds from files later. Sound files are the hard half: ten sounds with parts of their own have to be described without changing one bit. One reader, in the engine, serves Rust, Python and the browser, so they cannot disagree about a file. It claims no memory, and it runs before the first block, so change 4 above is not needed yet.
+**Scene files came before sound files.** Step 1.4 covers two kinds of file, and Robert asked to start on December 27. A scene names the sounds it wants, so it is small, useful at once, and ready to name sounds from files later. Sound files are the hard half: ten sounds with parts of their own have to be described without changing one bit. One reader, in the engine, serves Rust, Python and the browser, so they cannot disagree about a file. It claims no memory, and it runs before the first block, which is why change 4 above came out as it did.
+
+**The engine knows no sound by name.** Robert decided this on December 27: the package should be made of sound files entirely, set up just as someone outside would provide them. So the engine has a small language of formulas, and all thirteen sounds are written in it. No sound has a building block made only for it. `add_sound` takes a file from anyone, and the built-in ones go through the same door. A file is checked in full before it plays, down to how long it could take, so a wrong one cannot stop the sound.
+
+Moving them changed nine of the thirteen by rounding in the last bit, at most 1.8 parts in 10 million, which is 140 dB below the music. Tone, noise, brown noise and the fan are the same to the last bit. It also made them slower to work out, two to six times for most. Robert accepted both. Finding ways to make them quicker is worth trying in each review, and not essential: the heaviest mix of all takes a seventh of the time there is.
 
 **To settle before the format reaches 1.0:** whether an app can ask for as much of a scene as this version understands, with a list of what was skipped. Today one mistake refuses the whole file, which is what catches a slip in spelling. An app that shares scenes will want this, and should help decide what it does.
 
@@ -159,6 +160,31 @@ Robert asked on December 27 to go on with the library, before his verdicts on th
 **Timing** wanders the way a person's does. Six slow wanderings add up, the quickest new at each note and the slowest new every 32 notes, so a late note is mostly followed by late ones. The beat underneath never moves.
 
 Left for later: several sets of strings that share a tempo and wander together, and tunes of your own. Tunes of your own need a place in a file.
+
+## Next: an engine in parts
+
+Robert asked for this on December 27: an app that only needs simple sounds should not have to carry what music needs. This is where the room goes today, in the web version:
+
+| | Download, compressed | Memory |
+| --- | --- | --- |
+| All of it | 130 KB | 438 KB |
+| The echo | 1 KB | 127 KB |
+| Each of the 16 layers | 0 | 12 KB |
+| Room for sounds that have been read | 0 | 67 KB |
+| The files of the drone, chimes and strings | 3 KB | 0 |
+| Scene files | 6 KB | 0 |
+| The reader of sound files | 40 KB | 0 |
+| Being built for speed, not size | 30 KB | 0 |
+| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **93 KB** | **119 KB** |
+
+So music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, and the split has to be ready before they come.
+
+1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them.
+2. **An app chooses its parts when it builds.** `echo`, `scenes` and each group of built-in sounds become Cargo features, all on unless switched off. An app with its own sounds can leave ours out. Every sound that stays has the same samples as in the full engine, and a test compares them.
+3. **An app chooses its size.** How many layers and sounds there is room for becomes part of the engine's type, with 16 and 32 as they are now.
+4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
+
+Steps 2 and 3 are done when the small one above is built on every push, so it cannot grow by accident.
 
 ## Later: a realism round
 

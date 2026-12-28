@@ -2,11 +2,12 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [The plan](docs/PLAN.md)
+[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [The plan](docs/PLAN.md)
 
 **Early days.** Eleven sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
 - **Same seed, same sound.** That holds within one version, and [a page](docs/OLD-SOUNDS.md) says what changed since earlier ones. Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
+- **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone can also loop, with the same samples each time before any echo. And the strings can play a tune the same way every time or a little differently, like a person.
 - **Private by design.** No server, no tracking, no recordings.
 
@@ -24,11 +25,11 @@ That builds everything, runs every test, and puts the Python package in `.venv`.
 from timbrel import Engine
 
 engine = Engine(seed=7)
-engine.start_rain(0, intensity=0.45, distance=0.1, level=0.8)
-engine.start_crickets(1, count=12, temperature=20, level=0.4)
+engine.start(0, "rain", intensity=0.45, distance=0.1, level=0.8)
+engine.start(1, "crickets", count=12, temperature=20, level=0.4)
 engine.set(1, "pan", 0.4)
 engine.set(1, "echo", 0.5)
-engine.start_surf(2, size=0.6, level=0.5)
+engine.start(2, "surf", size=0.6, level=0.5)
 engine.set(2, "distance", 0.3)
 engine.set(2, "loop", 45)
 engine.render(seconds=60).save("night.wav")
@@ -50,7 +51,8 @@ python3 -m http.server --bind 127.0.0.1 --directory web/dist
 
 | Folder | What it does |
 | --- | --- |
-| `crates/timbrel` | Makes every sound. Start here to change one |
+| `crates/timbrel/sounds` | How each sound is made. Start here to change one |
+| `crates/timbrel/src` | Reads those files and plays them |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
 | `crates/timbrel-wasm`, `web` | Does the same for a web page, and holds the console |
 | `scenes` | Example scene files |
