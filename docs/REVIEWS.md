@@ -558,3 +558,69 @@ Tone, noise, brown noise and the fan give the same samples as before to the last
 | Four voices at a time with instructions that work on four numbers in the web engine | Robert has yet to decide on that |
 | Work out two or three voices one by one in the web engine | Faster drones, slower downpours, more code |
 | Leave out `sign`, and starting one voice by its number | Short, and a sound of your own may want them |
+
+### After the first push
+
+It was pushed twice before it could be published, because GitHub's checks found what no reviewer had: making an engine needs too much stack.
+
+| Found | Fix |
+| --- | --- |
+| A test that made several engines overflowed the 2 MB that a test gets on all four systems. It had passed here with little to spare | Tests get 8 MB |
+| On Windows, a program starts with 1 MB, and an unoptimized build made two or three copies of the engine there. Even the examples in the help failed | The compiler makes the engine, straight into a box, and the new `start_over` gives it its seed. The help shows how, and Python and the web engine do the same. The examples pass here on half a megabyte |
+
+## An engine in parts, December 27, 2026
+
+Five separate reviewers. The page looks the same, so nobody reviewed the look. None found a wrong sample, a panic or a loud noise. One played small engines and usual ones side by side at random, in eight sizes and 25 seeds each, and they never differed.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| Ask `build-small.sh` for 8 layers, as the README invited you to, and the web engine crashed as it was made. It was built on the stack first | It starts over in place, which takes no stack at all. No size needs more than 30 KB now, up to 128 layers |
+| An engine with room for 6 sounds forgot four of them when the fifth came, though all six fit. Each was then read again when it next started, up to a millisecond on the audio thread | It forgets sounds only when the new one really does not fit |
+| A megabyte of stack was set aside in the web engine, and never used | It gets 64 KB |
+| The help said that leaving out the echo changes no samples | Sounds that send something to the echo do change. It says so |
+| The line for `Cargo.toml` in the help did not work, because Timbrel is not on crates.io yet | It names the repository |
+| "There is no room for another sound" was also the answer of an empty engine that was too small | "There is not enough room for this sound". The help says how much room sounds take |
+| An engine with room for no sounds could be made | It does not compile |
+| `with_room(7)` read as room for 7, but 7 is the seed. `MAX_LAYERS` was no longer the most | `with_seed`, `USUAL_LAYERS` and `USUAL_SOUNDS` |
+| The code that all files share knew what can be wrong with a scene, in six separate conditions | `scene.rs` knows it, and one condition is left |
+| Nothing tested a small engine that is crowded and busy, or that asks for an echo it lacks | Both are tested |
+| The format page gave limits that hold only for a usual engine | It says what holds for others |
+
+Also removed: comments that repeated the help, a second example, a setting that did nothing, and an error that was worked out twice. New tests hold a sound to its limits on formulas and numbers.
+
+### Measured
+
+| | Before | After |
+| --- | --- | --- |
+| Web engine, compressed | 132 KB | 125 KB |
+| Web engine, memory of a page | 1,664 KB | 704 KB |
+| Small web engine, compressed | | 90 KB |
+| Small web engine, memory of a page | | 320 KB |
+
+Two cuts by the performance reviewer made both smaller without changing a sample: letting the compiler see the whole web engine at once, and one copy of the code that looks up names in a file.
+
+One block in the web engine, in microseconds, with 16 layers, or 4 in the small one. A block has 2,667.
+
+| Average and slowest | Before | After | Small |
+| --- | --- | --- | --- |
+| Downpours | 287 and 402 | 238 and 267 | 125 and 162 |
+| Crickets | 361 and 565 | 346 and 528 | 226 and 410 |
+| Streams | 349 and 408 | 352 and 421 | 222 and 294 |
+| Fires | 94 and 107 | 67 and 80 | 32 and 48 |
+| Drones | 394 and 471 | 388 and 410 | |
+
+The small one is built for size, so each of its layers takes about twice as long. The worst found for it, crickets with 64 new settings in every block, takes 1,412 on average and 1,797 at most. Outside the web, nothing changed by more than chance: 0.3% over 22 mixes.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Let the compiler see everything at once outside the web too | Rain and fire get faster, but streams 8% slower, crickets 5% and drones 4% |
+| Work out rare formulas for one voice at a time, to save 1.8 KB | Wind and surf get 13% slower outside the web |
+| Write our own reader of numbers, to save 14 KB | It has to round every number exactly right. Still the largest cut left. **Look again** if a page needs less than 90 KB |
+| A linker flag that saves another 0.9 KB | Hard to explain for 1% |
+| Run the tests with parts left out as well | They play all kinds of sounds. Every part is compiled alone on each push, and the small web engine is played against the full one |
+| Let a new sound take the place of its older version when the engine is full | The old one has to stay until the new one proves right. The help says that there has to be room for both |
+| Allow unused code where scenes are left out, in place of a condition | It would hide code that really is unused |
