@@ -73,6 +73,7 @@ let changeAddress;
 /** What the page told the engine since it was opened, and at last that it closed it. */
 let told;
 
+globalThis.OffscreenCanvas = Part;
 const page = Object.assign(new Part(), { createElement: () => new Part(), body: new Part() });
 Object.assign(globalThis, {
   document: page,
@@ -340,7 +341,7 @@ test("a scene file sets the controls once the sound has faded, and a wrong one c
   assert.deepEqual(steps, [], "the echo is still fading");
   await pass(t, 50);
   assert.equal(steps[0], "Opened usual.json");
-  assert.match(steps[1], /^#v=1&seed=7&.*&rain\.intensity=0\.45&/);
+  assert.match(steps[1], /^#seed=7&.*&rain\.intensity=0\.45&/);
   assert.equal(steps[2], "reload");
 
   steps = [];

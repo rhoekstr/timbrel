@@ -73,7 +73,7 @@ engine.start(15, "old_fridge", hum=60, rattle=0.4, level=0.5)
 sound = engine.render(seconds=10)
 sound.save("timbrel.wav")`,
   );
-  assert.equal(linkFor(state), "#v=1&seed=7", "a link has no room for the file");
+  assert.equal(linkFor(state), "#seed=7", "a link has no room for the file");
   assert.throws(() => ownSound(FIRST_SOUND.replace("old_fridge", "rain")), /there is a box for rain already/);
 });
 
@@ -111,7 +111,7 @@ sound = engine.render(seconds=10)
 sound.save("timbrel.wav")`,
   );
   const link = linkFor(state);
-  assert.match(link, /^#v=1&seed=7&volume=0\.7&space=0\.9&rain\..*&rain\.pan=-0\.4&crickets\..*&crickets\.echo=0\.5$/);
+  assert.match(link, /^#seed=7&volume=0\.7&space=0\.9&rain\..*&rain\.pan=-0\.4&crickets\..*&crickets\.echo=0\.5$/);
   state.sounds[1].place.pan = 0;
   assert.deepEqual(stateFromLink(link), state, "all but the sound that was off");
 });
@@ -183,21 +183,13 @@ test("a link brings back the same settings", () => {
   state.sounds[2].settings.hertz = 3_520;
   assert.equal(
     linkFor(state),
-    "#v=1&seed=99&rain.intensity=0.72&rain.distance=0.1&rain.level=0.8&tone.hertz=3520&tone.level=0.15",
+    "#seed=99&rain.intensity=0.72&rain.distance=0.1&rain.level=0.8&tone.hertz=3520&tone.level=0.15",
   );
   assert.deepEqual(stateFromLink(linkFor(state)), state);
 });
 
-test("a link from before the key and scale moved still has them", () => {
-  const { master, sounds } = stateFromLink("#v=1&seed=7&drone.key=9&drone.warmth=0.4&chimes.pace=0.3&chimes.scale=1");
-  assert.deepEqual([master.key, master.scale], [9, 1]);
-  assert.deepEqual(sounds.filter(({ on }) => on).map(({ kind }) => kind.name), ["drone", "chimes"]);
-  for (const [link, name] of [["#v=1&drone.key=2", "drone"], ["#v=1&chimes.scale=1", "chimes"]]) {
-    const playing = stateFromLink(link).sounds.filter(({ on }) => on);
-    assert.deepEqual(playing.map(({ kind }) => kind.name), [name], link);
-  }
-  assert.equal(stateFromLink("#v=1&key=3&drone.key=9").master.key, 3, "the newer one wins");
-  assert.equal(stateFromLink("#v=1&key=5.6").master.key, 6, "between two notes is out of tune");
+test("the key in a link is one that there is", () => {
+  assert.equal(stateFromLink("#seed=7&key=5.6").master.key, 6, "between two notes is out of tune");
 });
 
 test("the engine starts in the key and scale that the console shows", () => {
@@ -227,13 +219,13 @@ test("a hostile link cannot leave the allowed ranges", () => {
       [...kind.settings, ...placeSettings(kind)].map((setting) => `${kind.name}.${setting.name}=${value}`),
     );
     words.push(...MASTER.map(({ name }) => `${name}=${value}`));
-    const state = stateFromLink(`#v=2&seed=${value}&__proto__.level=1&whale.level=1&${words.join("&")}`);
+    const state = stateFromLink(`#seed=${value}&__proto__.level=1&whale.level=1&${words.join("&")}`);
     assert.ok(state.sounds.every(({ on }) => on));
     for (const command of startCommands(state)) engine.send(command);
     new Engine(bytes, state.seed);
   }
-  for (const blank of ["", "+", "x"]) assert.equal(stateFromLink(`#v=1&seed=${blank}`).seed, 7);
-  assert.equal(stateFromLink("#v=1&rain.level=7").sounds[0].settings.level, 1);
+  for (const blank of ["", "+", "x"]) assert.equal(stateFromLink(`#seed=${blank}`).seed, 7);
+  assert.equal(stateFromLink("#seed=7&rain.level=7").sounds[0].settings.level, 1);
 });
 
 test("one finger turns a knob, up or right for more, and the middle does nothing", () => {

@@ -280,10 +280,8 @@ function createHistory(canvas) {
   };
 }
 
-/** A pen for a canvas that is not on the page. Older browsers have no `OffscreenCanvas`. */
-function hiddenPen(width, height) {
-  return Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
-}
+/** A pen for a canvas that is not on the page. */
+const hiddenPen = (width, height) => new OffscreenCanvas(width, height).getContext("2d");
 
 /** 256 colors that run evenly through the ones given, as red, green, blue and alpha. */
 function heatColors(stops) {

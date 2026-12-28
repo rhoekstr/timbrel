@@ -319,18 +319,12 @@ export function pythonFor(state) {
   ].join("\n");
 }
 
-/** Settings of the whole mix, and the sound that each belonged to until December 27, 2026. */
-const FORMER_NAMES = [["key", "drone.key"], ["scale", "chimes.scale"]];
-
-/** Changes only if old links can no longer be read. New sounds and settings are fine. */
-const LINK_VERSION = "1";
-
 /**
  * The part of a web address after the #, which browsers never send to a server. It leaves out a
  * sound that you wrote, because whoever opens the link would not have its file.
  */
 export function linkFor({ seed, master, sounds }) {
-  const words = new URLSearchParams({ v: LINK_VERSION, seed });
+  const words = new URLSearchParams({ seed });
   for (const [setting, value] of changed(MASTER, master)) words.set(setting, value);
   for (const { kind, on, settings, place } of sounds) {
     if (!on || kind.file) continue;
@@ -370,7 +364,7 @@ export function linkForScene(text, own) {
   const { seed, mix = {}, sounds: written } = JSON.parse(text);
   // Under a second means never. The dial would round it up to every second.
   const sounds = written.map((sound) => (sound.loop < 1 ? { ...sound, loop: 0 } : sound));
-  const words = new URLSearchParams({ v: LINK_VERSION, seed, ...mix });
+  const words = new URLSearchParams({ seed, ...mix });
   for (const { sound, layer: _, ...values } of sounds) {
     if (words.has(`${sound}.level`)) {
       throw new Error("it has the same sound twice, and this page has one box for each");
@@ -406,27 +400,23 @@ function readSettings(words, prefix, settings, values) {
 }
 
 /**
- * The settings in a link, or the usual ones if it has none. Anyone can write a link, so
+ * The settings in a link, or the usual ones if it has no seed, as none of ours lacks one. Anyone can write a link, so
  * only names on the console are looked up, and every value is held to its range.
  */
 export function stateFromLink(link, own) {
   const state = firstState(own);
   const words = new URLSearchParams(link.slice(1));
-  if (!words.has("v")) return state;
+  if (!words.has("seed")) return state;
 
-  const seed = Number(words.get("seed")?.trim() || NaN);
+  const seed = Number(words.get("seed").trim() || NaN);
   if (Number.isSafeInteger(seed) && seed >= 0) state.seed = seed;
-  for (const [setting, former] of FORMER_NAMES) {
-    if (words.has(former) && !words.has(setting)) words.set(setting, words.get(former));
-  }
   readSettings(words, "", MASTER, state.master);
   for (const sound of state.sounds) {
     const prefix = `${sound.kind.name}.`;
     // Both are read before either is asked about, so that `||` cannot skip one.
     const hasSettings = readSettings(words, prefix, sound.kind.settings, sound.settings);
     const hasPlace = readSettings(words, prefix, placeSettings(sound.kind), sound.place);
-    const hasFormer = FORMER_NAMES.some(([, former]) => former.startsWith(prefix) && words.has(former));
-    sound.on = hasSettings || hasPlace || hasFormer;
+    sound.on = hasSettings || hasPlace;
   }
   return state;
 }
