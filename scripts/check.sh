@@ -8,8 +8,13 @@ cargo fmt --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked --package timbrel-wasm --target wasm32-unknown-unknown -- -D warnings
 cargo test --locked --package timbrel
+# Each part of the engine has to build without the others. The tests need all of them.
+for parts in "" echo scenes noises nature music; do
+  cargo clippy --locked --package timbrel --no-default-features --features "$parts" -- -D warnings
+done
 
 ./scripts/build-web.sh
+./scripts/build-small.sh
 (cd web && node --test)
 
 [ -d .venv ] || python3 -m venv .venv
