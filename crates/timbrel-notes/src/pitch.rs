@@ -36,6 +36,11 @@ pub(crate) fn hertz(text: &str) -> Result<f32, String> {
     }
 }
 
+/// Whether a song can have this pitch, such as `C4`, `F#3`, `Bb5` or `432.5`.
+pub fn is_pitch(text: &str) -> bool {
+    hertz(text).is_ok()
+}
+
 fn named(text: &str) -> Option<f32> {
     let letter = text.chars().next()?;
     let half_steps = match letter {

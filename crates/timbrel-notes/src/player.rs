@@ -6,8 +6,9 @@ use crate::clock::{Clock, frames};
 use crate::expression::{Phrases, Wandering};
 use crate::song::{Loudness, Part, Song, SongError};
 
-/// How much of its time a note is held, if no slur ties it to the next.
-const HELD: f64 = 0.9;
+/// How much more force an accent gives a note. That is a little more than from one mark of
+/// loudness to the next.
+const ACCENT: f32 = 0.16;
 
 /// How long a part stays on after its last note, so that it can ring out.
 const RING_OUT_SECONDS: f64 = 6.0;
@@ -223,12 +224,12 @@ fn steps_of(index: usize, part: &Part, clock: &Clock, expression: f64) -> Vec<(u
         if note.is_rest() {
             continue;
         }
-        let held = if note.slur { 1.0 } else { HELD };
-        let seconds = held * (played(end) - played(start));
+        let seconds = note.held() * (played(end) - played(start));
         let seconds = seconds.clamp(0.0, LONGEST_SECONDS) as f32;
         let leaned =
             leans.next().unwrap_or_default() + FARTHEST_STRESS * wandering.at(stress, start);
-        let force = (loudness.force() + (expression * leaned) as f32).clamp(SOFTEST, 1.0);
+        let written = loudness.force() + if note.accent { ACCENT } else { 0.0 };
+        let force = (written + (expression * leaned) as f32).clamp(SOFTEST, 1.0);
         let at = clock.frame_at(played(start));
         // Reading the song made sure of every pitch.
         for hertz in note.hertz().flatten() {

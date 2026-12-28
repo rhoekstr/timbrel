@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::pitch::hertz;
 
-/// A later version will have another name.
-const FORMAT: &str = "timbrel-song/0.1";
+/// What a song file calls its format. A later version will have another name.
+pub const FORMAT: &str = "timbrel-song/0.1";
 
 const LONGEST_IN_BEATS: f64 = 100_000.0;
 
@@ -23,25 +23,25 @@ const LONGEST_FILE: usize = 16 << 20;
 const TEMPOS: std::ops::RangeInclusive<f64> = 10.0..=1_000.0;
 
 /// A piece of music, as a song file describes it. `text.parse()` reads one.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Song {
     /// Which version of the format this is: `timbrel-song/0.1`.
     pub format: String,
     /// What the piece is called.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
     /// Beats in a minute, from 10 to 1,000.
     pub tempo: f64,
     /// Where the tempo changes, in order.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tempo_changes: Vec<TempoChange>,
     /// Those that play together. Each gets a layer of the engine.
     pub parts: Vec<Part>,
 }
 
 /// From one beat on, another tempo.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TempoChange {
     /// How many beats into the song.
@@ -51,13 +51,13 @@ pub struct TempoChange {
 }
 
 /// What one instrument plays.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
     /// The name of a sound that takes notes, such as `piano`.
     pub sound: String,
     /// Any settings of that sound, and `pan`, `distance` and `echo`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub settings: BTreeMap<String, f32>,
     /// How loud it is, from 0 to 1.
     #[serde(default = "usual_level")]
@@ -67,36 +67,45 @@ pub struct Part {
 }
 
 /// A note, a chord or a rest.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Note {
     /// Such as `C4`, `F#3` or `Bb5`, or a number of hertz. A chord has several, with spaces
     /// between them. A rest has none.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub pitch: String,
     /// How long it is. The engine holds no note for longer than ten minutes.
-    #[serde(default = "one_beat")]
+    #[serde(default = "one_beat", skip_serializing_if = "is_one")]
     pub beats: f64,
     /// How many beats into the song it starts. Without this, it follows the note before it.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<f64>,
     /// How loud this note and those after it are.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loudness: Option<Loudness>,
     /// Whether it is held for all of its beats. Others leave a small gap before the next.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub slur: bool,
+    /// Whether it is short, and held for only half of its time.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub staccato: bool,
+    /// Whether it is held for all of its time, without being tied to the next.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub tenuto: bool,
+    /// Whether it is played harder than those around it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub accent: bool,
     /// Whether a new phrase starts with it. If no note of a part says so, the player finds the
     /// phrases by itself.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub phrase: bool,
     /// What is sung to it. No sound can sing yet.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub word: String,
 }
 
 /// How loud to play, as sheet music writes it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Loudness {
     /// As soft as can be.
@@ -135,7 +144,7 @@ impl Loudness {
 
 impl Part {
     /// Each note with the beats at which it starts and ends.
-    pub(crate) fn timed(&self) -> impl Iterator<Item = (f64, f64, &Note)> {
+    pub fn timed(&self) -> impl Iterator<Item = (f64, f64, &Note)> {
         self.notes.iter().scan(0.0, |end, note| {
             let start = note.at.unwrap_or(*end);
             *end = start + note.beats;
@@ -145,7 +154,40 @@ impl Part {
 }
 
 impl Note {
-    pub(crate) fn is_rest(&self) -> bool {
+    /// A rest of one beat.
+    pub fn rest() -> Self {
+        Self {
+            pitch: String::new(),
+            beats: one_beat(),
+            at: None,
+            loudness: None,
+            slur: false,
+            staccato: false,
+            tenuto: false,
+            accent: false,
+            phrase: false,
+            word: String::new(),
+        }
+    }
+
+    /// How much of its time it is held.
+    pub(crate) fn held(&self) -> f64 {
+        match self {
+            // With a slur too, it is a little longer, but still apart from the next.
+            Self { staccato: true, slur, tenuto, .. } => {
+                if *slur || *tenuto {
+                    0.75
+                } else {
+                    0.5
+                }
+            }
+            Self { slur: true, .. } | Self { tenuto: true, .. } => 1.0,
+            _ => 0.9,
+        }
+    }
+
+    /// Whether it has no pitch.
+    pub fn is_rest(&self) -> bool {
         self.pitch.trim().is_empty()
     }
 
@@ -153,6 +195,15 @@ impl Note {
     pub(crate) fn hertz(&self) -> impl Iterator<Item = Result<f32, String>> {
         self.pitch.split_whitespace().map(hertz)
     }
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes a reference")]
+fn is_false(mark: &bool) -> bool {
+    !mark
+}
+
+fn is_one(beats: &f64) -> bool {
+    *beats == 1.0
 }
 
 fn usual_level() -> f32 {
@@ -175,6 +226,47 @@ impl fmt::Display for SongError {
 
 impl std::error::Error for SongError {}
 
+/// Writes the file, with each note on a line of its own, as a person would.
+impl fmt::Display for Song {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { format, title, tempo, tempo_changes, parts } = self;
+        writeln!(f, "{{\n  \"format\": {},", json(format)?)?;
+        if !title.is_empty() {
+            writeln!(f, "  \"title\": {},", json(title)?)?;
+        }
+        writeln!(f, "  \"tempo\": {},", json(tempo)?)?;
+        if !tempo_changes.is_empty() {
+            writeln!(f, "  \"tempo_changes\": [")?;
+            write_lines(f, "    ", tempo_changes)?;
+            writeln!(f, "  ],")?;
+        }
+        writeln!(f, "  \"parts\": [")?;
+        for (index, Part { sound, settings, level, notes }) in parts.iter().enumerate() {
+            writeln!(f, "    {{\n      \"sound\": {},", json(sound)?)?;
+            if !settings.is_empty() {
+                writeln!(f, "      \"settings\": {},", json(settings)?)?;
+            }
+            writeln!(f, "      \"level\": {},\n      \"notes\": [", json(level)?)?;
+            write_lines(f, "        ", notes)?;
+            let comma = if index + 1 < parts.len() { "," } else { "" };
+            writeln!(f, "      ]\n    }}{comma}")?;
+        }
+        write!(f, "  ]\n}}")
+    }
+}
+
+fn write_lines(f: &mut fmt::Formatter<'_>, indent: &str, values: &[impl Serialize]) -> fmt::Result {
+    for (index, value) in values.iter().enumerate() {
+        let comma = if index + 1 < values.len() { "," } else { "" };
+        writeln!(f, "{indent}{}{comma}", json(value)?)?;
+    }
+    Ok(())
+}
+
+fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
+    serde_json::to_string(value).map_err(|_| fmt::Error)
+}
+
 impl FromStr for Song {
     type Err = SongError;
 
@@ -191,7 +283,11 @@ impl FromStr for Song {
 
 impl Song {
     /// What the shape of the file cannot say.
-    pub(crate) fn check(&self) -> Result<(), SongError> {
+    ///
+    /// # Errors
+    ///
+    /// If a player would refuse it, whatever engine it is for.
+    pub fn check(&self) -> Result<(), SongError> {
         self.find_fault().map_err(SongError)
     }
 

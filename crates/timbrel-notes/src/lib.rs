@@ -38,5 +38,6 @@ mod pitch;
 mod player;
 mod song;
 
+pub use pitch::is_pitch;
 pub use player::Player;
-pub use song::{Loudness, Note, Part, Song, SongError, TempoChange};
+pub use song::{FORMAT, Loudness, Note, Part, Song, SongError, TempoChange};

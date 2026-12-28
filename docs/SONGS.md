@@ -68,7 +68,10 @@ Add a sound of your own with `engine.add_sound` before you play the song.
 | `beats` | How long it is. No note is held for longer than ten minutes | 1 |
 | `at` | The beat at which it starts, counted from the start of the song | It follows the note before it in the list |
 | `loudness` | `"ppp"`, `"pp"`, `"p"`, `"mp"`, `"mf"`, `"f"`, `"ff"` or `"fff"`, from the softest to the loudest. It stays until a later note in the list changes it | As before, and `"mf"` at first |
-| `slur` | With `true`, the note is held for all of its beats, right up to the next. Others are held for nine tenths of their time | `false` |
+| `slur` | With `true`, the note is held for all of its beats, right up to the next. A note with no mark is held for nine tenths of its time | `false` |
+| `staccato` | With `true`, the note is short: held for half of its beats, or three quarters if it has a `slur` or a `tenuto` as well | `false` |
+| `tenuto` | With `true`, the note is held for all of its beats, though it is not tied to the next | `false` |
+| `accent` | With `true`, the note is played harder than those around it, by about one step of loudness | `false` |
 | `phrase` | With `true`, a new phrase starts here. See [expression](#expression) | The player finds the phrases of a part that marks none |
 | `word` | What is sung to it. No sound can sing yet, so this makes no difference to what you hear | |
 
