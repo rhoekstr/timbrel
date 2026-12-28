@@ -212,6 +212,18 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 A page also needs room for the file that is being read and for work in progress. With those, all of it takes 1,024 KB of a page's memory, and the small one 320.
 
+**How many layers are realistic** depends on how many play at once, because a silent one takes no time. Robert asked on December 28, with songs and voices in mind. Microseconds for a block in WebAssembly on an Apple M4, on average, with a chord on every layer each half second. A block has 2,667:
+
+| Layers that play | 16 | 40 | 64 | 128 | 256 |
+| --- | --- | --- | --- | --- | --- |
+| Eight instruments, mixed | 164 | 407 | 655 | 1,311 | 2,652 |
+| Pads, the heaviest instrument | 306 | 762 | 1,229 | 2,438 | 4,944 |
+| Cicadas, the heaviest sound | 296 | 742 | 1,184 | 2,369 | 4,806 |
+| Rain | 84 | 210 | 337 | 669 | 1,350 |
+| Memory of an engine with that many | | 1.0 MB | 1.3 MB | 2.1 MB | 3.6 MB |
+
+So on this computer 128 mixed instruments take half of the time there is, and 64 of the heaviest nearly half. A phone three times slower, which is a guess until one is measured, would reach half with about 43 mixed or 23 heavy ones. Without real time to keep up with, as in Python, only memory sets a limit.
+
 Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
 
 1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them. This holds from the next phase on.
