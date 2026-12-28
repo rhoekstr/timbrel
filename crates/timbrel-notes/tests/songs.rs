@@ -1,6 +1,6 @@
 //! Plays songs on a real engine.
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE};
 use timbrel_notes::{Player, Song};
 
 const ROUND: &str = include_str!("../songs/frere_jacques.json");
@@ -133,13 +133,27 @@ fn a_song_that_cannot_be_played_changes_nothing() {
         (changed(|song| song.parts.push(song.parts[0].clone())), 0, "part 2: layer 1 is busy"),
         (changed(|song| song.parts[0].sound = "kazoo".into()), 0, "part 1: "),
         (changed(|song| song.parts[0].sound = "rain".into()), 0, "part 1: rain takes no notes"),
-        (changed(|song| song.parts[0].level = 2.0), 0, "level"),
+        (changed(|song| song.parts[0].level = 2.0), 0, "part 1: level"),
+        (
+            changed(|song| {
+                song.parts[0].settings.insert("pan".into(), 5.0);
+            }),
+            0,
+            "part 1: pan must be from -1 to 1",
+        ),
         (changed(|song| song.tempo = 0.0), 0, "tempo"),
         (changed(|song| song.parts.clear()), 0, "no parts"),
     ] {
         let error = Player::start(&song, layer, &mut engine).unwrap_err().to_string();
         assert!(error.contains(expected), "{error}");
     }
+    // The layers are still free, and it needs no room for commands that wait.
+    for _ in 0..MAX_PENDING_COMMANDS {
+        engine.schedule(1_000_000, Command::SetLevel { layer: 1, level: 0.5 }).unwrap();
+    }
+    let mut player = Player::start(&good, 2, &mut engine).unwrap();
+    player.send(&mut engine);
+    player.stop(&mut engine);
     assert!(peak_of_a_second(&mut engine) > 0.01, "the rain goes on");
     assert_eq!(engine.refused_starts(), 0);
 }
@@ -179,6 +193,12 @@ fn a_wrong_file_says_where() {
             part("").replace("60", r#"60, "tempo_changes": [{ "at": 4, "tempo": 5 }]"#),
             "tempo change 1",
         ),
+        (
+            part("").replace("60", r#"60, "tempo_changes": [{ "at": 1e9, "tempo": 60 }]"#),
+            "from 0 to",
+        ),
+        (part(&format!(r#"{{ "pitch": "{}" }}"#, "C4 ".repeat(100_001))), "100,000 notes"),
+        (" ".repeat(17 << 20), "16 megabytes"),
         (String::from("["), "line 1"),
     ] {
         let error = text.parse::<Song>().unwrap_err().to_string();

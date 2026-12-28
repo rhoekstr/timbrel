@@ -487,7 +487,9 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   const joy = text.value;
   for (const [wrong, expected] of [
     [joy.replace("E4", "H4"), /note 1 of part 1/],
-    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(5)}`), /room for 8 parts/],
+    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(5)}`), /^part 9: layer must be from 0 to 39$/],
+    [joy.replace('"violin"', '"rain"'), /^part 1: rain takes no notes$/],
+    [joy.replace('"pan": -0.4', '"pan": -4'), /^part 2: pan must be from -1 to 1$/],
   ]) {
     text.value = wrong;
     await change(power, { checked: true });
@@ -502,7 +504,7 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   await change(power, { checked: true });
   assert.match(python(), /\nengine\.play_song\(Path\("song\.json"\)\.read_text\(encoding="utf-8"\), layer=32\)\n/);
   assert.deepEqual(told.map((command) => command.do), ["play_song"]);
-  assert.deepEqual(told[0].commands[0], { at: 0, do: "start", layer: 32, sound: "violin", level: 0.7 });
+  assert.deepEqual(told[0].song.parts[1], { layer: 33, sound: "guitar", level: 0.7, settings: { echo: 0.2, pan: -0.4 } });
   assert.ok(isLit("#song-state"));
   told = [];
   await change(power, { checked: false });

@@ -20,10 +20,6 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   }
 
   #send(command) {
-    if (command.do === "play_song") {
-      this.#songs.push(new PlayingSong(command.commands, this.#position));
-      return;
-    }
     if (command.do === "stop_songs") {
       const stops = this.#songs.flatMap((song) => song.stop());
       this.#songs = [];
@@ -31,7 +27,11 @@ class TimbrelProcessor extends AudioWorkletProcessor {
       return;
     }
     try {
-      this.#engine.send(command);
+      if (command.do === "play_song") {
+        this.#songs.push(new PlayingSong(this.#engine, command.song, this.#position));
+      } else {
+        this.#engine.send(command);
+      }
     } catch (error) {
       this.port.postMessage(error.message);
     }

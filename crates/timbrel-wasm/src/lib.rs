@@ -10,7 +10,9 @@ use core::cell::UnsafeCell;
 use core::fmt::{self, Display, Write};
 use core::str::from_utf8;
 
-use timbrel::{BLOCK_FRAMES, Command, MAX_FILE_BYTES, MAX_SETTINGS, USUAL_LAYERS, USUAL_SOUNDS};
+use timbrel::{
+    BLOCK_FRAMES, Command, CommandError, MAX_FILE_BYTES, MAX_SETTINGS, USUAL_LAYERS, USUAL_SOUNDS,
+};
 
 #[cfg(target_feature = "atomics")]
 compile_error!("the engine is not shared safely between threads, so build without them");
@@ -131,24 +133,44 @@ impl Write for Answer<'_> {
     }
 }
 
-/// Starts the sound that is named on the first line of `letters`. Each line after that has one of
-/// its settings: the name, a space and the value.
+/// The settings that every sound has: pan, distance, echo and loop.
+const PLACE_SETTINGS: usize = 4;
+
+/// Reads the name of a sound from the first line, and one setting from each line after that: its
+/// name, a space and the value.
+fn with_sound(
+    text: &[u8],
+    use_it: impl FnOnce(&str, &[(&str, f32)]) -> Result<(), CommandError>,
+) -> Result<(), CommandError> {
+    let mut lines = from_utf8(text).unwrap_or_default().lines();
+    let sound = lines.next().unwrap_or_default();
+    // One more than a sound can have, so that the engine sees a name it does not know.
+    let mut settings = [("", 0.0); MAX_SETTINGS + PLACE_SETTINGS + 1];
+    let mut count = 0;
+    for (setting, line) in settings.iter_mut().zip(lines) {
+        let (name, value) = line.split_once(' ').unwrap_or((line, ""));
+        // Through 64 bits, as JavaScript rounds. Anything else is not a number, and refused.
+        *setting = (name, value.parse::<f64>().unwrap_or(f64::NAN) as f32);
+        count += 1;
+    }
+    use_it(sound, &settings[..count])
+}
+
+/// Starts the sound in `letters`, as `with_sound` reads it.
 #[unsafe(no_mangle)]
 extern "C" fn start(at: f64, layer: usize, level: f32, length: usize) -> usize {
     with_letters(length, |engine, text| {
-        let mut lines = from_utf8(text).unwrap_or_default().lines();
-        let sound = lines.next().unwrap_or_default();
-        // One more than a sound can have, so that the engine sees a name it does not know.
-        let mut settings = [("", 0.0); MAX_SETTINGS + 1];
-        let mut count = 0;
-        for (setting, line) in settings.iter_mut().zip(lines) {
-            let (name, value) = line.split_once(' ').unwrap_or((line, ""));
-            // Through 64 bits, as JavaScript rounds. Anything else is not a number, and refused.
-            *setting = (name, value.parse::<f64>().unwrap_or(f64::NAN) as f32);
-            count += 1;
-        }
-        let settings = &settings[..count];
-        engine.schedule(at as u64, Command::Start { layer, sound, settings, level })
+        with_sound(text, |sound, settings| {
+            engine.schedule(at as u64, Command::Start { layer, sound, settings, level })
+        })
+    })
+}
+
+/// Checks an instrument in the same way, and starts nothing.
+#[unsafe(no_mangle)]
+extern "C" fn check_instrument(layer: usize, level: f32, length: usize) -> usize {
+    with_letters(length, |engine, text| {
+        with_sound(text, |sound, settings| engine.check_instrument(layer, sound, settings, level))
     })
 }
 

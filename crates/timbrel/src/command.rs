@@ -227,6 +227,8 @@ pub enum CommandError {
         /// The highest that this engine has.
         highest: usize,
     },
+    /// Something plays on the layer with this number, or still fades out there.
+    BusyLayer(usize),
     /// The level is not between 0 and 1.
     LevelOutOfRange,
     /// The volume is not between 0 and 1.
@@ -269,6 +271,7 @@ impl fmt::Display for CommandError {
             Self::NoSuchLayer { highest } => {
                 write!(formatter, "layer must be from 0 to {highest}")
             }
+            Self::BusyLayer(layer) => write!(formatter, "layer {layer} is busy"),
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
             Self::VolumeOutOfRange => formatter.write_str("volume must be from 0 to 1"),
             Self::SpaceOutOfRange => formatter.write_str("space must be from 0 to 1"),

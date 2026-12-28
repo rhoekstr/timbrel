@@ -1,8 +1,6 @@
 //! Turns a song into commands, and sends them in time.
 
-use std::fmt::Display;
-
-use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE};
 
 use crate::song::{Loudness, Part, Song, SongError};
 
@@ -37,8 +35,6 @@ struct Step {
 
 #[derive(Clone, Debug)]
 enum Action {
-    Start { sound: String, level: f32 },
-    Set { setting: String, value: f32 },
     Play { hertz: f32, force: f32, seconds: f32 },
     Stop,
 }
@@ -50,7 +46,7 @@ impl Player {
     /// # Errors
     ///
     /// If the song cannot be played: one of its layers is busy or not there, a sound is unknown
-    /// or takes no notes, or a number is out of range. Nothing sounds then.
+    /// or takes no notes, or a number is out of range. The engine then carries on as it was.
     pub fn start<const LAYERS: usize, const SOUNDS: usize>(
         song: &Song,
         first_layer: usize,
@@ -58,27 +54,25 @@ impl Player {
     ) -> Result<Self, SongError> {
         let mut player = Self::new(song, first_layer, engine.position())?;
         // `new` made sure that no layer is past the last number.
-        for (index, part) in song.parts.iter().enumerate() {
-            let layer = first_layer + index;
-            let in_part = |error: &dyn Display| SongError(format!("part {}: {error}", index + 1));
-            if !engine.is_free(layer).map_err(|error| in_part(&error))? {
-                return Err(in_part(&format_args!("layer {layer} is busy")));
-            }
-            if !engine.takes_notes(&part.sound).map_err(|error| in_part(&error))? {
-                return Err(in_part(&format_args!("{} takes no notes", part.sound)));
-            }
+        let parts = || (first_layer..).zip(&song.parts);
+        for (index, (layer, part)) in parts().enumerate() {
+            let settings: Vec<_> =
+                part.settings.iter().map(|(name, &value)| (name.as_str(), value)).collect();
+            engine
+                .check_instrument(layer, &part.sound, &settings, part.level)
+                .map_err(|error| SongError(format!("part {}: {error}", index + 1)))?;
         }
-        // The levels and settings are all that is left to refuse, and they are for right now.
-        if let Err(error) = player.try_to_send(engine) {
+        // Only a lack of room for that many different sounds is left to refuse.
+        if let Err(error) = parts().try_for_each(|(layer, part)| start_part(layer, part, engine)) {
             player.stop(engine);
             return Err(SongError(error.to_string()));
         }
         Ok(player)
     }
 
-    /// Gets a song ready for an engine that is somewhere else, such as on another thread. Send it
-    /// the [`commands`](Self::commands), each before the block that it is for. The song starts at
-    /// frame `at`.
+    /// Gets the notes of a song ready for an engine that is somewhere else, such as on another
+    /// thread. Start each part there, and send it the [`commands`](Self::commands), each before
+    /// the block that it is for. The song starts at frame `at`.
     ///
     /// # Errors
     ///
@@ -100,13 +94,13 @@ impl Player {
                 })
             })
             .collect();
-        // Those at the same time stay in order, so that each part starts before it plays.
+        // Those at the same time stay in order.
         steps.sort_by_key(|step| step.at);
         Ok(Self { steps, sent: 0 })
     }
 
-    /// Sends the engine all that happens in its next block. If more happens there than it has
-    /// room for, the rest comes a block later.
+    /// Sends the engine what happens in its next block. If that is more than it has room for, or
+    /// more than [`MAX_PENDING_COMMANDS`], the rest comes a block later.
     ///
     /// If the song has lost a layer, because something else stopped it and plays there now, what
     /// the engine refuses is left out.
@@ -114,26 +108,19 @@ impl Player {
         &mut self,
         engine: &mut Engine<LAYERS, SOUNDS>,
     ) {
-        while self.try_to_send(engine).is_err() {}
-    }
-
-    /// Stops at the first command that the engine refuses, and leaves that one out.
-    fn try_to_send<const LAYERS: usize, const SOUNDS: usize>(
-        &mut self,
-        engine: &mut Engine<LAYERS, SOUNDS>,
-    ) -> Result<(), CommandError> {
         let end = engine.position() + BLOCK_FRAMES as u64;
-        while let Some(step) = self.steps.get(self.sent).filter(|step| step.at < end)
-            && engine.room() > 0
-        {
+        for step in self.steps[self.sent..].iter().take(MAX_PENDING_COMMANDS) {
+            // One for now needs no room, because it does not wait.
+            if step.at >= end || (step.at > engine.position() && engine.room() == 0) {
+                break;
+            }
             self.sent += 1;
-            engine.schedule(step.at, step.command())?;
+            let _ = engine.schedule(step.at, step.command());
         }
-        Ok(())
     }
 
     /// All that it sends, each with the frame that it is for.
-    pub fn commands(&self) -> impl Iterator<Item = (u64, Command<'_>)> {
+    pub fn commands(&self) -> impl Iterator<Item = (u64, Command<'static>)> {
         self.steps.iter().map(|step| (step.at, step.command()))
     }
 
@@ -163,14 +150,10 @@ impl Player {
 }
 
 impl Step {
-    fn command(&self) -> Command<'_> {
+    fn command(&self) -> Command<'static> {
         let layer = self.layer;
-        match &self.action {
-            Action::Start { sound, level } => {
-                Command::Start { layer, sound, settings: &[], level: *level }
-            }
-            Action::Set { setting, value } => Command::Set { layer, setting, value: *value },
-            &Action::Play { hertz, force, seconds } => {
+        match self.action {
+            Action::Play { hertz, force, seconds } => {
                 Command::PlayNote { layer, hertz, force, seconds }
             }
             Action::Stop => Command::Stop { layer },
@@ -178,16 +161,22 @@ impl Step {
     }
 }
 
-/// Everything that one part does, and when.
-fn steps_of(part: &Part, clock: &Clock) -> Vec<(u64, Action)> {
-    let start = Action::Start { sound: part.sound.clone(), level: part.level };
-    let settings = part
-        .settings
-        .iter()
-        .map(|(setting, &value)| Action::Set { setting: setting.clone(), value });
-    let mut steps: Vec<_> =
-        [start].into_iter().chain(settings).map(|action| (clock.start, action)).collect();
+/// Starts an instrument, which then waits in silence for its notes.
+fn start_part<const LAYERS: usize, const SOUNDS: usize>(
+    layer: usize,
+    part: &Part,
+    engine: &mut Engine<LAYERS, SOUNDS>,
+) -> Result<(), CommandError> {
+    let Part { sound, level, .. } = part;
+    engine.schedule(0, Command::Start { layer, sound, settings: &[], level: *level })?;
+    part.settings.iter().try_for_each(|(setting, &value)| {
+        engine.schedule(0, Command::Set { layer, setting, value })
+    })
+}
 
+/// The notes of one part, when they come, and when it stops.
+fn steps_of(part: &Part, clock: &Clock) -> Vec<(u64, Action)> {
+    let mut steps = Vec::new();
     let mut loudness = Loudness::Mf;
     // Where the last note ends, and where the last of all does. A note can start before others
     // are over.

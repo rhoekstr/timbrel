@@ -1891,30 +1891,28 @@ details.panel {
 
 /* A record on its platter. On, the needle is down on it. */
 .record {
-  width: 4.4rem;
-  height: 4.25rem;
+  width: 3.52rem;
+  height: 3.4rem;
   border: 2px solid var(--edge);
   border-radius: 0.3rem;
   background:
-    radial-gradient(circle at 1.95rem 50%, #f4ead2 0.12rem, #d4232d 0.15rem 0.6rem, #17120f 0.63rem 0.95rem, #3b342d 1rem 1.05rem, #17120f 1.1rem 1.35rem, #3b342d 1.4rem 1.45rem, #17120f 1.5rem 1.75rem, #8d897e 1.78rem 1.84rem, #0000 1.87rem),
+    radial-gradient(circle at 1.56rem 50%, #f4ead2 0.096rem, #d4232d 0.12rem 0.48rem, #17120f 0.504rem 0.76rem, #3b342d 0.8rem 0.84rem, #17120f 0.88rem 1.08rem, #3b342d 1.12rem 1.16rem, #17120f 1.2rem 1.4rem, #8d897e 1.424rem 1.472rem, #0000 1.496rem),
     linear-gradient(120deg, #35b8a0, #17685c);
-  box-shadow: 0 0.2rem 0.3rem #00000090;
+  box-shadow: 0 0.16rem 0.24rem #00000090;
 }
 
 /* The arm, on its pivot in the corner */
 .record::after {
-  top: 0.35rem;
-  right: 0.3rem;
-  width: 0.7rem;
-  height: 3.3rem;
+  top: 0.28rem;
+  right: 0.24rem;
+  width: 0.56rem;
+  height: 2.64rem;
   background:
-    radial-gradient(circle at 50% 0.35rem, #55514a 0.14rem, #f4f5ec 0.17rem 0.32rem, #55514a 0.34rem),
-    linear-gradient(90deg, #55514a, #fff 45%, #6f6b62) 50% 0.4rem / 0.2rem 2.4rem no-repeat,
-    linear-gradient(90deg, #55514a, #f4ead2 45%, #55514a) 50% 100% / 0.42rem 0.65rem no-repeat;
-  background-size: 0.7rem 0.7rem, 0.2rem 2.4rem, 0.42rem 0.65rem;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0.1rem 0.12rem 0.08rem #000000a0);
-  transform-origin: 50% 0.35rem;
+    radial-gradient(circle at 50% 0.28rem, #55514a 0.112rem, #f4f5ec 0.136rem 0.256rem, #55514a 0.272rem) 50% 0 / 0.56rem 0.56rem no-repeat,
+    linear-gradient(90deg, #55514a, #fff 45%, #6f6b62) 50% 0.32rem / 0.16rem 1.92rem no-repeat,
+    linear-gradient(90deg, #55514a, #f4ead2 45%, #55514a) 50% 100% / 0.336rem 0.52rem no-repeat;
+  filter: drop-shadow(0.08rem 0.096rem 0.064rem #000000a0);
+  transform-origin: 50% 0.28rem;
   transition: transform 160ms ease-in-out;
 }
 
@@ -2889,13 +2887,16 @@ footer a {
     height: 50dvh;
   }
 
-  /* Its first words stay, or nobody would know what the box is for. */
   /* Wide enough for a thumb on each key */
   .keyboard {
     margin-inline: -0.9rem;
   }
 
-  .module:not(.on) :is(.settings, .keys, .start, .editor > :not(p:first-child)) {
+  /*
+   * Its first words stay, or nobody would know what the box is for. So does everything while
+   * there is a mistake to mend.
+   */
+  .module:not(.on, :has(.problem:not(:empty))) :is(.settings, .keys, .start, .editor > :not(p:first-child)) {
     display: none;
   }
 

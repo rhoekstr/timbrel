@@ -28,7 +28,7 @@ from pathlib import Path
 from timbrel import Engine
 
 engine = Engine(seed=7)
-seconds = engine.play_song(Path("song.json").read_text())
+seconds = engine.play_song(Path("song.json").read_text(encoding="utf-8"))
 engine.render(seconds).save("song.wav")
 ```
 
@@ -63,10 +63,10 @@ Add a sound of your own with `engine.add_sound` before you play the song.
 
 | Name | What it is | If you leave it out |
 | --- | --- | --- |
-| `pitch` | A letter from `C` to `B`, any `#` or `b`, and an octave. `C4` is the middle C of a piano, and `A4` the A that orchestras tune to. A number of hertz works too, as in `"432.5"`. Put spaces between the pitches of a chord | It is a rest |
+| `pitch` | A letter from `C` to `B`, then one or two `#` or `b` if you need them, and an octave. `C4` is the middle C of a piano, and `A4` the A that orchestras tune to. A number of hertz works too, as in `"432.5"`. It can go from 8 to 20,000. Put spaces between the pitches of a chord | It is a rest |
 | `beats` | How long it is. No note is held for longer than ten minutes | 1 |
 | `at` | The beat at which it starts, counted from the start of the song | It follows the note before it in the list |
-| `loudness` | `"ppp"`, `"pp"`, `"p"`, `"mp"`, `"mf"`, `"f"`, `"ff"` or `"fff"`, from the softest to the loudest. It stays until another note changes it | As before, and `"mf"` at first |
+| `loudness` | `"ppp"`, `"pp"`, `"p"`, `"mp"`, `"mf"`, `"f"`, `"ff"` or `"fff"`, from the softest to the loudest. It stays until a later note in the list changes it | As before, and `"mf"` at first |
 | `slur` | With `true`, the note is held for all of its beats, right up to the next. Others are held for nine tenths of their time | `false` |
 | `word` | What is sung to it. No sound can sing yet, so this makes no difference to what you hear | |
 
@@ -76,9 +76,9 @@ For two melodies on one instrument, use `at` to go back to where the second one 
 
 - **The same song gives the same samples everywhere,** with the same seed.
 - **It stays on for six seconds after its last note,** so that a piano can ring out, and then fades. That is why it lasts longer than its beats.
-- **Notes that start together can come up to a block late,** which is 2.7 milliseconds, but only if there are more than 64 of them.
-- **If something is wrong, you are told what, and nothing plays.** In most cases you are also told where: the line, or the number of the note, the part or the tempo change.
-- **A song can be up to 100,000 beats long.**
+- **Up to 64 notes can start together.** If there are more, each 64 after the first come one block later than those before, which is 2.7 milliseconds.
+- **If something is wrong, you are told what, and nothing plays.** You are also told where: the line, or the number of the note, the part or the tempo change.
+- **A song can have up to 100,000 beats and 100,000 notes.** Every pitch of a chord counts as a note.
 
 ## In Rust
 
@@ -93,7 +93,9 @@ import { readSong } from "./notes.js";
 import { startTimbrel } from "./timbrel.js";
 
 const timbrel = await startTimbrel({ seed: 7 });
-timbrel.send({ do: "play_song", commands: await readSong(text, { layer: 0 }) });
+timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0 }) });
 ```
 
-`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 71 KB to download, and which a page without songs never loads. Here nothing checks that the layers are free, so keep some for your songs.
+`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 72 KB to download, and which a page without songs never loads.
+
+`readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.

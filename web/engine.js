@@ -90,11 +90,19 @@ export class Engine {
     this.#check(this.#pass(action, at, names, words));
   }
 
+  /**
+   * Makes sure that an instrument could start on a layer now, and changes nothing. Throws a
+   * `RangeError` that says why if not. `settings` can have those that `set` changes on any sound.
+   * @param {{layer: number, sound: string, level: number, settings: Object<string, number>}} part
+   */
+  checkInstrument({ layer, sound, level, settings }) {
+    this.#check(this.#wasm.check_instrument(layer, level, this.#putSound(sound, settings)));
+  }
+
   #pass(action, at, names, words) {
     if (action === "start") {
       const { layer, sound, level, ...settings } = words;
-      const lines = Object.entries(settings).map(([name, value]) => `${name} ${value}`);
-      return this.#wasm.start(at, layer, level, this.#putText([sound, ...lines].join("\n")));
+      return this.#wasm.start(at, layer, level, this.#putSound(sound, settings));
     }
     if (action === "set") {
       return this.#wasm.set(at, words.layer, words.value, this.#putText(String(words.setting)));
@@ -106,6 +114,12 @@ export class Engine {
   #put(file) {
     this.#letters.set(file.subarray(0, this.#letters.length));
     return Math.min(file.length, this.#letters.length);
+  }
+
+  /** The same for a sound and its settings, each on a line. */
+  #putSound(sound, settings) {
+    const lines = Object.entries(settings).map(([name, value]) => `${name} ${value}`);
+    return this.#putText([sound, ...lines].join("\n"));
   }
 
   /** The same for names. The audio thread has no TextEncoder, and the engine only knows ASCII. */

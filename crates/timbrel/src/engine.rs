@@ -143,24 +143,31 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.library.add(file, Origin::Added, self.slots_in_use()).map(|_| ())
     }
 
-    /// Whether a layer is silent, so that any sound can start there. One that fades out is not
-    /// free yet.
+    /// Makes sure that an instrument could start on a layer right now, and changes nothing.
+    /// `settings` are its own, and those that [`Command::Set`] can change for any sound. So a song
+    /// can check all of its parts before the first one starts.
     ///
     /// # Errors
     ///
-    /// If there is no such layer.
-    pub fn is_free(&self, layer: usize) -> Result<bool, CommandError> {
-        Ok(self.slot_on(Self::check_layer(layer)?, u64::MAX).is_none())
-    }
-
-    /// Whether [`Command::PlayNote`] can play the sound with this name.
-    ///
-    /// # Errors
-    ///
-    /// If no sound has that name, or there is no room to read its file.
-    pub fn takes_notes(&mut self, sound: &str) -> Result<bool, CommandError> {
+    /// If the layer is not there, or not silent yet, if no sound has that name or it takes no
+    /// notes, or if a setting or the level is wrong.
+    pub fn check_instrument(
+        &mut self,
+        layer: usize,
+        sound: &str,
+        settings: &[(&str, f32)],
+        level: f32,
+    ) -> Result<(), CommandError> {
+        if self.slot_on(Self::check_layer(layer)?, u64::MAX).is_some() {
+            return Err(CommandError::BusyLayer(layer));
+        }
+        check_level(level)?;
         let slot = self.sound_called(sound, 0)?;
-        Ok(self.library.program(slot).head.note.is_some())
+        let head = self.library.program(slot).head;
+        if head.note.is_none() {
+            return Err(CommandError::TakesNoNotes(head.name));
+        }
+        settings.iter().try_for_each(|(name, value)| find_change(head, name, *value).map(|_| ()))
     }
 
     /// How many more commands can wait for a later frame.

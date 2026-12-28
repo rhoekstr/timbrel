@@ -24,6 +24,7 @@ import {
   startCommands,
   stateFromLink,
 } from "./sounds.js";
+import { PlayingSong } from "./song.js";
 import { addSongBox } from "./songbox.js";
 import { fetchBytes, startTimbrel } from "./timbrel.js";
 
@@ -280,11 +281,23 @@ async function startSound(sound) {
   if (sound.on) await whilePlaying(({ send }) => soundCommands(sound).forEach((command) => send(command)));
 }
 
+/** An engine to try things on, with a sound of your own. Throws if anything in its file is wrong. */
+async function engineWith(text) {
+  const engine = new Engine(await fetchBytes("timbrel.wasm"), 0);
+  engine.addSound(new TextEncoder().encode(text));
+  return engine;
+}
+
+/** Tries a song on another engine, which throws if it is wrong. */
+async function checkSong(song) {
+  new PlayingSong(await engineWith(own.kind.file), song, 0);
+}
+
 /** Starts or ends the song, if the rest is playing. */
 async function switchSong() {
   showPython();
   const { song } = state;
-  const [here, { commands }] = [playing, song];
+  const [here, wanted] = [playing, song.song];
   if (!song.on) {
     whilePlaying(({ send }) => send({ do: "stop_songs" }));
     songEnding = wait(FADE_TIME + ECHO_FADE_TIME);
@@ -293,7 +306,7 @@ async function switchSong() {
   // The engine refuses a song whose layers still fade.
   await songEnding;
   // By now, Play may have started it, or someone may have switched it off or to another.
-  if (playing !== here || !song.on || song.commands !== commands) return;
+  if (playing !== here || !song.on || song.song !== wanted) return;
   whilePlaying(({ send }) => send(songCommand(song)));
 }
 
@@ -329,8 +342,7 @@ function buildDial({ name, label, ends, show, isTuned, step = 0.01, toValue, toD
 
 /** Puts a sound file to use. Throws if anything in it is wrong, and changes nothing then. */
 async function useSound(text, module) {
-  const file = new TextEncoder().encode(text);
-  new Engine(await fetchBytes("timbrel.wasm"), 0).addSound(file);
+  await engineWith(text);
   const kind = ownSound(text);
   own.settings = { ...firstValues(kind.settings), ...keptValues(kind, own.settings) };
   own.place = { ...firstValues(placeSettings(kind)), ...own.place };
@@ -460,7 +472,7 @@ function showResults(rows) {
 
 const ownBox = state.sounds.map(addBox).at(-1);
 addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
-addSongBox(state.song, { onSwitch: switchSong, save });
+addSongBox(state.song, { check: checkSong, onSwitch: switchSong, save });
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {

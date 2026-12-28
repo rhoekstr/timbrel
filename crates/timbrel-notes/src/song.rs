@@ -13,6 +13,12 @@ const FORMAT: &str = "timbrel-song/0.1";
 
 const LONGEST_IN_BEATS: f64 = 100_000.0;
 
+/// Far more than any symphony has. Every pitch of a chord counts.
+const MOST_NOTES: usize = 100_000;
+
+/// In bytes. This leaves room for a song with that many notes.
+const LONGEST_FILE: usize = 16 << 20;
+
 /// Beats in a minute.
 const TEMPOS: std::ops::RangeInclusive<f64> = 10.0..=1_000.0;
 
@@ -154,6 +160,9 @@ impl FromStr for Song {
     type Err = SongError;
 
     fn from_str(text: &str) -> Result<Self, SongError> {
+        if text.len() > LONGEST_FILE {
+            return Err(SongError("a song file can have at most 16 megabytes".into()));
+        }
         let song: Self =
             serde_json::from_str(text).map_err(|error| SongError(error.to_string()))?;
         song.check()?;
@@ -179,10 +188,17 @@ impl Song {
         for (index, change) in self.tempo_changes.iter().enumerate() {
             let in_change = |fault| format!("tempo change {}: {fault}", index + 1);
             check_tempo(change.tempo).map_err(in_change)?;
-            if !(last..=LONGEST_IN_BEATS).contains(&change.at) {
+            if !(0.0..=LONGEST_IN_BEATS).contains(&change.at) {
+                return Err(in_change(format!("beat {} is not from 0 to 100,000", change.at)));
+            }
+            if change.at < last {
                 return Err(in_change(format!("beat {} is out of order", change.at)));
             }
             last = change.at;
+        }
+        let notes = self.parts.iter().flat_map(|part| &part.notes);
+        if notes.map(|note| note.pitch.split_whitespace().count()).sum::<usize>() > MOST_NOTES {
+            return Err("a song can have at most 100,000 notes".into());
         }
         for (part, notes) in self.parts.iter().map(|part| &part.notes).enumerate() {
             let mut end = 0.0;
@@ -193,7 +209,10 @@ impl Song {
                 let fault = if is_in_time {
                     note.hertz().find_map(Result::err)
                 } else {
-                    Some(format!("{} beats from beat {start} do not fit", note.beats))
+                    Some(format!(
+                        "a length of {} from beat {start} does not fit. A song goes from beat 0 to 100,000",
+                        note.beats
+                    ))
                 };
                 if let Some(fault) = fault {
                     return Err(format!("note {} of part {}: {fault}", index + 1, part + 1));

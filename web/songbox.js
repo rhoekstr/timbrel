@@ -1,31 +1,19 @@
 // The box that plays a song: its switch, the text of its file, and a few songs to start from.
 import { readSong } from "./notes.js";
+import { SONG_FILE } from "./sounds.js";
 import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
 
 /** The first layer for a song. Those before it belong to the boxes. */
-export const SONG_LAYER = 32;
-/** How many layers the engine has. */
-const LAYERS = 40;
-
-/** What the page calls the file of a song when it saves one. */
-export const SONG_FILE = "song.json";
-
-/** The commands that play the text of a song file. Throws if it is wrong, or if it has too many parts. */
-async function commandsFor(text) {
-  const commands = await readSong(text, { layer: SONG_LAYER });
-  if (commands.some(({ layer }) => layer >= LAYERS)) {
-    throw new RangeError(`this page has room for ${LAYERS - SONG_LAYER} parts`);
-  }
-  return commands;
-}
+const FIRST_LAYER = 32;
 
 /**
- * Brings the box to life and puts it last. `song` is its part of the state, `onSwitch` is called
- * once that has changed, and `save` saves a text under a name.
+ * Brings the box to life and puts it last. `song` is its part of the state. `check` throws if the
+ * engine cannot play a song, `onSwitch` is called once the state has changed, and `save` saves a
+ * text under a name.
  */
-export function addSongBox(song, { onSwitch, save }) {
+export function addSongBox(song, { check, onSwitch, save }) {
   const [box, power, text] = [find("#song"), find("#song-on"), find("#song-text")];
   find("#modules").append(box);
   const problem = (words) => (find("#song-problem").textContent = words);
@@ -40,18 +28,20 @@ export function addSongBox(song, { onSwitch, save }) {
     showState();
   };
 
+  let turns = 0;
   power.addEventListener("change", async () => {
     problem("");
-    const wanted = power.checked;
+    turns += 1;
+    const [turn, isOn, file] = [turns, power.checked, text.value];
     try {
-      const file = text.value;
-      const commands = wanted ? await commandsFor(file) : [];
-      // Someone may have switched it off while it was read.
-      if (power.checked !== wanted) return;
-      Object.assign(song, { on: wanted, text: file, commands });
+      const read = isOn ? await readSong(file, { layer: FIRST_LAYER }) : undefined;
+      if (read) await check(read);
+      // Someone may have moved the switch again meanwhile.
+      if (turn !== turns) return;
+      Object.assign(song, { on: isOn, text: file, song: read });
     } catch ({ message }) {
+      if (turn !== turns) return;
       problem(message);
-      // On a phone, only a box that is on shows its text, and that is where the mistake is.
       song.on = false;
       showSwitch();
       return;
@@ -76,7 +66,12 @@ export function addSongBox(song, { onSwitch, save }) {
     }
   };
   const start = find("#song-start");
-  start.addEventListener("change", () => loadOurs(start.value));
+  start.addEventListener("change", () => {
+    const name = start.value;
+    // It offers a song to start from. It does not say which one is on the sheet.
+    start.value = "";
+    loadOurs(name);
+  });
   find("#song-save").addEventListener("click", () => save(text.value, SONG_FILE));
   find("#song-open").addEventListener("click", () => find("#song-file").click());
   find("#song-file").addEventListener("change", async ({ target }) => {

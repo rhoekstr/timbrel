@@ -196,7 +196,7 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 141 KB | 663 KB |
+| All of it | 144 KB | 761 KB |
 | The echo | 1 KB | 127 KB |
 | Each of the 40 layers | 0 | 12 KB |
 | Room for each of the 32 sounds | 0 | 3 KB |
@@ -210,7 +210,7 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 **It works out four numbers at once** with SIMD, a part of WebAssembly that every major browser has had since March 2023. That adds 6 KB, and makes drones and strings nearly twice as fast.
 
-A page also needs room for the file that is being read and for work in progress. With those, all of it takes 896 KB of a page's memory, and the small one 320.
+A page also needs room for the file that is being read and for work in progress. With those, all of it takes 1,024 KB of a page's memory, and the small one 320.
 
 Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
 

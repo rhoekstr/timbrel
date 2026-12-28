@@ -117,11 +117,12 @@ test("a song gives the same samples as in Python, and can be stopped", async (t)
   globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => readFileSync(new URL(`../dist/${String(url).split("/").at(-1)}`, import.meta.url)) });
   const file = readFileSync(new URL("../dist/songs/frere_jacques.json", import.meta.url), "utf8");
   await assert.rejects(readSong(file.replace("C4", "H4")), /note 1 of part 1/);
-  const commands = await readSong(file);
+  const song = await readSong(file);
+  await assert.rejects(readSong(file, { layer: -1 }), /layer must be/);
 
-  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [{ do: "play_song", commands }] } });
+  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [{ do: "play_song", song }] } });
   // Until its last layer has faded, a second and a half after it is stopped.
-  const blocks = Math.ceil((commands.at(-1).at + 72_000) / 128);
+  const blocks = Math.ceil((song.commands.at(-1).at + 72_000) / 128);
   const hash = createHash("sha256");
   for (let block = 0; block < blocks; block++) {
     const [left, right] = play(processor, 128);
@@ -130,10 +131,21 @@ test("a song gives the same samples as in Python, and can be stopped", async (t)
   const expected = readFileSync(new URL("../../tests/frere_jacques.sha256", import.meta.url), "utf8").trim();
   assert.equal(hash.digest("hex"), expected);
 
-  processor.port.onmessage({ data: { do: "play_song", commands } });
+  processor.port.onmessage({ data: { do: "play_song", song } });
   play(processor, 48_000);
   processor.port.onmessage({ data: { do: "stop_songs" } });
   play(processor, 128 * 600);
   assert.deepEqual(new Set(play(processor, 48_000).flatMap((speaker) => [...speaker].map(Math.abs))), new Set([0]));
   assert.deepEqual(processor.problems, []);
+
+  // One wrong part, and none of them starts, not even with no room for more commands.
+  const send = (command) => processor.port.onmessage({ data: command });
+  for (let count = 0; count < 64; count++) send({ do: "set_level", layer: 39, level: 0.5, at: 1e9 });
+  const wrong = structuredClone(song);
+  wrong.parts[2].settings.pan = 5;
+  send({ do: "play_song", song: wrong });
+  assert.deepEqual(processor.problems, ["part 3: pan must be from -1 to 1"]);
+  send({ do: "play_song", song });
+  assert.ok(play(processor, 48_000)[0].some((sample) => Math.abs(sample) > 0.01));
+  assert.equal(processor.problems.length, 1);
 });

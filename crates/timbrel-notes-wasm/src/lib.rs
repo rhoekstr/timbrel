@@ -1,32 +1,47 @@
-//! Songs in a web page: a song file goes in, and the commands that play it come out.
+//! Songs in a web page: a song file goes in, and its parts and the commands that play it come out.
 //!
 //! This is a module of its own, apart from the engine, so that a page without songs never loads
 //! it. `web/notes.js` calls it.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 use timbrel::Command;
-use timbrel_notes::{Player, Song, SongError};
+use timbrel_notes::{Part, Player, Song, SongError};
 
 thread_local! {
     /// The file on its way in, and then the answer on its way out.
     static TEXT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// A command as `Engine.send` in `web/engine.js` takes it.
+/// What `PlayingSong` in `web/song.js` plays.
 #[derive(Serialize)]
-struct Sent<'a> {
+struct Answer<'a> {
+    parts: Vec<Instrument<'a>>,
+    commands: Vec<Sent>,
+}
+
+/// One part before its first note, as `Engine.checkInstrument` in `web/engine.js` takes it.
+#[derive(Serialize)]
+struct Instrument<'a> {
+    layer: usize,
+    sound: &'a str,
+    level: f32,
+    settings: &'a BTreeMap<String, f32>,
+}
+
+/// A command as `Engine.send` takes it.
+#[derive(Serialize)]
+struct Sent {
     at: u64,
     #[serde(flatten)]
-    action: Action<'a>,
+    action: Action,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
-enum Action<'a> {
-    Start { layer: usize, sound: &'a str, level: f32 },
-    Set { layer: usize, setting: &'a str, value: f32 },
+enum Action {
     PlayNote { layer: usize, hertz: f32, force: f32, seconds: f32 },
     Stop { layer: usize },
 }
@@ -41,12 +56,12 @@ extern "C" fn room_for(length: usize) -> *mut u8 {
     })
 }
 
-/// Reads the song that was put there. Then the text is its commands as JSON, with frames counted
+/// Reads the song that was put there. Then the text is an [`Answer`] as JSON, with frames counted
 /// from its start, or, if this returns 0, what is wrong with it.
 #[unsafe(no_mangle)]
 extern "C" fn read_song(first_layer: usize) -> u32 {
     TEXT.with_borrow_mut(|text| {
-        let answer = commands(text, first_layer);
+        let answer = read(text, first_layer);
         let is_song = answer.is_ok();
         *text = answer.unwrap_or_else(String::into_bytes);
         is_song.into()
@@ -65,19 +80,21 @@ extern "C" fn length() -> usize {
     TEXT.with_borrow(Vec::len)
 }
 
-fn commands(file: &[u8], first_layer: usize) -> Result<Vec<u8>, String> {
+fn read(file: &[u8], first_layer: usize) -> Result<Vec<u8>, String> {
     let file = std::str::from_utf8(file).map_err(|error| error.to_string())?;
     let song: Song = file.parse().map_err(|error: SongError| error.to_string())?;
     let player = Player::new(&song, first_layer, 0).map_err(|error| error.to_string())?;
-    let sent: Vec<_> =
-        player.commands().map(|(at, command)| Sent { at, action: action(command) }).collect();
-    serde_json::to_vec(&sent).map_err(|error| error.to_string())
+    let parts = (first_layer..).zip(&song.parts).map(|(layer, part)| {
+        let Part { sound, level, settings, .. } = part;
+        Instrument { layer, sound, level: *level, settings }
+    });
+    let commands = player.commands().map(|(at, command)| Sent { at, action: action(command) });
+    let answer = Answer { parts: parts.collect(), commands: commands.collect() };
+    serde_json::to_vec(&answer).map_err(|error| error.to_string())
 }
 
-fn action(command: Command<'_>) -> Action<'_> {
+fn action(command: Command<'_>) -> Action {
     match command {
-        Command::Start { layer, sound, level, .. } => Action::Start { layer, sound, level },
-        Command::Set { layer, setting, value } => Action::Set { layer, setting, value },
         Command::PlayNote { layer, hertz, force, seconds } => {
             Action::PlayNote { layer, hertz, force, seconds }
         }
