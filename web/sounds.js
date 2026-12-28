@@ -1,7 +1,7 @@
 // Every sound and setting the console shows. Once the engine has a sound, an entry here puts it
 // on the console. own.js makes one more entry, from a sound file that you write.
 
-const percent = (value) => `${Math.round(value * 100)}%`;
+export const percent = (value) => `${Math.round(value * 100)}%`;
 export const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"], value, show: percent });
 /** A dial that stops at each whole number. Links are rounded to one too. */
 const wholeNumbers = (lowest, highest) => ({
@@ -270,7 +270,8 @@ export function startCommands({ master, sounds }) {
     ...changed(MASTER, master).map((change) => masterCommand(...change)),
     ...playing.flatMap((sound) => {
       const moves = changed(placeSettings(sound.kind), sound.place);
-      return [startCommand(sound), ...moves.map((move) => changeCommand(sound.layer, ...move))];
+      const placed = moves.map((move) => changeCommand(sound.layer, ...move));
+      return [startCommand(sound), ...placed, ...(sound.note?.hertz ? [noteCommand(sound)] : [])];
     }),
   ];
 }
@@ -281,6 +282,9 @@ export function changeCommand(layer, setting, value) {
     ? { do: "set_level", layer, level: value }
     : { do: "set", layer, setting, value };
 }
+
+/** The command that plays the last note again. */
+export const noteCommand = ({ layer, note: { hertz, ...touch } }) => ({ do: "play_note", layer, hertz, ...touch });
 
 /** The command that moves one setting of the whole mix. */
 export function masterCommand(setting, value) {
@@ -297,7 +301,7 @@ function pythonLine({ do: action, layer, setting, value, sound, ...words }) {
   if (action === "set") return `engine.set(${layer}, "${setting}", ${value})`;
   if (layer === undefined) return `engine.${action}(${Object.values(words)})`;
   const named = Object.entries(words).map(([word, amount]) => `${word}=${amount}`);
-  return `engine.${action}(${[layer, `"${sound}"`, ...named].join(", ")})`;
+  return `engine.${action}(${[layer, ...(sound ? [`"${sound}"`] : []), ...named].join(", ")})`;
 }
 
 /** The Python that makes the same sound, sample for sample. */

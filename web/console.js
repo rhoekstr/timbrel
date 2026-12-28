@@ -4,7 +4,7 @@ import { addEditor, storedSound } from "./editor.js";
 import { Engine, MAX_FILE_BYTES } from "./engine.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
-import { ownSound } from "./own.js";
+import { KEYS, TOUCH, ownSound } from "./own.js";
 import {
   MASTER,
   SOUNDS,
@@ -13,6 +13,7 @@ import {
   linkFor,
   linkForScene,
   masterCommand,
+  noteCommand,
   placeSettings,
   pythonFor,
   sceneFor,
@@ -35,6 +36,8 @@ const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find(
 const state = stateFromLink(location.hash, storedSound());
 /** The sound whose file is on the page. Its box is the last one. */
 const own = state.sounds.at(-1);
+/** The last note that was played on its keys. It has no pitch before the first. */
+const ownNote = firstValues(TOUCH);
 /** Settles once every older version of it has faded out, if any still plays. */
 let ownEnding = Promise.resolve();
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
@@ -186,6 +189,47 @@ function showDials(module, sound) {
   module.querySelector(".mix").replaceChildren(...places, ...smallKnobs);
 }
 
+/** Adds the keys that play your own sound, and the dials that say how. */
+function addKeys() {
+  const keys = KEYS.map(({ name, hertz }) =>
+    buildKey(name, () => {
+      ownNote.hertz = hertz;
+      showPython();
+      if (own.on) playNote(noteCommand(own));
+    }),
+  );
+  find("#own-keys").querySelector(".keyboard").append(...keys);
+  // They only change the next note, so there is nothing to send.
+  const dials = TOUCH.map((setting) => buildDial(setting, ownNote, () => {}));
+  find("#own-keys").querySelector(".touch").append(...dials);
+  showKeys();
+}
+
+/** Plays a note, once an older version of the sound is out of the way. */
+async function playNote(command) {
+  await ownEnding;
+  await whilePlaying(({ send }) => send(command));
+}
+
+/** Shows the keys only if your own sound takes notes. */
+function showKeys() {
+  const { takesNotes } = own.kind;
+  own.note = takesNotes ? ownNote : undefined;
+  find("#own-keys").hidden = !takesNotes;
+}
+
+function buildKey(name, onPress) {
+  const key = document.createElement("button");
+  key.type = "button";
+  key.className = name.endsWith("sharp") ? "key sharp" : "key";
+  key.setAttribute("aria-label", name);
+  // A click would only come once it is let go, which is late for a note.
+  key.addEventListener("pointerdown", onPress);
+  // A keyboard or a screen reader sends no more than the click, and counts no presses in it.
+  key.addEventListener("click", ({ detail }) => detail === 0 && onPress());
+  return key;
+}
+
 /** Adds a box with a sound's switch and its dials, and returns it. */
 function addBox(sound, index) {
   const { label, switchStyle } = sound.kind;
@@ -263,6 +307,7 @@ async function useSound(text, module) {
   if (!kind.hasLoop) delete own.place.loop;
   own.kind = kind;
   showDials(module, own);
+  showKeys();
   showPython();
   // The old version fades out before the new one can have its layer.
   ownEnding = whilePlaying(async ({ send }) => {
@@ -377,6 +422,7 @@ function showResults(rows) {
 
 const ownBox = state.sounds.map(addBox).at(-1);
 addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
+addKeys();
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {

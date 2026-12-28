@@ -13,6 +13,7 @@
  *                and scale of the whole mix. It also picks the tune and tempo of the strings
  *   slide        changes what a screen shows, never the sound
  *   push button  does one thing, once
+ *   key          plays one note
  *   sheet        is for typing on: a file of your own, on paper like the Python
  *   window       holds the seed, or a list to pick a file from
  * A lamp only ever reports. Each one says something true, and none is a decoration.
@@ -1369,6 +1370,77 @@ details.panel {
 
   .own .dials .name {
     overflow-wrap: anywhere;
+  }
+}
+
+/* An octave of yellowed keys, for a sound that takes notes. */
+.keys {
+  display: grid;
+  grid-template: "keyboard touch" auto "words words" auto / minmax(0, 32rem) auto;
+  gap: 0.75rem 1.25rem;
+  justify-content: start;
+}
+
+.keys[hidden] {
+  display: none;
+}
+
+.keys p {
+  grid-area: words;
+}
+
+.keyboard {
+  display: flex;
+  align-items: start;
+  height: 8rem;
+  padding: 0.3rem 0.3rem 0;
+  border-radius: 0.3rem;
+  background: var(--edge);
+  /* A finger that slides along the keys does not zoom or select. */
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.key {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--edge);
+  border-radius: 0 0 0.25rem 0.25rem;
+  background: linear-gradient(#cfc3a2, #efe6cc 12% 88%, #b9ab86);
+  box-shadow: inset 0 -0.35rem 0 #a8996f;
+  cursor: pointer;
+}
+
+/* It lies over the edge between its neighbors, and takes no room from them. */
+.key.sharp {
+  flex: 0 0 7.5%;
+  z-index: 1;
+  height: 60%;
+  margin-inline: -3.75%;
+  background: linear-gradient(90deg, #000, #3b342d 25% 75%, #000);
+  box-shadow: inset 0 -0.35rem 0 #0b0908, 0 2px 3px #000000a0;
+}
+
+.key:active {
+  filter: brightness(0.8);
+  box-shadow: inset 0 -0.1rem 0 #00000060;
+}
+
+.key:focus-visible {
+  z-index: 2;
+}
+
+.touch {
+  display: flex;
+  gap: 0.75rem;
+}
+
+@container (width < 35rem) {
+  .keys {
+    grid-template: "keyboard" auto "touch" auto "words" auto / minmax(0, 1fr);
   }
 }
 

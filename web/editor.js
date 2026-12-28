@@ -6,6 +6,9 @@ import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
 
+/** A file to start from that is not a sound of Timbrel, because it needs someone to play it. */
+const INSTRUMENT = { name: "small_organ", label: "An organ to play" };
+
 /** Where the browser keeps your sound for as long as this tab is open. */
 const STORED = { file: "own-sound", draft: "own-draft" };
 
@@ -84,7 +87,7 @@ export function addEditor(module, { inUse, use, save }) {
   });
   const start = find("#own-start");
   start.append(
-    ...SOUNDS.map(({ name, label }) => Object.assign(document.createElement("option"), { value: name, textContent: label })),
+    ...[...SOUNDS, INSTRUMENT].map(({ name, label }) => Object.assign(document.createElement("option"), { value: name, textContent: label })),
   );
   start.addEventListener("change", async () => {
     const name = start.value;
