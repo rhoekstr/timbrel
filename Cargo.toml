@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/timbrel", "crates/timbrel-notes", "crates/timbrel-notes-wasm", "crates/timbrel-wasm", "crates/timbrel-py"]
+members = ["crates/timbrel", "crates/timbrel-musicxml", "crates/timbrel-notes", "crates/timbrel-notes-wasm", "crates/timbrel-wasm", "crates/timbrel-py"]
 
 [workspace.package]
 version = "0.0.1"
