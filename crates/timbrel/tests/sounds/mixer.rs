@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS};
+use timbrel::{BLOCK_FRAMES, Command, Engine, USUAL_LAYERS};
 
 use crate::common::{Sound, begin as start, sound};
 
@@ -129,7 +129,7 @@ fn everything_at_full_stays_under_the_ceiling() {
         sound("brown_noise", &[("brightness", 0.0), ("swell", 0.0)]),
     ];
     let mut engine = engine_with(&[Command::SetSpace { space: 1.0 }]);
-    for layer in 0..MAX_LAYERS {
+    for layer in 0..USUAL_LAYERS {
         tell(
             &mut engine,
             &[

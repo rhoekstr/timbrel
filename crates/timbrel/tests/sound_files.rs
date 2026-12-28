@@ -1,6 +1,6 @@
 //! What a sound file can say, and what happens to a wrong one.
 
-use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, CommandError, Engine, MAX_SOUNDS};
+use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, CommandError, Engine, USUAL_SOUNDS};
 
 const HUM: &str = r#"{
   "format": "timbrel-sound/0.1",
@@ -126,16 +126,16 @@ fn an_engine_keeps_what_was_added_and_makes_room_for_the_rest() {
     engine.schedule(0, start(1, "rain")).unwrap();
     engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
     listen(&mut engine, 600);
-    for index in 0..MAX_SOUNDS - 1 {
+    for index in 0..USUAL_SOUNDS - 1 {
         engine.add_sound(named(index).as_bytes()).unwrap();
     }
     // The strings still play, and all others came to stay.
     assert_eq!(
         engine.add_sound(HUM.as_bytes()).unwrap_err().to_string(),
-        "line 1: there is no room for another sound"
+        "line 1: there is not enough room for this sound"
     );
     assert_eq!(engine.schedule(0, start(1, "rain")), Err(CommandError::NoRoom));
-    for index in 0..MAX_SOUNDS - 1 {
+    for index in 0..USUAL_SOUNDS - 1 {
         engine.schedule(0, start(1, &format!("hum_{index}"))).unwrap();
         engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
         listen(&mut engine, 600);
@@ -146,7 +146,7 @@ fn an_engine_keeps_what_was_added_and_makes_room_for_the_rest() {
 #[test]
 fn every_built_in_sound_fits_at_once() {
     let mut engine = Engine::new(7);
-    for (layer, (name, _)) in BUILT_IN_SOUNDS.into_iter().enumerate() {
+    for (layer, (name, _)) in BUILT_IN_SOUNDS.iter().enumerate() {
         engine.schedule(0, start(layer, name)).unwrap();
     }
     listen(&mut engine, 50);
@@ -517,4 +517,23 @@ fn a_file_that_would_need_too_much_is_refused() {
     assert_eq!(error(too_big), "line 1: there are too many numbers to remember");
     let sum = sound(&format!("\"play\": [\"out = 0{}\"]", " - 0".repeat(5_000)));
     assert_eq!(error(sum), "line 2: there are too many numbers");
+}
+
+#[test]
+fn a_sound_can_only_have_so_many_formulas_and_numbers() {
+    let refusal = |count: usize, formula: &dyn Fn(usize) -> String| {
+        let play: Vec<_> = (0..count).map(|index| format!("\"{}\"", formula(index))).collect();
+        let file = format!(
+            r#"{{ "format": "timbrel-sound/0.1", "name": "long", "play": ["out = 0", {}] }}"#,
+            play.join(", ")
+        );
+        let added = Engine::new(7).add_sound(file.as_bytes());
+        added.err().map(|error| error.to_string())
+    };
+    let same = |_| "out += 0.1".to_string();
+    let different = |index| format!("out += 0.{:03}", index + 1);
+    assert_eq!(refusal(100, &same), None);
+    assert_eq!(refusal(500, &same).unwrap(), "line 1: there are too many formulas");
+    assert_eq!(refusal(100, &different), None);
+    assert_eq!(refusal(240, &different).unwrap(), "line 1: there are too many different numbers");
 }

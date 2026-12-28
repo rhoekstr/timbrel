@@ -1,7 +1,7 @@
 //! What the engine promises to anyone using it.
 
 use timbrel::{
-    BLOCK_FRAMES, Command, CommandError, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS, SAMPLE_RATE,
+    BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE, USUAL_LAYERS,
 };
 
 mod common;
@@ -139,9 +139,10 @@ fn a_layer_busy_with_another_sound_refuses_until_it_has_faded() {
 fn bad_commands_are_refused_with_a_reason() {
     let mut engine = Engine::new(7);
     let mut refusal = |command| engine.schedule(0, command).unwrap_err();
-    assert_eq!(refusal(Command::Stop { layer: MAX_LAYERS }), CommandError::NoSuchLayer);
-    let set = Command::Set { layer: MAX_LAYERS, setting: "hertz", value: 220.0 };
-    assert_eq!(refusal(set), CommandError::NoSuchLayer);
+    let no_such_layer = CommandError::NoSuchLayer { highest: USUAL_LAYERS - 1 };
+    assert_eq!(refusal(Command::Stop { layer: USUAL_LAYERS }), no_such_layer);
+    let set = Command::Set { layer: USUAL_LAYERS, setting: "hertz", value: 220.0 };
+    assert_eq!(refusal(set), no_such_layer);
     for level in [-0.1, 1.1, f32::NAN, f32::INFINITY] {
         assert_eq!(refusal(start(0, TONE, level)), CommandError::LevelOutOfRange);
         assert_eq!(refusal(Command::SetLevel { layer: 0, level }), CommandError::LevelOutOfRange);

@@ -14,5 +14,14 @@ test = false
 [dependencies]
 timbrel.workspace = true
 
+# The same as in timbrel, whose help describes each.
+[features]
+default = ["echo", "scenes", "noises", "nature", "music"]
+echo = ["timbrel/echo"]
+scenes = ["timbrel/scenes"]
+noises = ["timbrel/noises"]
+nature = ["timbrel/nature"]
+music = ["timbrel/music"]
+
 [lints]
 workspace = true

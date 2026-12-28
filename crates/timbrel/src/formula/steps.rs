@@ -3,7 +3,9 @@
 use super::{Builder, Kind, Result, Sink, Value};
 use crate::arithmetic::evaluate;
 use crate::file::Problem;
-use crate::program::{At, Code, MAX_SIGNALS, MAX_TEMPORARIES, MAX_VOICE_SIGNALS, Op, Store};
+use crate::program::{
+    At, Code, MAX_NUMBERS, MAX_OPS, MAX_SIGNALS, MAX_TEMPORARIES, MAX_VOICE_SIGNALS, Op, Store,
+};
 
 /// How many numbers there can be in all formulas together, with what they come to before the
 /// sound plays.
@@ -14,8 +16,11 @@ impl<'t, 'p> Builder<'t, 'p> {
         let kept = match self.sink {
             Sink::Main => {
                 let count = self.head.op_count as usize;
-                if count == self.ops.len() {
+                if count == MAX_OPS {
                     return Err(Problem::TooMany("formulas"));
+                }
+                if count == self.ops.len() {
+                    return Err(Problem::NoRoom);
                 }
                 self.ops[count] = op;
                 self.head.op_count += 1;
@@ -37,8 +42,11 @@ impl<'t, 'p> Builder<'t, 'p> {
 
     pub(super) fn push_number(&mut self, number: f32) -> Result<At> {
         let count = self.head.number_count as usize;
-        if count == self.numbers.len() {
+        if count == MAX_NUMBERS {
             return Err(Problem::TooMany("different numbers"));
+        }
+        if count == self.numbers.len() {
+            return Err(Problem::NoRoom);
         }
         self.numbers[count] = number;
         self.head.number_count += 1;

@@ -1,5 +1,5 @@
 // Two checks for the console: is the sound identical here, and is it fast enough?
-import { BLOCK_FRAMES, Engine, MAX_LAYERS, SAMPLE_RATE } from "./engine.js";
+import { BLOCK_FRAMES, Engine, SAMPLE_RATE } from "./engine.js";
 
 /** Plays the golden commands. Yields each block as bytes, stored the way Python stores them. */
 export function* renderGolden(bytes, golden, blocks) {
@@ -42,7 +42,7 @@ const BLOCKS_BETWEEN_PAUSES = 500;
  */
 export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
-  for (let layer = 0; layer < MAX_LAYERS; layer++) {
+  for (let layer = 0; layer < engine.layers; layer++) {
     const settings = { tune: 1, tempo: 200, melody: 1, touch: 1, timing: 1 };
     engine.send({ do: "start", layer, sound: "strings", ...settings, level: 0.1 });
     engine.send({ do: "set", layer, setting: "loop", value: 4 });

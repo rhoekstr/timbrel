@@ -3,7 +3,6 @@
 
 export const SAMPLE_RATE = 48_000;
 export const BLOCK_FRAMES = 128;
-export const MAX_LAYERS = 16;
 /** The most bytes that a scene file or a sound file can have. */
 export const MAX_FILE_BYTES = 65_536;
 
@@ -52,6 +51,7 @@ export class Engine {
    */
   static fromScene(bytes, file, sounds = []) {
     const engine = new Engine(bytes, 0);
+    if (!engine.#wasm.open_scene) throw new Error("this engine was built without scenes");
     for (const sound of sounds) engine.addSound(sound);
     engine.#check(engine.#wasm.open_scene(engine.#put(file)));
     return engine;
@@ -80,8 +80,8 @@ export class Engine {
     const { layer } = words;
     const names = COMMANDS[action];
     // WebAssembly would quietly turn a missing or fractional number into a wrong one.
-    if (names.includes("layer") && (!Number.isInteger(layer) || layer < 0 || layer >= MAX_LAYERS)) {
-      throw new RangeError(`layer must be from 0 to ${MAX_LAYERS - 1}`);
+    if (names.includes("layer") && (!Number.isInteger(layer) || layer < 0 || layer >= this.layers)) {
+      throw new RangeError(`layer must be from 0 to ${this.layers - 1}`);
     }
     if (!Number.isSafeInteger(at) || at < 0) {
       throw new RangeError("at must be a whole number, zero or more");
@@ -115,6 +115,11 @@ export class Engine {
   /** Throws the answer that the engine left, if it has any letters. It is plain ASCII. */
   #check(length) {
     if (length > 0) throw new RangeError(String.fromCharCode(...this.#letters.subarray(0, length)));
+  }
+
+  /** How many layers it has: 16, unless it was built with another number. */
+  get layers() {
+    return this.#wasm.layers();
   }
 
   /** Renders the next block into `left` and `right`. */

@@ -1,5 +1,6 @@
 //! Reads scene files, which say what sounds play together. `docs/FORMAT.md` describes them.
 
+use core::fmt;
 use core::mem::replace;
 
 use crate::command::{
@@ -12,7 +13,7 @@ use crate::file::{
 use crate::json::Value;
 use crate::library::Slots;
 use crate::name::Name;
-use crate::{Engine, MAX_LAYERS, MAX_SETTINGS};
+use crate::{Engine, MAX_SETTINGS};
 
 /// The one format that can be read, and so the one to write.
 const FORMAT: &str = "timbrel-scene/0.1";
@@ -31,12 +32,14 @@ const MIX: [MixSetting; 4] = [
 /// The biggest whole number that JavaScript can hold exactly.
 const HIGHEST_SEED: u64 = (1 << 53) - 1;
 
-impl Engine {
+impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
     /// Starts over with a scene file, which has a seed, the sounds that play together, and
     /// their settings. It replaces whatever was playing at once, so let that fade out first.
     ///
     /// The same file gives the same samples as the commands it stands for, on every platform.
     /// It can play sounds from [`Engine::add_sound`], which have to be added before it is opened.
+    /// What plays until then keeps its place while the file is read, so an engine with little room
+    /// needs enough for the sounds of both.
     ///
     /// ```
     /// let file = br#"{
@@ -67,16 +70,41 @@ impl Engine {
     }
 }
 
+/// What only a scene can have wrong with it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum SceneProblem {
+    /// How many there can be.
+    TooManySounds(usize),
+    LayerTaken(usize),
+    Refused(CommandError),
+}
+
+impl fmt::Display for SceneProblem {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TooManySounds(most) => write!(formatter, "a scene has at most {most} sounds"),
+            Self::LayerTaken(layer) => write!(formatter, "layer {layer} already has a sound"),
+            Self::Refused(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl From<SceneProblem> for Problem {
+    fn from(problem: SceneProblem) -> Self {
+        Self::Scene(problem)
+    }
+}
+
 /// A scene on its way into the engine.
-struct Scene<'a> {
-    engine: &'a mut Engine,
+struct Scene<'a, const LAYERS: usize, const SOUNDS: usize> {
+    engine: &'a mut Engine<LAYERS, SOUNDS>,
     /// The sounds that it needs, which stay in the library until it plays.
     wanted: Slots,
     /// Whether what it says is done, and not only checked.
     is_playing: bool,
 }
 
-impl Scene<'_> {
+impl<const LAYERS: usize, const SOUNDS: usize> Scene<'_, LAYERS, SOUNDS> {
     /// Does all that a scene says, and returns its seed.
     fn read(&mut self, root: Value<'_>) -> Result<u64, FileError> {
         let names = ["format", "about", "app", "seed", "mix", "sounds"];
@@ -97,10 +125,10 @@ impl Scene<'_> {
         }
 
         let sounds = required(sounds, root, "sounds")?;
-        let mut is_taken = [false; MAX_LAYERS];
+        let mut is_taken = [false; LAYERS];
         for (index, object) in list(sounds, "sounds")?.enumerate() {
-            if index == MAX_LAYERS {
-                return Err(fault(object, Problem::TooManySounds));
+            if index == LAYERS {
+                return Err(fault(object, SceneProblem::TooManySounds(LAYERS).into()));
             }
             self.start_sound(object, index, &mut is_taken)?;
         }
@@ -118,7 +146,7 @@ impl Scene<'_> {
         &mut self,
         object: Value<'_>,
         index: usize,
-        is_taken: &mut [bool; MAX_LAYERS],
+        is_taken: &mut [bool; LAYERS],
     ) -> Result<(), FileError> {
         let members = || object.members().ok_or_else(|| not_an_object(object, "a sound"));
         // Comes first, because it says what else there has to be.
@@ -127,7 +155,7 @@ impl Scene<'_> {
         let slot = self.engine.sound_called(name(name_at, "sound")?.as_str(), self.wanted);
         let slot = slot.map_err(refused(name_at))?;
         self.wanted |= 1 << slot;
-        let sound = *self.engine.program(slot).head;
+        let sound = *self.engine.library.program(slot).head;
 
         let [mut found, mut layer, mut level] = [None; 3];
         let mut settings = [None; MAX_SETTINGS];
@@ -157,11 +185,11 @@ impl Scene<'_> {
         }
 
         let layer = match layer {
-            Some(layer) => whole_number(layer, "layer", 0, MAX_LAYERS as u64 - 1)? as usize,
+            Some(layer) => whole_number(layer, "layer", 0, LAYERS as u64 - 1)? as usize,
             None => index,
         };
         if replace(&mut is_taken[layer], true) {
-            return Err(fault(object, Problem::LayerTaken(layer)));
+            return Err(fault(object, SceneProblem::LayerTaken(layer).into()));
         }
         // A sound could get another usual value one day, and the scene would change with it.
         for (setting, value) in sound.settings().iter().zip(settings) {
@@ -186,5 +214,5 @@ impl Scene<'_> {
 
 /// Puts the line of `value` in front of the reason that something was refused.
 fn refused(value: Value<'_>) -> impl Fn(CommandError) -> FileError {
-    move |error| fault(value, Problem::Refused(error))
+    move |error| fault(value, SceneProblem::Refused(error).into())
 }

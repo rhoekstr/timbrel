@@ -10,3 +10,12 @@ authors.workspace = true
 
 [lints]
 workspace = true
+
+# The help of the crate, in src/lib.rs, says what each brings.
+[features]
+default = ["echo", "scenes", "noises", "nature", "music"]
+echo = []
+scenes = []
+noises = []
+nature = []
+music = []

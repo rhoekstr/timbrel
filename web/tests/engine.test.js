@@ -8,7 +8,7 @@ import { Worker } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 
 import { GOLDENS, matchesGolden } from "../checks.js";
-import { Engine, MAX_FILE_BYTES, MAX_LAYERS } from "../engine.js";
+import { Engine, MAX_FILE_BYTES } from "../engine.js";
 import { FIRST_SOUND } from "../own.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
@@ -41,7 +41,7 @@ test("the check on the console agrees", async () => {
 test("bad commands say why", () => {
   const engine = new Engine(bytes, 7);
   const start = { do: "start", layer: 0, sound: "tone", hertz: 220, level: 0.5 };
-  for (const layer of [undefined, null, NaN, "x", 0.9, -1, MAX_LAYERS, 2 ** 32]) {
+  for (const layer of [undefined, null, NaN, "x", 0.9, -1, 16, 2 ** 32]) {
     assert.throws(() => engine.send({ ...start, layer }), /layer must be/, `layer ${layer}`);
   }
   for (const at of [NaN, "soon", -5, 0.5, Infinity]) {

@@ -6,7 +6,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_LAYERS, MAX_PENDING_COMMANDS};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS, USUAL_LAYERS};
 
 /// What a sound is called, and its settings.
 type Sound = (&'static str, &'static [(&'static str, f32)]);
@@ -19,13 +19,13 @@ type Change = fn(usize) -> Command<'static>;
 
 /// What changes nothing in the sound itself.
 fn new_level(index: usize) -> Command<'static> {
-    Command::SetLevel { layer: index % MAX_LAYERS, level: 0.1 }
+    Command::SetLevel { layer: index % USUAL_LAYERS, level: 0.1 }
 }
 
 /// What does, for one sound after another.
 fn new_intensity(index: usize) -> Command<'static> {
-    let value = if index / MAX_LAYERS % 2 == 0 { 0.9 } else { 1.0 };
-    Command::Set { layer: index % MAX_LAYERS, setting: "intensity", value }
+    let value = if index / USUAL_LAYERS % 2 == 0 { 0.9 } else { 1.0 };
+    Command::Set { layer: index % USUAL_LAYERS, setting: "intensity", value }
 }
 
 /// What does so for all of them at once.
@@ -40,7 +40,7 @@ fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_plac
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for _ in 0..RUNS {
         let mut engine = Box::new(const { Engine::new(7) });
-        for layer in 0..MAX_LAYERS {
+        for layer in 0..USUAL_LAYERS {
             engine
                 .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })
                 .expect("the start is valid");

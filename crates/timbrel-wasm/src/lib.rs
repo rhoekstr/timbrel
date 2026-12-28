@@ -10,10 +10,25 @@ use core::cell::UnsafeCell;
 use core::fmt::{self, Display, Write};
 use core::str::from_utf8;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_FILE_BYTES, MAX_SETTINGS};
+use timbrel::{BLOCK_FRAMES, Command, MAX_FILE_BYTES, MAX_SETTINGS, USUAL_LAYERS, USUAL_SOUNDS};
 
 #[cfg(target_feature = "atomics")]
 compile_error!("the engine is not shared safely between threads, so build without them");
+
+/// How many layers and sounds there is room for. `scripts/build-small.sh` shows how to ask for
+/// others as it is built.
+const LAYERS: usize = number_or(option_env!("TIMBREL_LAYERS"), USUAL_LAYERS);
+const SOUNDS: usize = number_or(option_env!("TIMBREL_SOUNDS"), USUAL_SOUNDS);
+
+type Engine = timbrel::Engine<LAYERS, SOUNDS>;
+
+const fn number_or(text: Option<&str>, usual: usize) -> usize {
+    let Some(text) = text else { return usual };
+    match usize::from_str_radix(text, 10) {
+        Ok(number) => number,
+        Err(_) => panic!("TIMBREL_LAYERS and TIMBREL_SOUNDS have to be whole numbers"),
+    }
+}
 
 struct Module {
     engine: Engine,
@@ -33,7 +48,7 @@ static LETTERS: SingleThreaded<[u8; MAX_FILE_BYTES + 1]> =
     SingleThreaded(UnsafeCell::new([0; MAX_FILE_BYTES + 1]));
 
 static MODULE: SingleThreaded<Module> = SingleThreaded(UnsafeCell::new(Module {
-    engine: Engine::new(0),
+    engine: Engine::with_seed(0),
     left: [0.0; BLOCK_FRAMES],
     right: [0.0; BLOCK_FRAMES],
 }));
@@ -71,6 +86,12 @@ extern "C" fn reset(seed: f64) {
     with_module(|module| module.engine.start_over(seed as u64));
 }
 
+/// How many layers there are.
+#[unsafe(no_mangle)]
+extern "C" fn layers() -> usize {
+    LAYERS
+}
+
 /// Where to put text before calling what needs it, and where to find the answer.
 #[unsafe(no_mangle)]
 extern "C" fn letters() -> *mut u8 {
@@ -78,6 +99,7 @@ extern "C" fn letters() -> *mut u8 {
 }
 
 /// Starts over with the scene file in `letters`, which is `length` bytes long.
+#[cfg(feature = "scenes")]
 #[unsafe(no_mangle)]
 extern "C" fn open_scene(length: usize) -> usize {
     with_letters(length, |engine, file| engine.open_scene(file))

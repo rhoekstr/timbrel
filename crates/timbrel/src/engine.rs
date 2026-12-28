@@ -1,7 +1,7 @@
 //! Applies commands on time and mixes the layers.
 
 use crate::command::{
-    Action, Command, CommandError, check_layer, check_level, check_mix, check_placing, find_change,
+    Action, Command, CommandError, check_level, check_mix, check_placing, find_change,
     find_settings,
 };
 use crate::echo::Echo;
@@ -12,10 +12,9 @@ use crate::layer::{LEVEL_FRAMES, Layer, Stage, add};
 use crate::library::{BUILT_IN_SOUNDS, Library, Origin, Slots};
 use crate::limiter::Limiter;
 use crate::name::Name;
-use crate::program::Program;
 use crate::random::Random;
 use crate::signals::Signals;
-use crate::{BLOCK_FRAMES, MAX_LAYERS, MAX_PENDING_COMMANDS};
+use crate::{BLOCK_FRAMES, MAX_PENDING_COMMANDS, USUAL_LAYERS, USUAL_SOUNDS};
 
 #[derive(Clone, Copy)]
 struct Pending {
@@ -25,9 +24,14 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start, about 440 kilobytes. While a program makes one,
-/// two or three copies can be on the stack, even on the way into a box, and a Windows program starts
-/// with a stack of only a megabyte. So let the compiler make it, and put it straight into a box:
+/// `LAYERS` is how many sounds can play at once. `SOUNDS` is how many can be ready, up to 32. They
+/// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
+/// sounds do not fit at all, but room for as many as an app uses is enough for any of ours.
+///
+/// All of its memory is inside it from the start: about 460 kilobytes, of which each layer takes
+/// 12 and each sound 3. While a program makes one, two or three copies can be on the stack, even
+/// on the way into a box, and a Windows program starts with a stack of only a megabyte. So let the
+/// compiler make it, and put it straight into a box:
 ///
 /// ```
 /// use timbrel::Engine;
@@ -37,17 +41,17 @@ struct Pending {
 /// let seed = std::process::id();
 /// engine.start_over(seed.into());
 /// ```
-pub struct Engine {
+pub struct Engine<const LAYERS: usize = USUAL_LAYERS, const SOUNDS: usize = USUAL_SOUNDS> {
     seed: u64,
     position: u64,
-    layers: [Option<Layer>; MAX_LAYERS],
+    layers: [Option<Layer>; LAYERS],
     /// The first `pending_count` entries are filled, the next to apply last.
     pending: [Option<Pending>; MAX_PENDING_COMMANDS],
     pending_count: usize,
     refused: u32,
     broken: u32,
 
-    library: Library,
+    pub(crate) library: Library<SOUNDS>,
     signals: Signals,
     harmony: Harmony,
     echo: Echo,
@@ -56,12 +60,21 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// A silent engine. The same seed always gives the same sound.
+    /// A silent engine of the usual size. The same seed always gives the same sound. For another
+    /// size, see [`with_seed`](Self::with_seed).
     pub const fn new(seed: u64) -> Self {
+        Self::with_seed(seed)
+    }
+}
+
+impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
+    /// A silent engine with room for as much as its type says, as in `Engine::<4, 6>::with_seed(7)`.
+    pub const fn with_seed(seed: u64) -> Self {
+        const { assert!(LAYERS > 0 && SOUNDS > 0, "an engine needs a layer and a sound to play") };
         Self {
             seed,
             position: 0,
-            layers: [const { None }; MAX_LAYERS],
+            layers: [const { None }; LAYERS],
             pending: [None; MAX_PENDING_COMMANDS],
             pending_count: 0,
             refused: 0,
@@ -97,7 +110,8 @@ impl Engine {
     ///
     /// It takes the place of any sound with the same name, built in or not. A layer that is
     /// playing that one carries on with it until it stops. An engine keeps up to
-    /// [`MAX_SOUNDS`](crate::MAX_SOUNDS), or fewer if they are long.
+    /// [`USUAL_SOUNDS`](crate::USUAL_SOUNDS), or as many as its type says, and fewer if they are long. While
+    /// the new one takes the place of another, there has to be room for both.
     ///
     /// Reading a file takes much longer than any other command. Add sounds before they are
     /// needed, not in the middle of rendering.
@@ -161,16 +175,16 @@ impl Engine {
     fn look_up(&mut self, at: u64, command: &Command<'_>) -> Result<Option<Action>, CommandError> {
         Ok(Some(match *command {
             Command::Start { layer, sound, settings, level } => {
-                let (layer, level) = (check_layer(layer)?, check_level(level)?);
+                let (layer, level) = (Self::check_layer(layer)?, check_level(level)?);
                 let slot = self.sound_called(sound, 0)?;
                 let settings = find_settings(self.library.program(slot).head, settings)?;
                 Action::Start { layer, slot, settings, level }
             }
             Command::SetLevel { layer, level } => {
-                Action::SetLevel { layer: check_layer(layer)?, level: check_level(level)? }
+                Action::SetLevel { layer: Self::check_layer(layer)?, level: check_level(level)? }
             }
             Command::Set { layer, setting, value } => {
-                let layer = check_layer(layer)?;
+                let layer = Self::check_layer(layer)?;
                 let Some(slot) = self.slot_on(layer, at) else {
                     check_placing(setting, value)?;
                     return Ok(None);
@@ -178,9 +192,14 @@ impl Engine {
                 let change = find_change(self.library.program(slot).head, setting, value)?;
                 Action::Set { layer, slot, change }
             }
-            Command::Stop { layer } => Action::Stop { layer: check_layer(layer)? },
+            Command::Stop { layer } => Action::Stop { layer: Self::check_layer(layer)? },
             _ => return check_mix(command),
         }))
+    }
+
+    fn check_layer(layer: usize) -> Result<usize, CommandError> {
+        let highest = LAYERS - 1;
+        if layer <= highest { Ok(layer) } else { Err(CommandError::NoSuchLayer { highest }) }
     }
 
     /// Where in the library a sound is. One that is built in is added first if it has to be, and
@@ -200,10 +219,6 @@ impl Engine {
         let in_use = self.slots_in_use() | wanted;
         // Each of these files can be read, as a test makes sure.
         self.library.add(file.as_bytes(), Origin::BuiltIn, in_use).map_err(|_| CommandError::NoRoom)
-    }
-
-    pub(crate) fn program(&self, slot: usize) -> Program<'_> {
-        self.library.program(slot)
     }
 
     /// Which sound a layer plays at the frame `at`, as far as is known by now.
@@ -235,7 +250,7 @@ impl Engine {
     pub fn start_over(&mut self, seed: u64) {
         self.seed = seed;
         self.position = 0;
-        self.layers = [const { None }; MAX_LAYERS];
+        self.layers = [const { None }; LAYERS];
         self.pending_count = 0;
         (self.refused, self.broken) = (0, 0);
         self.harmony = Harmony { key: 0.0, scale: 0.0 };

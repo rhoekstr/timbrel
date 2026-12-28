@@ -1,33 +1,47 @@
 //! Every sound that an engine can play at the moment, each read from its file.
 
-use crate::MAX_SOUNDS;
 use crate::file::{FileError, Problem};
-use crate::program::{Head, MAX_NUMBERS, MAX_OPS, Op, Program};
+use crate::program::{Head, Op, Program};
 use crate::sound_file::read_sound;
 
-/// Room for the steps and the numbers of all sounds together. Those that come with Timbrel take
-/// less than half.
-const ALL_OPS: usize = 3_072;
-const ALL_NUMBERS: usize = 1_536;
+/// Room for the steps and the numbers of a usual sound. All of them share what there is, so one can
+/// have more and another less. Those that come with Timbrel take up to 186 and 129.
+const USUAL_OPS: usize = 160;
+const USUAL_NUMBERS: usize = 80;
 
 /// The sounds that come with Timbrel, each as its name and its file.
 ///
 /// They have no part of the engine to themselves: [`Engine::add_sound`](crate::Engine::add_sound)
 /// reads files of the same kind, and can do all that these can. The engine adds one the first
 /// time that it is started.
-pub const BUILT_IN_SOUNDS: [(&str, &str); 13] = [
+///
+/// The features `noises`, `nature` and `music` decide which of them there are.
+pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
+    #[cfg(feature = "noises")]
     ("tone", include_str!("../sounds/tone.json")),
+    #[cfg(feature = "noises")]
     ("noise", include_str!("../sounds/noise.json")),
+    #[cfg(feature = "nature")]
     ("rain", include_str!("../sounds/rain.json")),
+    #[cfg(feature = "nature")]
     ("crickets", include_str!("../sounds/crickets.json")),
+    #[cfg(feature = "noises")]
     ("brown_noise", include_str!("../sounds/brown_noise.json")),
+    #[cfg(feature = "nature")]
     ("wind", include_str!("../sounds/wind.json")),
+    #[cfg(feature = "nature")]
     ("surf", include_str!("../sounds/surf.json")),
+    #[cfg(feature = "nature")]
     ("stream", include_str!("../sounds/stream.json")),
+    #[cfg(feature = "nature")]
     ("fire", include_str!("../sounds/fire.json")),
+    #[cfg(feature = "noises")]
     ("fan", include_str!("../sounds/fan.json")),
+    #[cfg(feature = "music")]
     ("drone", include_str!("../sounds/drone.json")),
+    #[cfg(feature = "music")]
     ("chimes", include_str!("../sounds/chimes.json")),
+    #[cfg(feature = "music")]
     ("strings", include_str!("../sounds/strings.json")),
 ];
 
@@ -47,24 +61,23 @@ pub(crate) enum Origin {
 /// Which places are in use, one bit for each.
 pub(crate) type Slots = u32;
 
-pub(crate) struct Library {
-    heads: [Head; MAX_SOUNDS],
+pub(crate) struct Library<const SOUNDS: usize> {
+    heads: [Head; SOUNDS],
     /// The steps of every sound, one after the other without gaps, and then their numbers.
-    ops: [Op; ALL_OPS],
+    ops: [[Op; USUAL_OPS]; SOUNDS],
     op_count: usize,
-    numbers: [f32; ALL_NUMBERS],
+    numbers: [[f32; USUAL_NUMBERS]; SOUNDS],
     number_count: usize,
 }
 
-const _: () = assert!(MAX_SOUNDS <= Slots::BITS as usize);
-
-impl Library {
+impl<const SOUNDS: usize> Library<SOUNDS> {
     pub(crate) const fn new() -> Self {
+        const { assert!(SOUNDS <= Slots::BITS as usize, "an engine keeps 32 sounds at most") };
         Self {
             heads: [Head::EMPTY; _],
-            ops: [Op::NONE; _],
+            ops: [[Op::NONE; _]; _],
             op_count: 0,
-            numbers: [0.0; _],
+            numbers: [[0.0; _]; _],
             number_count: 0,
         }
     }
@@ -73,8 +86,9 @@ impl Library {
         let head = &self.heads[slot];
         Program {
             head,
-            ops: &self.ops[head.ops_at as usize..][..head.op_count as usize],
-            numbers: &self.numbers[head.numbers_at as usize..][..head.number_count as usize],
+            ops: &self.ops.as_flattened()[head.ops_at as usize..][..head.op_count as usize],
+            numbers: &self.numbers.as_flattened()[head.numbers_at as usize..]
+                [..head.number_count as usize],
         }
     }
 
@@ -94,24 +108,16 @@ impl Library {
         origin: Origin,
         in_use: Slots,
     ) -> Result<usize, FileError> {
-        if self.room().is_none() {
-            // Forgets what nothing plays, unless only the host could give it back.
-            self.forget(in_use, |head| head.origin != Origin::Added);
-        }
-        let slot = self.room().ok_or(FileError::at_first_line(Problem::NoRoom))?;
+        let slot = match self.read(file) {
+            Err(error) if error.is_no_room() => {
+                // Forgets what nothing plays, unless only the host could give it back.
+                self.forget(in_use, |head| head.origin != Origin::Added);
+                self.read(file)?
+            }
+            result => result?,
+        };
 
-        let head = &mut self.heads[slot];
-        let ops = &mut self.ops[self.op_count..][..MAX_OPS];
-        let numbers = &mut self.numbers[self.number_count..][..MAX_NUMBERS];
-        if let Err(error) = read_sound(file, head, ops, numbers) {
-            *head = Head::EMPTY;
-            return Err(error);
-        }
-        let name = head.name;
-        (head.ops_at, head.numbers_at) = (self.op_count as u16, self.number_count as u16);
-        self.op_count += head.op_count as usize;
-        self.number_count += head.number_count as usize;
-
+        let name = self.heads[slot].name;
         // Not found yet, because its own place is still marked as empty.
         if let Some(before) = self.find(name.as_str()) {
             self.heads[before].origin = Origin::Replaced;
@@ -121,16 +127,26 @@ impl Library {
         Ok(slot)
     }
 
-    /// An empty place, if the largest sound would fit as well.
-    fn room(&self) -> Option<usize> {
-        let has_room =
-            self.op_count + MAX_OPS <= ALL_OPS && self.number_count + MAX_NUMBERS <= ALL_NUMBERS;
+    /// Puts what is in a sound file into an empty place, which stays marked as empty.
+    fn read(&mut self, file: &[u8]) -> Result<usize, FileError> {
         let slot = self.heads.iter().position(|head| head.origin == Origin::Nothing);
-        slot.filter(|_| has_room)
+        let slot = slot.ok_or(FileError::at_first_line(Problem::NoRoom))?;
+
+        let head = &mut self.heads[slot];
+        let ops = &mut self.ops.as_flattened_mut()[self.op_count..];
+        let numbers = &mut self.numbers.as_flattened_mut()[self.number_count..];
+        if let Err(error) = read_sound(file, head, ops, numbers) {
+            *head = Head::EMPTY;
+            return Err(error);
+        }
+        (head.ops_at, head.numbers_at) = (self.op_count as u16, self.number_count as u16);
+        self.op_count += head.op_count as usize;
+        self.number_count += head.number_count as usize;
+        Ok(slot)
     }
 
     fn forget(&mut self, in_use: Slots, can_go: impl Fn(&Head) -> bool) {
-        for slot in 0..MAX_SOUNDS {
+        for slot in 0..SOUNDS {
             let head = self.heads[slot];
             if head.origin == Origin::Nothing || in_use >> slot & 1 == 1 || !can_go(&head) {
                 continue;
@@ -139,8 +155,10 @@ impl Library {
             // Everything after it moves up.
             let ops_end = (head.ops_at + head.op_count) as usize;
             let numbers_end = (head.numbers_at + head.number_count) as usize;
-            self.ops.copy_within(ops_end..self.op_count, head.ops_at as usize);
-            self.numbers.copy_within(numbers_end..self.number_count, head.numbers_at as usize);
+            self.ops.as_flattened_mut().copy_within(ops_end..self.op_count, head.ops_at as usize);
+            self.numbers
+                .as_flattened_mut()
+                .copy_within(numbers_end..self.number_count, head.numbers_at as usize);
             self.op_count -= head.op_count as usize;
             self.number_count -= head.number_count as usize;
             for other in &mut self.heads {
@@ -150,5 +168,27 @@ impl Library {
                 }
             }
         }
+    }
+}
+
+#[cfg(all(test, feature = "nature", feature = "music"))]
+mod tests {
+    use super::*;
+
+    /// Reading takes long, so what still fits is not read again.
+    #[test]
+    fn a_sound_is_only_forgotten_when_another_needs_its_room() {
+        let mut library = Library::<6>::new();
+        let nature = ["rain", "crickets", "wind", "surf", "stream", "fire"];
+        let add = |library: &mut Library<6>, name| {
+            let (_, file) = BUILT_IN_SOUNDS.iter().find(|(known, _)| *known == name).unwrap();
+            library.add(file.as_bytes(), Origin::BuiltIn, 0).unwrap()
+        };
+        for name in nature {
+            add(&mut library, name);
+        }
+        assert!(nature.iter().all(|name| library.find(name).is_some()));
+        add(&mut library, "strings");
+        assert!(library.find("strings").is_some() && library.find("rain").is_none());
     }
 }

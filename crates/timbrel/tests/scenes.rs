@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_FILE_BYTES, MAX_LAYERS};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_FILE_BYTES, USUAL_LAYERS};
 
 mod common;
 
@@ -97,7 +97,7 @@ fn the_order_in_a_file_changes_nothing() {
 #[test]
 fn a_scene_can_use_every_layer_and_every_setting() {
     let mut sounds = String::new();
-    for layer in (0..MAX_LAYERS).rev() {
+    for layer in (0..USUAL_LAYERS).rev() {
         let place = r#""pan": -1, "distance": 1, "echo": 1, "loop": 600"#;
         let end = if layer == 0 { "" } else { "," };
         write!(sounds, r#"{{"sound":"surf","size":1,"level":1,"layer":{layer},{place}}}{end}"#)

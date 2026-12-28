@@ -11,7 +11,7 @@ repository = "https://github.com/rhoekstr/timbrel"
 authors = ["Robert Hoekstra <rhoekstr@gmail.com>"]
 
 [workspace.dependencies]
-timbrel = { path = "crates/timbrel" }
+timbrel = { path = "crates/timbrel", default-features = false }
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
@@ -19,9 +19,20 @@ undocumented_unsafe_blocks = "deny"
 [profile.release]
 lto = true
 
+# Seeing all of the code at once makes the web engine smaller, and faster at some sounds. Outside
+# the web, it makes more of them slower than faster.
+[profile.web]
+inherits = "release"
+codegen-units = 1
+
 # Function names take up 2 kilobytes of a page, and no page shows them.
-[profile.release.package.timbrel-wasm]
+[profile.web.package.timbrel-wasm]
 strip = "symbols"
+
+# For a page where every kilobyte counts. It takes longer over each block.
+[profile.small]
+inherits = "web"
+opt-level = "s"
 
 # Tests render minutes of sound. They still check for overflow.
 [profile.dev.package.timbrel]

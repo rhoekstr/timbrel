@@ -14,7 +14,7 @@ fn clicks(
     settings: &[(&str, f32)],
     seconds: usize,
 ) -> Vec<(usize, f32)> {
-    let (_, file) = BUILT_IN_SOUNDS.into_iter().find(|(known, _)| *known == name).unwrap();
+    let (_, file) = BUILT_IN_SOUNDS.iter().find(|(known, _)| *known == name).unwrap();
     assert_eq!(file.matches(play).count(), 1, "{name} has changed");
     let click = format!("\"out = pair(if(line(1, -1) == 1, {click}, 0), 0)\"");
     let mut engine = Engine::new(7);

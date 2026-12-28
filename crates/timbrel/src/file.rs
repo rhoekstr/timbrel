@@ -4,10 +4,11 @@
 use core::fmt;
 use core::str::from_utf8;
 
-use crate::command::CommandError;
+use crate::MAX_FILE_BYTES;
 use crate::json::{self, Value};
 use crate::name::Name;
-use crate::{MAX_FILE_BYTES, MAX_LAYERS};
+#[cfg(feature = "scenes")]
+use crate::scene::SceneProblem;
 
 /// Why a file could not be read, and on which line.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,6 +21,11 @@ impl FileError {
     /// For a problem with the file as a whole.
     pub(crate) const fn at_first_line(problem: Problem) -> Self {
         Self { line: 1, problem }
+    }
+
+    /// Whether it would fit into an emptier engine.
+    pub(crate) fn is_no_room(&self) -> bool {
+        self.problem == Problem::NoRoom
     }
 }
 
@@ -38,9 +44,9 @@ pub(crate) enum Problem {
     NotA(Name, &'static str),
     /// The name of a value that must be a whole number, and the lowest and highest it can be.
     NotWhole(&'static str, u64, u64),
-    TooManySounds,
-    LayerTaken(usize),
-    Refused(CommandError),
+    /// What only a scene can have wrong with it.
+    #[cfg(feature = "scenes")]
+    Scene(SceneProblem),
     /// Something that is not allowed, and why.
     Wrong(Name, &'static str),
     /// What there is too much of.
@@ -66,13 +72,10 @@ impl fmt::Display for FileError {
             Problem::NotWhole(name, lowest, highest) => {
                 write!(formatter, "{name} must be a whole number from {lowest} to {highest}")
             }
-            Problem::TooManySounds => write!(formatter, "a scene has at most {MAX_LAYERS} sounds"),
-            Problem::LayerTaken(layer) => {
-                write!(formatter, "layer {layer} already has a sound")
-            }
-            Problem::Refused(error) => error.fmt(formatter),
+            #[cfg(feature = "scenes")]
+            Problem::Scene(problem) => problem.fmt(formatter),
             Problem::Wrong(name, why) => write!(formatter, "{name} {why}"),
-            Problem::NoRoom => formatter.write_str("there is no room for another sound"),
+            Problem::NoRoom => formatter.write_str("there is not enough room for this sound"),
             Problem::TooMany(things) => write!(formatter, "there are too many {things}"),
         }
     }
@@ -120,6 +123,17 @@ pub(crate) fn values_of<'a, const COUNT: usize>(
     names: [&'static str; COUNT],
 ) -> Result<[Option<Value<'a>>; COUNT], FileError> {
     let mut values = [None; COUNT];
+    put_values(object, what, &names, &mut values)?;
+    Ok(values)
+}
+
+/// Finds them. It is apart from [`values_of`] so that there is one of it, not one for each `COUNT`.
+fn put_values<'a>(
+    object: Value<'a>,
+    what: &'static str,
+    names: &[&'static str],
+    values: &mut [Option<Value<'a>>],
+) -> Result<(), FileError> {
     for (name, value) in object.members().ok_or_else(|| not_an_object(object, what))? {
         let written = name.letters().map_or(Name::NONE, Name::from_letters);
         let Some(index) = names.iter().position(|known| name.says(known)) else {
@@ -129,7 +143,7 @@ pub(crate) fn values_of<'a, const COUNT: usize>(
             return Err(fault(name, Problem::Repeated(written)));
         }
     }
-    Ok(values)
+    Ok(())
 }
 
 pub(crate) fn required<'a>(

@@ -6,7 +6,7 @@ use crate::harmony::LAST_SCALE;
 use crate::layer::LONGEST_LOOP;
 use crate::name::Name;
 use crate::program::Head;
-use crate::{MAX_LAYERS, MAX_PENDING_COMMANDS, MAX_SETTINGS};
+use crate::{MAX_PENDING_COMMANDS, MAX_SETTINGS};
 
 /// B, in half steps above C.
 const HIGHEST_KEY: f32 = 11.0;
@@ -188,7 +188,10 @@ impl Placing {
 #[non_exhaustive]
 pub enum CommandError {
     /// The layer number is too high.
-    NoSuchLayer,
+    NoSuchLayer {
+        /// The highest that this engine has.
+        highest: usize,
+    },
     /// The level is not between 0 and 1.
     LevelOutOfRange,
     /// The volume is not between 0 and 1.
@@ -226,7 +229,9 @@ pub enum CommandError {
 impl fmt::Display for CommandError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoSuchLayer => write!(formatter, "layer must be from 0 to {}", MAX_LAYERS - 1),
+            Self::NoSuchLayer { highest } => {
+                write!(formatter, "layer must be from 0 to {highest}")
+            }
             Self::LevelOutOfRange => formatter.write_str("level must be from 0 to 1"),
             Self::VolumeOutOfRange => formatter.write_str("volume must be from 0 to 1"),
             Self::SpaceOutOfRange => formatter.write_str("space must be from 0 to 1"),
@@ -245,7 +250,7 @@ impl fmt::Display for CommandError {
                 let (lowest, highest) = (*lowest as i32, *highest as i32);
                 write!(formatter, "{setting} must be from {lowest} to {highest}")
             }
-            Self::NoRoom => formatter.write_str("there is no room for another sound"),
+            Self::NoRoom => formatter.write_str("there is not enough room for this sound"),
             Self::TooManyPending => {
                 write!(formatter, "no more than {MAX_PENDING_COMMANDS} commands can wait at once")
             }
@@ -254,11 +259,6 @@ impl fmt::Display for CommandError {
 }
 
 impl core::error::Error for CommandError {}
-
-/// The place of a layer, if there is one with this number.
-pub(crate) fn check_layer(layer: usize) -> Result<usize, CommandError> {
-    if layer < MAX_LAYERS { Ok(layer) } else { Err(CommandError::NoSuchLayer) }
-}
 
 pub(crate) fn check_level(level: f32) -> Result<f32, CommandError> {
     check(level, 1.0, CommandError::LevelOutOfRange)
