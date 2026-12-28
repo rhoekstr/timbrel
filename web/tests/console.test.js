@@ -39,12 +39,13 @@ test("the engine accepts every sound and setting on the console", () => {
 });
 
 test("each dial has the range that its sound file gives", () => {
-  for (const { name, settings, hasLoop = true } of SOUNDS) {
+  for (const { name, settings, takesNotes = false, hasLoop = !takesNotes } of SOUNDS) {
     const file = JSON.parse(readFileSync(new URL(`../dist/sounds/${name}.json`, import.meta.url), "utf8"));
     const ranges = settings.map(({ name, range = [0, 1] }) => [name, ...range]);
     const expected = Object.entries(file.settings ?? {}).map(([name, { from, to }]) => [name, from, to]);
     assert.deepEqual(ranges, [...expected, ["level", 0, 1]], name);
-    assert.equal(file.loop ?? true, hasLoop, name);
+    assert.equal(Boolean(file.note), takesNotes, name);
+    assert.equal(file.loop ?? !file.note, hasLoop, name);
   }
 });
 
@@ -79,9 +80,9 @@ sound.save("timbrel.wav")`,
 
 test("each sound has every place dial once", () => {
   for (const kind of SOUNDS) {
-    const { name: sound, settings } = kind;
+    const { name: sound, settings, takesNotes } = kind;
     const names = [...settings, ...placeSettings(kind)].map(({ name }) => name);
-    const places = ["pan", "distance", "echo", ...(sound === "tone" ? [] : ["loop"])];
+    const places = ["pan", "distance", "echo", ...(sound === "tone" || takesNotes ? [] : ["loop"])];
     for (const dial of places) {
       assert.equal(names.filter((name) => name === dial).length, 1, `${dial} of ${sound}`);
     }

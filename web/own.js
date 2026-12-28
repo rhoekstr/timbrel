@@ -1,5 +1,5 @@
 // A sound that you write yourself, as an entry like those in sounds.js.
-import { SOUNDS, level, percent } from "./sounds.js";
+import { SOUNDS, level } from "./sounds.js";
 
 /** The last layer, far from those that new sounds of Timbrel will take. */
 const OWN_LAYER = 31;
@@ -49,11 +49,6 @@ export const FIRST_SOUND = `{
 }
 `;
 
-/** An octave of keys from middle C: what each is called, and its pitch in hertz. */
-export const KEYS = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B", "High C"].map(
-  (name, index) => ({ name, hertz: Math.round(44_000 * 2 ** ((index - 9) / 12)) / 100 }),
-);
-
 /** "wave_size" as "Wave size" */
 const labelFor = (name) => (name[0].toUpperCase() + name.slice(1)).replaceAll("_", " ");
 
@@ -71,12 +66,6 @@ function dialFor([name, { from, to, usual }]) {
     toDial: (value) => (value - from) / (to - from),
   };
 }
-
-/** How the keys of the box play a note. Its pitch comes from the key. */
-export const TOUCH = [
-  { ...dialFor(["force", { from: 0, to: 1, usual: 0.7 }]), ends: ["Soft", "Hard"], show: percent },
-  { ...dialFor(["seconds", { from: 0, to: 4, usual: 0.5 }]), label: "Length", ends: ["Short", "Long"], show: (seconds) => `${seconds} s` },
-];
 
 /**
  * The entry for the text of a sound file, which the engine has already accepted. Throws if this

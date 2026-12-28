@@ -37,7 +37,10 @@ test("a scene saved from the console sounds the same and opens the same", () => 
   for (const state of [firstState(own), everything()]) {
     const text = sceneFor(state);
     const engine = new Engine(bytes, state.seed);
-    for (const command of startCommands(state)) engine.send(command.file ? { ...command, file } : command);
+    for (const command of startCommands(state)) {
+      // A scene has an instrument in it, and nothing for it to play.
+      if (command.do !== "play_note") engine.send(command.file ? { ...command, file } : command);
+    }
     const heard = listen(open(text, [file]));
     assert.ok(heard.some((byte) => byte !== 0));
     // Comparing them with `deepEqual` would take minutes to say how they differ.

@@ -199,6 +199,27 @@ test("a switch lights its own box and changes the Python", () => {
   assert.match(python(), /\nengine\.start\(1, "noise", .*\n/);
 });
 
+test("an instrument starts with a note, and its keys play more", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const hasKeys = modules.map((module) => !module.querySelector(".keys").hidden);
+  assert.deepEqual(hasKeys, KINDS.map(({ takesNotes = false }) => takesNotes));
+  assert.doesNotMatch(python(), /play_note/);
+  const layer = SOUNDS.findIndex(({ name }) => name === "piano");
+  flip(layer, true);
+  assert.match(python(), /\nengine\.play_note\(19, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
+  await press("#play");
+  told = [];
+  const [octave] = modules[layer].querySelector(".touch").children.map((dial) => dial.querySelector("input"));
+  Object.assign(octave, { valueAsNumber: 1 / 3 }).dispatchEvent(new Event("input"));
+  const keys = modules[layer].querySelector(".keyboard").children;
+  keys[9].dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0 }));
+  await new Promise(setImmediate);
+  assert.deepEqual(told, [{ do: "play_note", layer, hertz: 220, force: 0.7, seconds: 0.5 }]);
+  flip(layer, false);
+  await press("#stop");
+  await pass(t, 1_650);
+});
+
 test("a lamp says whether the Python still makes the sound that is playing", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const says = () => [page.querySelector("#match").textContent, isLit("#match"), isLit("#power")];
@@ -512,19 +533,20 @@ test("a sound of your own is used once it is right, and the old one fades first"
   await use();
   assert.deepEqual(title(), ["Size", "Volume"], "a copy of a built-in sound");
 
-  const keys = page.querySelector("#own-keys");
+  const [keys, keyboard] = [".keys", ".keyboard"].map((part) => mine.querySelector(part));
   assert.ok(keys.hidden, "a surf takes no notes");
   type(readFileSync(new URL("../dist/sounds/small_organ.json", import.meta.url), "utf8"));
   await use();
   await pass(t, 100);
   told = [];
-  keys.querySelector(".keyboard").children[4].dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
+  keyboard.children[4].dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
   assert.match(python(), /hertz=329\.63/);
   await pass(t, 1_600);
-  assert.deepEqual(told.filter((command) => command.do === "play_note"), [], "it is not kept for later");
+  const notes = told.filter((command) => command.do === "play_note").map(({ hertz }) => hertz);
+  assert.deepEqual(notes, [329.63], "only the one that it starts with");
   told = [];
   assert.equal(keys.hidden, false);
-  const [low, high] = [0, 9].map((index) => keys.querySelector(".keyboard").children[index]);
+  const [low, high] = [0, 9].map((index) => keyboard.children[index]);
   for (const button of [2, 0]) high.dispatchEvent(Object.assign(new Event("pointerdown"), { button }));
   // This one comes with the end of the same press.
   high.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));

@@ -4,10 +4,12 @@ import { addEditor, storedSound } from "./editor.js";
 import { Engine, MAX_FILE_BYTES } from "./engine.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
-import { KEYS, TOUCH, ownSound } from "./own.js";
+import { ownSound } from "./own.js";
 import {
   MASTER,
+  NOTE_NAMES,
   SOUNDS,
+  TOUCH,
   changeCommand,
   firstValues,
   linkFor,
@@ -36,8 +38,6 @@ const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find(
 const state = stateFromLink(location.hash, storedSound());
 /** The sound whose file is on the page. Its box is the last one. */
 const own = state.sounds.at(-1);
-/** How its keys play a note, and the pitch of the last one, if any was pressed. */
-own.note = firstValues(TOUCH);
 /** Settles once every older version of it has faded out. There is none if nothing has to. */
 let ownEnding;
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
@@ -189,19 +189,20 @@ function showDials(module, sound) {
   module.querySelector(".dials").replaceChildren(...dials);
   const places = buildSoundDials(sound, placeSettings(sound.kind), sound.place);
   module.querySelector(".mix").replaceChildren(...places, ...smallKnobs);
+  module.querySelector(".keys").hidden = !sound.kind.takesNotes;
 }
 
-/** Adds the keys that play your own sound, and the dials that say how. */
-function addKeys() {
-  const keys = KEYS.map(({ name, hertz }) =>
+/** Adds the keys that play an instrument, and the dials that say how. */
+function addKeys(module, sound) {
+  const keys = NOTE_NAMES.map((name, key) =>
     buildKey(name, () => {
-      own.note.hertz = hertz;
+      sound.note.key = key;
       showPython();
       // While an older version fades out, there is nothing to play it. Kept for later, all of
       // them would come at once.
-      if (!own.on || ownEnding) return;
+      if (!sound.on || (sound === own && ownEnding)) return;
       // Before the next key can change it.
-      const command = noteCommand(own);
+      const command = noteCommand(sound);
       whilePlaying(({ send }) => {
         send(command);
         // The same key twice leaves the Python as it was.
@@ -209,16 +210,9 @@ function addKeys() {
       });
     }),
   );
-  find("#own-keys").querySelector(".keyboard").append(...keys);
+  module.querySelector(".keyboard").append(...keys);
   // They only change the next note, so there is nothing to send.
-  const dials = TOUCH.map((setting) => buildDial(setting, own.note, () => {}));
-  find("#own-keys").querySelector(".touch").append(...dials);
-  showKeys();
-}
-
-/** Shows the keys only if your own sound takes notes. */
-function showKeys() {
-  find("#own-keys").hidden = !own.kind.takesNotes;
+  module.querySelector(".touch").append(...TOUCH.map((setting) => buildDial(setting, sound.note, () => {})));
 }
 
 function buildKey(name, onPress) {
@@ -244,6 +238,8 @@ function addBox(sound, index) {
   module.style.setProperty("--row", 3 + index);
   module.setAttribute("aria-labelledby", title.id);
   showDials(module, sound);
+  // Yours can become an instrument later.
+  if (sound.kind.takesNotes || sound === own) addKeys(module, sound);
 
   // More small knobs than two rows hold beside that many faders.
   const [faders, knobs] = [".dials", ".mix"].map((dials) => module.querySelector(dials).children.length);
@@ -267,7 +263,11 @@ function addBox(sound, index) {
 /** Starts a sound that has just been switched on, if the rest is playing. */
 async function startSound(sound) {
   // A layer that still fades out an older version of a sound would refuse the new one.
-  if (sound === own) await ownEnding;
+  if (sound === own) {
+    await ownEnding;
+    // A newer version came while this one waited, and starts by itself.
+    if (ownEnding) return;
+  }
   if (sound.on) await whilePlaying(({ send }) => soundCommands(sound).forEach((command) => send(command)));
 }
 
@@ -311,7 +311,6 @@ async function useSound(text, module) {
   if (!kind.hasLoop) delete own.place.loop;
   own.kind = kind;
   showDials(module, own);
-  showKeys();
   showPython();
   // The old version fades out before the new one can have its layer.
   const ending = whilePlaying(async ({ send }) => {
@@ -431,7 +430,6 @@ function showResults(rows) {
 
 const ownBox = state.sounds.map(addBox).at(-1);
 addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
-addKeys();
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {

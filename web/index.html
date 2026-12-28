@@ -33,7 +33,7 @@
           <svg viewBox="0 0 474 100" role="img" aria-label="Timbrel"><path fill-rule="evenodd" d="M0 0H64V22H43V100H21V22H0ZM76 0H98V100H76ZM112 100V0H136L154 48L172 0H196V100H175V50L161 88H147L133 50V100ZM210 0H258L270 12V40L262 49L272 58V88L260 100H210ZM232 20V40H248V20ZM232 59V80H250V59ZM286 0H336L348 12V48L336 60L352 100H328L314 62H308V100H286ZM308 20V42H326V20ZM364 0H414V21H386V39H408V60H386V79H414V100H364ZM426 0H448V79H474V100H426Z" /></svg>
         </h1>
         <a class="home" href="https://www.awrylabs.com" aria-label="awryLabs home page"><i>awry</i><b>Labs</b></a>
-        <p>Sound made from code, in your browser. No recordings, and nothing is sent anywhere. Turn your volume down, then press Play. If Hot lights up, the mix is too loud and is being held back, so turn something down. Space sets how long the echo lasts, for any sound with its Echo turned up. Key moves the drone, the chimes and the strings together, and Scale picks the notes of the last two. Loop makes a sound start over after that many seconds.</p>
+        <p>Sound made from code, in your browser. No recordings, and nothing is sent anywhere. Turn your volume down, then press Play. If Hot lights up, the mix is too loud and is being held back, so turn something down. Space sets how long the echo lasts, for any sound with its Echo turned up. Key moves the drone, the chimes and the strings together, and Scale picks the notes of the last two. Loop makes a sound start over after that many seconds. A box with keys is an instrument: switch it on, press Play and hit them. Octave, Force and Length shape the next note.</p>
         <div class="stickers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </header>
 
@@ -118,7 +118,7 @@
 
         <details class="panel">
           <summary>Check this device</summary>
-          <p>Compares ten test pieces made here with the ones on file. Then it times a minute of 32 trees full of cicadas at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
+          <p>Compares eleven test pieces made here with the ones on file. Then it times a minute of 32 trees full of cicadas at once. The engine makes sound in short blocks, and each must be ready within 2.67 ms or the sound breaks up. This takes a few seconds.</p>
           <button type="button" id="run">Run the check</button>
           <dl id="results" aria-live="polite"></dl>
         </details>
@@ -147,17 +147,16 @@
           </div>
           <div class="stickers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
+        <div class="keys" hidden>
+          <div class="keyboard" role="group" aria-label="Keys"></div>
+          <div class="dials touch"></div>
+        </div>
       </section>
     </template>
 
     <!-- Goes under the dials of the last box. -->
     <template id="editor">
       <div class="editor">
-        <div class="keys" id="own-keys" hidden>
-          <div class="keyboard" role="group" aria-label="Keys"></div>
-          <div class="dials touch"></div>
-          <p>This sound takes notes. Switch it on, press Play and hit the keys. Force and Length shape the next note.</p>
-        </div>
         <p>Every sound here is a file like this one. Change it, press Use it, and each of its settings gets a fader. <a href="https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md">How to write a sound</a></p>
         <label class="start">Start from
           <select id="own-start"><option value="">Pick a sound</option></select>

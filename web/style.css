@@ -7,7 +7,9 @@
  *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain, a breaker,
  *                a vane, a float, a spigot, a burner, a rotor, a stomp button,
  *                a bell, a tuning peg, a knife switch, a cuckoo's door, a tin clicker,
- *                an owl's eyes, a choke, a zipper or a jack
+ *                an owl's eyes, a choke, a zipper, a piano's pedal, a fork, a drawbar,
+ *                a pickup selector, a string, a bow, a flute's key, a reed, a bell rope,
+ *                a mallet, a rubber pad, a drum's beater or a jack
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
@@ -1441,6 +1443,398 @@ details.panel {
   transform: translateY(2.4rem);
 }
 
+/* A piano's pedal: brass, worn by a shoe. On, it is down. */
+.pedal {
+  width: 3.2rem;
+  height: 4.1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(#050403, #050403) 50% 0.35rem / 1.5rem 2.9rem no-repeat,
+    linear-gradient(#ffffff30, #0000 0.2rem),
+    linear-gradient(#2b2622, #120f0d);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+.pedal::before {
+  top: 0.5rem;
+  left: calc(50% - 0.65rem);
+  width: 1.3rem;
+  height: 3.2rem;
+  border-radius: 0.3rem 0.3rem 0.65rem 0.65rem;
+  background:
+    radial-gradient(ellipse at 45% 78%, #fff3c4, #0000 0.6rem),
+    linear-gradient(90deg, #7a4a12, #ffd97a 40%, #a86a1e);
+  box-shadow: 0 0.5rem 0.3rem #000000b0;
+  clip-path: polygon(22% 0, 78% 0, 100% 55%, 100% 130%, 0 130%, 0 55%);
+  transform-origin: top;
+  transition: transform 110ms ease-in;
+}
+
+.pedal:checked::before {
+  filter: brightness(0.82);
+  transform: scaleY(0.84);
+}
+
+/* A fork, like the one that an electric piano hits for each note. On, it rings. */
+.tine {
+  width: 3.2rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.4rem;
+  background: linear-gradient(#ffffff40, #0000 0.2rem), linear-gradient(150deg, #a83a34, #571512);
+  box-shadow: 0 0.3rem 0.4rem #00000090;
+}
+
+.tine::before {
+  inset: 0.35rem 0.8rem;
+  background: linear-gradient(90deg, #55514a, #fff 30%, #8d897e 50%, #fff 72%, #55514a);
+  clip-path: polygon(0 0, 24% 0, 24% 48%, 38% 56%, 62% 56%, 76% 48%, 76% 0, 100% 0, 100% 54%, 64% 70%, 64% 100%, 36% 100%, 36% 70%, 0 54%);
+}
+
+/* Its two arms, swinging too fast to see */
+.tine::after {
+  top: 0.35rem;
+  left: 0.3rem;
+  width: calc(100% - 0.6rem);
+  height: 1.7rem;
+  background:
+    linear-gradient(90deg, #0000, #ffe9b0c0, #0000) 0 0 / 0.95rem 100% no-repeat,
+    linear-gradient(90deg, #0000, #ffe9b0c0, #0000) 100% 0 / 0.95rem 100% no-repeat;
+  mask: linear-gradient(#000, #0000);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.tine:checked::after {
+  opacity: 1;
+}
+
+/* A drawbar of an organ. On, it is pulled out. */
+.drawbar {
+  width: 3.2rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(#050403, #050403) 50% 0.35rem / 1.7rem 0.6rem no-repeat,
+    linear-gradient(#ffffff30, #0000 0.2rem),
+    linear-gradient(#5d5850, #2e2a25);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The bar, with the marks that say how far it is out */
+.drawbar::before {
+  top: 0.7rem;
+  left: calc(50% - 0.45rem);
+  width: 0.9rem;
+  height: 0.5rem;
+  background: repeating-linear-gradient(#efe6cc 0 0.38rem, #7a6d4e 0.4rem 0.46rem);
+  transition: height 150ms ease-out;
+}
+
+.drawbar::after {
+  top: 1rem;
+  left: calc(50% - 0.75rem);
+  width: 1.5rem;
+  height: 0.95rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.2rem 0.2rem 0.45rem 0.45rem;
+  background: linear-gradient(#ffb09a, #c5382b 35%, #7a1812);
+  box-shadow: 0 0.2rem 0.2rem #000000a0;
+  transition: transform 150ms ease-out;
+}
+
+.drawbar:checked::before {
+  height: 2.2rem;
+}
+
+.drawbar:checked::after {
+  transform: translateY(1.75rem);
+}
+
+/* The pickup selector of a guitar: a slanted slot, and a cream tip that is on when it is up. */
+.pickup {
+  width: 3.2rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.9rem 0.3rem 1.2rem 0.3rem;
+  background:
+    linear-gradient(68deg, #0000 calc(50% - 0.13rem), #050403 calc(50% - 0.11rem) calc(50% + 0.11rem), #0000 calc(50% + 0.13rem)) 50% / 1.9rem 3.1rem no-repeat,
+    radial-gradient(circle at 0.5rem 0.55rem, #d8d4c8 0.13rem, #0000 0.16rem),
+    radial-gradient(circle at calc(100% - 0.5rem) calc(100% - 0.55rem), #d8d4c8 0.13rem, #0000 0.16rem),
+    linear-gradient(140deg, #f4ead2, #b9ab86);
+  box-shadow: 0 0.2rem 0.3rem #00000090, inset 0 0 0 0.12rem #2b2622;
+}
+
+.pickup::after {
+  top: calc(50% - 0.4rem);
+  left: calc(50% - 0.6rem);
+  width: 1.2rem;
+  height: 0.8rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.4rem;
+  background: linear-gradient(#5d5850, #17120f 60%);
+  box-shadow: 0 0.2rem 0.2rem #00000090;
+  transform: translate(-0.42rem, 1.05rem) rotate(-22deg);
+  transition: transform 100ms ease-in;
+}
+
+.pickup:checked::after {
+  transform: translate(0.42rem, -1.05rem) rotate(-22deg);
+}
+
+/* One thick string of a bass, over its pickup. On, it is swinging. */
+.string {
+  width: 3.2rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    radial-gradient(circle, #d8d4c8 0.16rem, #0000 0.19rem) 50% 1.05rem / 0.8rem 0.5rem repeat-x,
+    linear-gradient(#17120f, #17120f) 50% 1rem / 2.6rem 0.65rem no-repeat,
+    radial-gradient(circle, #d8d4c8 0.16rem, #0000 0.19rem) 50% 2.55rem / 0.8rem 0.5rem repeat-x,
+    linear-gradient(#17120f, #17120f) 50% 2.5rem / 2.6rem 0.65rem no-repeat,
+    linear-gradient(120deg, #c5702b, #7a3a12);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+.string::before {
+  top: 0;
+  left: calc(50% - 0.16rem);
+  width: 0.32rem;
+  height: 100%;
+  background:
+    linear-gradient(90deg, #00000080, #0000 30% 60%, #000000a0),
+    repeating-linear-gradient(#f4f5ec 0 0.07rem, #8d897e 0.08rem 0.13rem);
+  box-shadow: 0.15rem 0 0.15rem #00000080;
+}
+
+/* The two ends of its swing */
+.string::after {
+  inset: 0 calc(50% - 0.75rem);
+  border-inline: 0.12rem solid #fff4d8b0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fff4d860, #0000 70%);
+  transform: scaleX(0);
+  transition: transform 90ms ease-out;
+}
+
+.string:checked::after {
+  transform: none;
+}
+
+/* A bow. On, it lies across the strings. */
+.bow {
+  width: 3.4rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 1.4rem 1.4rem 1.7rem 1.7rem / 1.2rem 1.2rem 1.4rem 1.4rem;
+  background:
+    linear-gradient(90deg, #f4f5ec 1px, #0000 0) 50% 0 / 0.42rem 100% no-repeat,
+    linear-gradient(90deg, #f4f5ec 1px, #0000 0) calc(50% + 0.45rem) 0 / 0.42rem 100% no-repeat,
+    linear-gradient(90deg, #f4f5ec 1px, #0000 0) calc(50% - 0.45rem) 0 / 0.42rem 100% no-repeat,
+    linear-gradient(#17120f, #17120f) 50% 0 / 1.3rem 1.5rem no-repeat,
+    radial-gradient(ellipse at 40% 45%, #d9772c, #8a3a12 80%);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The stick, the hair under it, and the frog that the hand holds */
+.bow::before {
+  top: calc(50% + 0.1rem);
+  left: calc(50% - 2rem);
+  width: 4rem;
+  height: 0.5rem;
+  background:
+    linear-gradient(#17120f, #17120f) 88% 0 / 0.6rem 100% no-repeat,
+    linear-gradient(#5a2410, #a4552a 0.1rem, #5a2410 0.17rem, #0000 0 0.33rem, #fff8e4 0 0.43rem, #0000 0);
+  filter: drop-shadow(0 0.15rem 0.08rem #00000090);
+  transform: translate(1.25rem, 0) rotate(82deg);
+  transition: transform 160ms ease-out;
+}
+
+.bow:checked::before {
+  transform: rotate(-9deg);
+}
+
+/* A key of a flute: a silver cup on a rod. On, a finger holds it shut. */
+.cup {
+  width: 3.4rem;
+  height: 4rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(90deg, #55514a, #fff 35%, #8d897e) calc(100% - 0.35rem) 0 / 0.35rem 100% no-repeat,
+    linear-gradient(90deg, #6f6b62, #e9e6dc 30%, #b9b4a8 60%, #55514a);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The hole that it covers */
+.cup::before {
+  top: calc(50% - 1.05rem);
+  left: 0.3rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #050403 0.8rem, #55514a 0.84rem, #fff 0.95rem, #6f6b62 1.02rem);
+}
+
+.cup::after {
+  top: calc(50% - 0.95rem);
+  left: 0.4rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #8d897e 0.3rem, #55514a 0.33rem 0.38rem, #0000 0.4rem),
+    radial-gradient(circle at 35% 28%, #fff, #c9c5ba 45%, #7a766c);
+  box-shadow: 0 0.5rem 0.35rem #000000a0;
+  transform: translate(0.12rem, -0.65rem) scale(1.04, 0.86);
+  transition: transform 90ms ease-in, box-shadow 90ms;
+}
+
+.cup:checked::after {
+  box-shadow: 0 0.05rem 0.1rem #000000c0;
+  transform: none;
+}
+
+/* The mouthpiece of a clarinet, under its cap. On, the cap is off. */
+.reed {
+  width: 2.8rem;
+  height: 4.25rem;
+  background:
+    linear-gradient(90deg, #7a766c, #fff 35%, #8d897e) 50% 2.5rem / 1.5rem 0.22rem no-repeat,
+    linear-gradient(90deg, #7a766c, #fff 35%, #8d897e) 50% 2.95rem / 1.5rem 0.22rem no-repeat,
+    linear-gradient(90deg, #0000 calc(50% - 0.36rem), #e8cf8a 0 calc(50% + 0.36rem), #0000 0) 50% 0.55rem / 100% 2.8rem no-repeat,
+    linear-gradient(90deg, #050403, #55514a 32%, #0b0908 65%);
+  clip-path: polygon(38% 4%, 62% 4%, 78% 55%, 78% 78%, 90% 80%, 90% 100%, 10% 100%, 10% 80%, 22% 78%, 22% 55%);
+}
+
+.reed::before {
+  top: 0;
+  left: calc(50% - 0.95rem);
+  width: 1.9rem;
+  height: 3.35rem;
+  border-radius: 0.8rem 0.8rem 0.15rem 0.15rem;
+  background:
+    linear-gradient(#0000 2.9rem, #55514a 0 3rem, #0000 0),
+    linear-gradient(90deg, #6f6b62, #fff 35%, #a9a498 60%, #55514a);
+  transition: transform 140ms ease-in;
+}
+
+.reed:checked::before {
+  transform: translateY(-3.6rem);
+}
+
+/* The rope of a church bell, with its striped woolen grip. On, it is pulled down. */
+.rope {
+  width: 3rem;
+  height: 4.25rem;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: 1.4rem 1.4rem 0.2rem 0.2rem;
+  background: linear-gradient(#ffffff18, #0000 0.3rem), radial-gradient(ellipse at 50% 0, #4b4640, #14100d);
+  box-shadow: inset 0 0.3rem 0.5rem #000000b0, 0 1px 0 #ffffff40;
+}
+
+.rope::before {
+  top: -1.9rem;
+  left: calc(50% - 0.36rem);
+  width: 0.72rem;
+  height: 6.6rem;
+  background:
+    repeating-linear-gradient(20deg, #d4232d 0 0.26rem, #f4ead2 0.27rem 0.5rem, #2f5fc4 0.51rem 0.75rem) 0 2.2rem / 100% 2rem no-repeat,
+    repeating-linear-gradient(-35deg, #c9a96a 0 0.13rem, #7a5a2a 0.14rem 0.2rem) 50% 0 / 0.34rem 100% no-repeat;
+  filter: drop-shadow(0.15rem 0.1rem 0.1rem #000000a0);
+  transition: transform 170ms ease-in-out;
+}
+
+.rope:checked::before {
+  transform: translateY(1.55rem);
+}
+
+/* Two bars of a marimba, and a mallet. On, it has come down. */
+.mallet {
+  width: 3.4rem;
+  height: 4.2rem;
+  background:
+    radial-gradient(circle at 50% 0.4rem, #2a160a 0.1rem, #0000 0.12rem) 0.25rem 1.9rem / 1.35rem 2.2rem no-repeat,
+    radial-gradient(circle at 50% 0.4rem, #2a160a 0.1rem, #0000 0.12rem) calc(100% - 0.25rem) 1.9rem / 1.35rem 2.2rem no-repeat,
+    linear-gradient(90deg, #5a2410, #c5702b 40%, #7a3a12) 0.25rem 1.9rem / 1.35rem 2.2rem no-repeat,
+    linear-gradient(90deg, #5a2410, #d9883c 40%, #7a3a12) calc(100% - 0.25rem) 1.9rem / 1.35rem 2.2rem no-repeat;
+}
+
+.mallet::before {
+  top: 2.2rem;
+  left: 0.35rem;
+  width: 3.4rem;
+  height: 1.15rem;
+  background:
+    radial-gradient(circle at 0.55rem 50%, #7fb0ff, #2f5fc4 0.35rem, #16357a 0.52rem, #0000 0.55rem),
+    linear-gradient(#0000 0.48rem, #f4ead2 0 0.56rem, #b9a06a 0.67rem, #0000 0);
+  filter: drop-shadow(0 0.2rem 0.12rem #00000090);
+  transform: rotate(38deg);
+  transform-origin: 100% 50%;
+  transition: transform 110ms ease-in;
+}
+
+.mallet:checked::before {
+  transform: none;
+}
+
+/* A soft rubber pad, like those of a drum machine. On, it glows from inside. */
+.pad {
+  width: 3.3rem;
+  height: 3.3rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.45rem;
+  background: linear-gradient(150deg, #57524a, #26211c 75%);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff40;
+}
+
+.pad::before {
+  inset: 0.32rem;
+  border-radius: 0.4rem;
+  background: radial-gradient(ellipse at 50% 30%, #c9c5ba, #8d897e 75%);
+  box-shadow: 0 0.18rem 0 #45413a, inset 0 0.1rem 0.1rem #ffffff70;
+  transition: transform 90ms ease-in;
+}
+
+.pad:checked::before {
+  background: radial-gradient(ellipse at 50% 45%, #fff, #a8f0ff 35%, #2fa8d9 85%);
+  box-shadow: 0 0.05rem 0 #45413a, 0 0 0.9rem #5fd4ff90;
+  transform: translateY(0.13rem);
+}
+
+/* A bass drum and its beater. On, it is against the skin. */
+.kick {
+  width: 3.7rem;
+  height: 4.1rem;
+  background:
+    radial-gradient(circle, #cfc3a2 0.5rem, #0000 0.53rem) 50% 0 / 3.7rem 3.7rem no-repeat,
+    radial-gradient(circle, #efe6cc 1.32rem, #55514a 1.36rem, #fff 1.42rem 1.5rem, #a8281a 1.55rem 1.75rem, var(--edge) 1.79rem 1.83rem, #0000 1.85rem) 50% 0 / 3.7rem 3.7rem no-repeat;
+}
+
+.kick::before {
+  bottom: 0;
+  left: calc(50% - 0.45rem);
+  width: 0.9rem;
+  height: 2.75rem;
+  background:
+    radial-gradient(ellipse at 40% 35%, #fff, #8d897e 55%, #55514a) 50% 0 / 0.9rem 1rem no-repeat,
+    linear-gradient(90deg, #55514a, #fff 40%, #8d897e) 50% 100% / 0.2rem 1.9rem no-repeat;
+  border-radius: 0.45rem 0.45rem 0 0;
+  filter: drop-shadow(0.2rem 0.15rem 0.12rem #000000a0);
+  transform: rotate(62deg);
+  transform-origin: 50% 100%;
+  transition: transform 80ms ease-in;
+}
+
+.kick:checked::before {
+  transform: none;
+}
+
 /* A jack: a patch cable that hangs loose. On, it is plugged in. */
 .jack {
   width: 3.4rem;
@@ -1630,17 +2024,14 @@ details.panel {
 /* An octave of yellowed keys, for a sound that takes notes. */
 .keys {
   display: grid;
-  grid-template: "keyboard touch" auto "words words" auto / minmax(0, 32rem) auto;
+  grid-template-columns: minmax(0, 32rem) auto;
   gap: 0.75rem 1.25rem;
   justify-content: start;
+  margin-top: 1rem;
 }
 
 .keys[hidden] {
   display: none;
-}
-
-.keys p {
-  grid-area: words;
 }
 
 .keyboard {
@@ -1714,13 +2105,13 @@ details.panel {
 
 @media (width < 64rem) {
   .keys {
-    grid-template: "keyboard" auto "touch" auto "words" auto / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @container (width < 35rem) {
   .keys {
-    grid-template: "keyboard" auto "touch" auto "words" auto / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2396,11 +2787,7 @@ footer a {
   }
 
   /* Its first words stay, or nobody would know what the box is for. */
-  .module:not(.on) .editor > :not(.keys + p) {
-    display: none;
-  }
-
-  .module:not(.on) .settings {
+  .module:not(.on) :is(.settings, .keys, .editor > :not(p:first-child)) {
     display: none;
   }
 

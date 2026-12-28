@@ -47,6 +47,31 @@ const PLACE = [
   },
 ];
 
+/** An octave of keys. */
+export const NOTE_NAMES = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B", "High C"];
+
+/** How the keys of an instrument play a note. */
+export const TOUCH = [
+  {
+    name: "octave",
+    label: "Octave",
+    value: 0,
+    ...wholeNumbers(-3, 3),
+    show: (octaves) => (octaves === 0 ? "Middle" : `${Math.abs(octaves)} ${octaves < 0 ? "down" : "up"}`),
+  },
+  { name: "force", label: "Force", ends: ["Soft", "Hard"], value: 0.7, show: percent },
+  {
+    name: "seconds",
+    label: "Length",
+    ends: ["Short", "Long"],
+    value: 0.5,
+    range: [0, 4],
+    toValue: (dial) => Math.round(400 * dial) / 100,
+    toDial: (seconds) => seconds / 4,
+    show: (seconds) => `${seconds} s`,
+  },
+];
+
 /** What the whole mix has. The engine starts with these values too. */
 export const MASTER = [
   { name: "volume", label: "Volume", value: 1, show: percent },
@@ -63,7 +88,8 @@ export const MASTER = [
  * `toDial` turns it back. They move in hundredths unless they have a `step`. An amount gets a
  * fader. Something you tune gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless
  * it has a `range`. One with no `ends`, the words at each end of its scale, gets a small knob
- * beside the others. `switchStyle` is the look of its on/off switch, one of its own that suits
+ * beside the others. One that `takesNotes` gets keys, and `touch` is how they play it at first,
+ * where that differs from `TOUCH`. `switchStyle` is the look of its on/off switch, one of its own that suits
  * it, in style.css.
  */
 export const SOUNDS = [
@@ -279,13 +305,139 @@ export const SOUNDS = [
       level(0.5),
     ],
   },
+  {
+    name: "piano",
+    label: "Piano",
+    switchStyle: "pedal",
+    takesNotes: true,
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Soft", "Hard"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "electric_piano",
+    label: "Electric piano",
+    switchStyle: "tine",
+    takesNotes: true,
+    settings: [
+      { name: "bark", label: "Bark", ends: ["Mellow", "Growling"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "organ",
+    label: "Organ",
+    switchStyle: "drawbar",
+    takesNotes: true,
+    settings: [
+      { name: "stops", label: "Stops", ends: ["Flutes", "All of them"], value: 0.5, show: percent },
+      { name: "turning", label: "Speaker", ends: ["Slow", "Spinning"], value: 0.3, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "guitar",
+    label: "Guitar",
+    switchStyle: "pickup",
+    takesNotes: true,
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Thumb", "Pick"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "bass",
+    label: "Bass",
+    switchStyle: "string",
+    takesNotes: true,
+    touch: { octave: -2 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Thumb", "Pick"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "violin",
+    label: "Violin",
+    switchStyle: "bow",
+    takesNotes: true,
+    touch: { seconds: 1.5 },
+    settings: [
+      { name: "vibrato", label: "Vibrato", ends: ["None", "Wide"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "flute",
+    label: "Flute",
+    switchStyle: "cup",
+    takesNotes: true,
+    touch: { octave: 1, seconds: 1 },
+    settings: [
+      { name: "breath", label: "Breath", ends: ["Clean", "Windy"], value: 0.4, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "clarinet",
+    label: "Clarinet",
+    switchStyle: "reed",
+    takesNotes: true,
+    touch: { seconds: 1 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Covered", "Reedy"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "bell",
+    label: "Bell",
+    switchStyle: "rope",
+    takesNotes: true,
+    settings: [
+      { name: "brightness", label: "Hammer", ends: ["Felt", "Steel"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "marimba",
+    label: "Marimba",
+    switchStyle: "mallet",
+    takesNotes: true,
+    settings: [
+      { name: "hardness", label: "Mallets", ends: ["Yarn", "Rubber"], value: 0.4, show: percent },
+      level(0.8),
+    ],
+  },
+  {
+    name: "pad",
+    label: "Pad",
+    switchStyle: "pad",
+    takesNotes: true,
+    touch: { seconds: 4 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Dark", "Glassy"], value: 0.5, show: percent },
+      level(0.8),
+    ],
+  },
+  {
+    name: "drums",
+    label: "Drums",
+    switchStyle: "kick",
+    takesNotes: true,
+    settings: [
+      { name: "ring", label: "Ring", ends: ["Dry", "Loose"], value: 0.5, show: percent },
+      level(0.8),
+    ],
+  },
 ];
 
 /**
  * The settings in `PLACE` that a kind of sound does not already have. A plain tone has no loop,
  * because it repeats by itself, and neither has a sound that takes notes.
  */
-export function placeSettings({ settings, hasLoop = true }) {
+export function placeSettings({ settings, takesNotes = false, hasLoop = !takesNotes }) {
   const skipped = settings.map(({ name }) => name);
   if (!hasLoop) skipped.push("loop");
   return PLACE.filter(({ name }) => !skipped.includes(name));
@@ -304,6 +456,8 @@ export function firstState(own) {
       on: index === 0,
       settings: firstValues(kind.settings),
       place: firstValues(placeSettings(kind)),
+      // Which key was the last, and how it is played. Only an instrument uses it.
+      note: { key: 0, ...firstValues(TOUCH), ...kind.touch },
     })),
   };
 }
@@ -320,7 +474,7 @@ const startCommand = ({ kind, layer, settings }) => ({ do: "start", layer, sound
  */
 export function soundCommands(sound) {
   const moves = Object.entries(sound.place).map((move) => changeCommand(sound.layer, ...move));
-  return [startCommand(sound), ...moves];
+  return [startCommand(sound), ...moves, ...firstNote(sound)];
 }
 
 /** The commands that make the whole mix on a new engine, without any that would change nothing. */
@@ -332,7 +486,7 @@ export function startCommands({ master, sounds }) {
     ...playing.flatMap((sound) => {
       const moves = changed(placeSettings(sound.kind), sound.place);
       const placed = moves.map((move) => changeCommand(sound.layer, ...move));
-      return [startCommand(sound), ...placed, ...(sound.kind.takesNotes && sound.note?.hertz ? [noteCommand(sound)] : [])];
+      return [startCommand(sound), ...placed, ...firstNote(sound)];
     }),
   ];
 }
@@ -344,8 +498,15 @@ export function changeCommand(layer, setting, value) {
     : { do: "set", layer, setting, value };
 }
 
+/** An instrument plays a note as it starts, so that its switch does something to hear. */
+const firstNote = (sound) => (sound.kind.takesNotes ? [noteCommand(sound)] : []);
+
 /** The command that plays the note that the keys and dials of a sound are set to. */
-export const noteCommand = ({ layer, note: { hertz, ...touch } }) => ({ do: "play_note", layer, hertz, ...touch });
+export function noteCommand({ layer, note: { key, octave, ...touch } }) {
+  // Nine keys above middle C is the A of 440 hertz.
+  const hertz = Math.round(44_000 * 2 ** (octave + (key - 9) / 12)) / 100;
+  return { do: "play_note", layer, hertz, ...touch };
+}
 
 /** The command that moves one setting of the whole mix. */
 export function masterCommand(setting, value) {
