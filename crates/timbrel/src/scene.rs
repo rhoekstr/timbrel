@@ -44,7 +44,7 @@ impl Engine {
     ///   "seed": 7,
     ///   "sounds": [{ "sound": "rain", "intensity": 0.45, "distance": 0.1, "level": 0.8 }]
     /// }"#;
-    /// let mut engine = timbrel::Engine::new(0);
+    /// let mut engine = Box::new(const { timbrel::Engine::new(0) });
     /// engine.open_scene(file)?;
     /// # Ok::<(), timbrel::FileError>(())
     /// ```

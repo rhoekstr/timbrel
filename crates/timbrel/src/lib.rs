@@ -20,7 +20,7 @@
 //! ```
 //! use timbrel::{BLOCK_FRAMES, Command, Engine};
 //!
-//! let mut engine = Engine::new(7);
+//! let mut engine = Box::new(const { Engine::new(7) });
 //! let settings = &[("hertz", 220.0)];
 //! engine.schedule(0, Command::Start { layer: 0, sound: "tone", settings, level: 0.5 })?;
 //!

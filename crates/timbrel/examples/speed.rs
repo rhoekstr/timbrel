@@ -39,7 +39,7 @@ fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_plac
     let mut fastest = vec![u128::MAX; BLOCKS];
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for _ in 0..RUNS {
-        let mut engine = Engine::new(7);
+        let mut engine = Box::new(const { Engine::new(7) });
         for layer in 0..MAX_LAYERS {
             engine
                 .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })

@@ -382,3 +382,31 @@ fn a_dial_turned_back_mid_slide_never_reaches_the_first_pitch() {
         engine_with(&[(0, start(0, TONE, 1.0)), (96_000, hertz(20_000.0)), (96_010, hertz(220.0))]);
     assert!(biggest_step(&listen(&mut engine, SECOND * 3)) < 0.05);
 }
+
+#[test]
+fn an_engine_that_starts_over_is_as_good_as_new() {
+    let rain = start(1, sound("rain", &[("intensity", 0.7), ("distance", 0.4)]), 0.8);
+    let strings = start(0, sound("strings", &[("melody", 0.5), ("tempo", 200.0)]), 0.8);
+    let echo = Command::Set { layer: 0, setting: "echo", value: 0.8 };
+    let play = |engine: &mut Engine| {
+        for command in [strings, rain, echo] {
+            engine.schedule(0, command).unwrap();
+        }
+        listen(engine, SECOND * 3)
+    };
+    let mut used = engine_with(&[
+        (0, start(0, sound("drone", &[]), 1.0)),
+        (0, Command::SetKey { key: 7.0 }),
+        (0, Command::SetScale { scale: 1.0 }),
+        (0, Command::SetSpace { space: 1.0 }),
+        (100, Command::SetVolume { volume: 0.2 }),
+        (SECOND as u64 * 9, Command::Stop { layer: 0 }),
+        // Refused as it falls due, because the drone is still there.
+        (200, strings),
+    ]);
+    play(&mut used);
+    assert!(used.refused_starts() > 0);
+    used.start_over(9);
+    assert_eq!((used.position(), used.refused_starts(), used.broken_layers()), (0, 0, 0));
+    assert_eq!(play(&mut used), play(&mut Engine::new(9)));
+}

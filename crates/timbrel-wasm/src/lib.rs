@@ -65,10 +65,10 @@ fn schedule(at: f64, command: Command<'_>) -> usize {
     with_letters(0, |engine, _| engine.schedule(at as u64, command))
 }
 
-/// Starts over with a fresh, silent engine.
+/// Starts over, silent. Only the sounds that were added stay.
 #[unsafe(no_mangle)]
 extern "C" fn reset(seed: f64) {
-    with_module(|module| module.engine = Engine::new(seed as u64));
+    with_module(|module| module.engine.start_over(seed as u64));
 }
 
 /// Where to put text before calling what needs it, and where to find the answer.

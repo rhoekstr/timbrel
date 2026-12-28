@@ -25,9 +25,18 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// All of its memory is inside it from the start. It is about 440 kilobytes, so mind small stacks:
-/// making one takes about 700, and all that a Windows program starts with is a megabyte. Put it in
-/// a box if you need more than one.
+/// All of its memory is inside it from the start, about 440 kilobytes. While a program makes one,
+/// two or three copies can be on the stack, even on the way into a box, and a Windows program starts
+/// with a stack of only a megabyte. So let the compiler make it, and put it straight into a box:
+///
+/// ```
+/// use timbrel::Engine;
+///
+/// let mut engine = Box::new(const { Engine::new(0) });
+/// // If the seed is only known by now:
+/// let seed = std::process::id();
+/// engine.start_over(seed.into());
+/// ```
 pub struct Engine {
     seed: u64,
     position: u64,
@@ -105,7 +114,7 @@ impl Engine {
     ///     "out = 0.3 * sine(turning) + 0.1 * sine(turning, 2)"
     ///   ]
     /// }"#;
-    /// let mut engine = Engine::new(7);
+    /// let mut engine = Box::new(const { Engine::new(7) });
     /// engine.add_sound(hum)?;
     /// let settings = &[("hertz", 55.0)];
     /// engine.schedule(0, Command::Start { layer: 0, sound: "hum", settings, level: 0.8 })?;
@@ -221,8 +230,9 @@ impl Engine {
         playing.chain(waiting).fold(0, |slots, slot| slots | 1 << slot)
     }
 
-    /// Goes back to the beginning with another seed. The sounds that were added stay.
-    pub(crate) fn start_over(&mut self, seed: u64) {
+    /// Goes back to the beginning with this seed, silent at once, as if the engine were new. Only
+    /// the sounds that were added stay.
+    pub fn start_over(&mut self, seed: u64) {
         self.seed = seed;
         self.position = 0;
         self.layers = [const { None }; MAX_LAYERS];

@@ -10,7 +10,7 @@ use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, MAX_FILE_BYTES, SAMPLE_RAT
 const BYTES_PER_FRAME: usize = 8;
 
 #[pyclass(subclass, module = "timbrel._engine")]
-struct Engine(timbrel::Engine);
+struct Engine(Box<timbrel::Engine>);
 
 impl Engine {
     fn schedule(&mut self, at: i64, command: Command<'_>) -> PyResult<()> {
@@ -44,7 +44,10 @@ fn layer_index(layer: i64) -> usize {
 impl Engine {
     #[new]
     fn new(seed: u64) -> Self {
-        Self(timbrel::Engine::new(seed))
+        // Made by the compiler, because the stack may be too small for it.
+        let mut engine = Box::new(const { timbrel::Engine::new(0) });
+        engine.start_over(seed);
+        Self(engine)
     }
 
     /// An engine that plays a scene from the start. `contents` is what a scene file holds, as
