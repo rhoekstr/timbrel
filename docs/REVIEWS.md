@@ -508,3 +508,53 @@ The checks on Windows failed, and nothing was published. The speed review had fo
 | In a square cut from the middle, the name on the picture read "REL" | The name is in the middle, and larger |
 | Half of the strips in the picture had another color than on the console | Six sounds with their own colors |
 | Safari on an iPhone shares a page's canonical address in place of the real one, so a shared mix would be lost | The page takes that tag out when its address holds a mix. Not tried on a phone |
+
+## Sound files, December 27, 2026
+
+Every sound is now a file that the engine reads, those that come with Timbrel too. Six separate reviewers. Hardening wrote files to break the engine, and found a hang, two crashes and a sound that could read another layer's numbers. Only a file of your own could cause any of them.
+
+### Fixed
+
+| Found | Fix |
+| --- | --- |
+| A voice that struck itself again after 0 samples never let time pass, and the program hung | While something is being struck, the next wait is at least 64 samples, wherever it is written |
+| A file without voices could need more numbers than there is room for, and crashed as it started | It is counted before the voices too |
+| A formula that was only another name, as in `out = wave`, took that signal away from its own name. What used it then got numbers of another layer, or crashed | A result with a name stays where it is |
+| The guard against slow files let through one that took 55 milliseconds of the 2.7 that a block has, and with 16 layers another took 174 | It now counts how often a run can be cut in two, both ears, and what `%` and `sine` really take. `%` of a huge number no longer takes a hundred times as long. The slowest file found that gets through takes 1.1 |
+| Voices started by chance were sometimes struck too early or never. One could act after its life was over. A name made in `often`, or `rings` used twice, came out differently depending on how the time was cut up | Fixed, or refused with a reason. A test cuts the time in many ways and compares every sample |
+| Reading one file could take 11 milliseconds | At most 2,048 numbers in all formulas. The slowest file found takes 0.9, and those here up to 0.11 |
+| `tone` hid a number that is no number | It lets it through, so the layer is silenced and counted |
+| With many voices, one sound took 65 milliseconds to start. `leak` ignored the right ear of its input, and `stream` could not be the name of a setting | Counted, fixed and allowed |
+| A setting could be called `do`, `file` or a word of Python, and then no command could reach it | Those names are refused |
+| On the console, a new version of your own sound was often refused, because the old one was still fading | It waits a little longer |
+| Your own sound's box ran off the side of a phone, hid its error message, and took up a screen even when it was off | Ten changes to its layout |
+| The new page about sound files left out rules that a first sound runs into | Rewritten. A test plays every example on it |
+
+The formulas were one file of 1,900 lines and are now six. Eleven names that meant two things have one each. The editor on the console has a file of its own. 131 lines went, most of them checks that were made twice.
+
+### Measured
+
+On an Apple M4, 16 layers of one sound at its busiest, while other programs ran. A block has 2,667 microseconds.
+
+| Average and slowest | Before the review | After |
+| --- | --- | --- |
+| Native, downpours | 229 and 270 | 203 and 234 |
+| Native, crickets | 292 and 362 | 224 and 287 |
+| Native, strings | 147 and 241 | 146 and 228 |
+| Web engine, crickets | 611 and 740 | 424 and 550 |
+| Web engine, streams | 435 and 493 | 352 and 413 |
+| Web engine, drones | 409 and 464 | 394 and 448 |
+
+Before sounds were files, the slowest native block of any sound took 120. So reading them costs up to twice the time, and Robert has accepted that. The web engine went from 55 KB to 133 KB compressed, and an engine from about 280 to 440 KB of memory. No phone has been measured.
+
+Tone, noise, brown noise and the fan give the same samples as before to the last bit. The other nine differ by at most 0.00000018, which is rounding. The golden piece of only tone and noise kept its fingerprint, and the seven others have new ones.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Do not cut a layer when the key changes, unless it reads the key at that moment | 64 key changes in one block, with 16 layers of strings, can take the whole block. Nobody plays that. **Look again** if notes ever come from a keyboard |
+| Hold the time guard to 16 layers and not one | It would refuse the crickets that come with Timbrel. Many heavy sounds of your own can still be too much together |
+| Four voices at a time with instructions that work on four numbers in the web engine | Robert has yet to decide on that |
+| Work out two or three voices one by one in the web engine | Faster drones, slower downpours, more code |
+| Leave out `sign`, and starting one voice by its number | Short, and a sound of your own may want them |
