@@ -1,0 +1,5 @@
+# Test threads start with two megabytes of stack. An engine has 440 kilobytes, and without
+# optimizations it is copied as it is made. A test that makes several needs up to 1.7 megabytes on
+# one machine, and more than 2 on another.
+[env]
+RUST_MIN_STACK = "8388608"
