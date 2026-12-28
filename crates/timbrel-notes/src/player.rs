@@ -1,7 +1,9 @@
 //! Turns a song into commands, and sends them in time.
 
-use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS};
 
+use crate::clock::{Clock, frames};
+use crate::expression::{Phrases, wander};
 use crate::song::{Loudness, Part, Song, SongError};
 
 /// How much of its time a note is held, if no slur ties it to the next.
@@ -15,6 +17,18 @@ const FADE_SECONDS: f64 = 1.5;
 
 /// The longest that the engine holds a note.
 const LONGEST_SECONDS: f64 = 600.0;
+
+/// How far from its beat a note can stray. Most are within a quarter of this.
+const FARTHEST_SECONDS: f64 = 0.025;
+
+/// How much louder or softer than its neighbors a note can be by chance.
+const FARTHEST_STRESS: f64 = 0.1;
+
+/// No note is played with less force than this, so that none is lost.
+const SOFTEST: f32 = 0.05;
+
+/// How much expression a player can have.
+const EXPRESSIONS: std::ops::RangeInclusive<f64> = 0.0..=2.0;
 
 /// Plays a song on an engine. Call [`send`](Self::send) before every block.
 #[derive(Clone, Debug)]
@@ -43,6 +57,10 @@ impl Player {
     /// Starts a song on an engine. Its first part plays on `first_layer`, and each other on the
     /// next. They are the song's until it ends, and then it stops them.
     ///
+    /// `expression` is how much the player adds that is not written, from 0 to 2. With 1, it leans
+    /// into each phrase, slows down at the end and drifts a little in time, as people do. With 0,
+    /// every note comes exactly as it is written.
+    ///
     /// # Errors
     ///
     /// If the song cannot be played: one of its layers is busy or not there, a sound is unknown
@@ -50,9 +68,10 @@ impl Player {
     pub fn start<const LAYERS: usize, const SOUNDS: usize>(
         song: &Song,
         first_layer: usize,
+        expression: f64,
         engine: &mut Engine<LAYERS, SOUNDS>,
     ) -> Result<Self, SongError> {
-        let mut player = Self::new(song, first_layer, engine.position())?;
+        let mut player = Self::new(song, first_layer, expression, engine.position())?;
         // `new` made sure that no layer is past the last number.
         let parts = || (first_layer..).zip(&song.parts);
         for (index, (layer, part)) in parts().enumerate() {
@@ -76,24 +95,31 @@ impl Player {
     ///
     /// # Errors
     ///
-    /// If something in the song itself is wrong.
-    pub fn new(song: &Song, first_layer: usize, at: u64) -> Result<Self, SongError> {
+    /// If something in the song itself is wrong, or `expression` is.
+    pub fn new(
+        song: &Song,
+        first_layer: usize,
+        expression: f64,
+        at: u64,
+    ) -> Result<Self, SongError> {
         // Anyone can change a song after it was read.
         song.check()?;
         if first_layer.checked_add(song.parts.len()).is_none() {
             return Err(SongError(format!("there is no layer {first_layer}")));
         }
-        let clock = Clock::new(song, at);
-        let mut steps: Vec<_> = (first_layer..)
-            .zip(&song.parts)
-            .flat_map(|(layer, part)| {
-                steps_of(part, &clock).into_iter().map(move |(at, action)| Step {
-                    at,
-                    layer,
-                    action,
-                })
+        if !EXPRESSIONS.contains(&expression) {
+            return Err(SongError("expression must be from 0 to 2".into()));
+        }
+        let clock = Clock::new(song, at, expression);
+        let steps = song.parts.iter().enumerate().flat_map(|(index, part)| {
+            let steps = steps_of(index, part, &clock, expression);
+            steps.into_iter().map(move |(at, action)| Step {
+                at,
+                layer: first_layer + index,
+                action,
             })
-            .collect();
+        });
+        let mut steps: Vec<_> = steps.collect();
         // Those at the same time stay in order.
         steps.sort_by_key(|step| step.at);
         Ok(Self { steps, sent: 0 })
@@ -175,61 +201,29 @@ fn start_part<const LAYERS: usize, const SOUNDS: usize>(
 }
 
 /// The notes of one part, when they come, and when it stops.
-fn steps_of(part: &Part, clock: &Clock) -> Vec<(u64, Action)> {
+fn steps_of(index: usize, part: &Part, clock: &Clock, expression: f64) -> Vec<(u64, Action)> {
     let mut steps = Vec::new();
+    let phrases = Phrases::of(part);
+    // One that strays in time, and one in loudness.
+    let streams = [2 * index as u64, 2 * index as u64 + 1];
     let mut loudness = Loudness::Mf;
-    // Where the last note ends, and where the last of all does. A note can start before others
-    // are over.
-    let (mut end, mut last_end) = (0.0, 0.0_f64);
-    for note in &part.notes {
-        let start = note.at.unwrap_or(end);
-        end = start + note.beats;
+    // A note can start before others are over, so the last one need not be the last to end.
+    let mut last_end = 0.0_f64;
+    for (number, (start, end, note)) in (0..).zip(part.timed()) {
         last_end = last_end.max(end);
         loudness = note.loudness.unwrap_or(loudness);
+        let [strayed, stressed] = streams.map(|stream| expression * wander(stream, number));
+        let from = clock.seconds_at(start);
         let held = if note.slur { 1.0 } else { HELD };
-        let seconds = held * (clock.seconds_at(end) - clock.seconds_at(start));
+        let seconds = (held * (clock.seconds_at(end) - from)).min(LONGEST_SECONDS) as f32;
+        let leaned = expression * phrases.lean(start) + FARTHEST_STRESS * stressed;
+        let force = (loudness.force() + leaned as f32).clamp(SOFTEST, 1.0);
+        let at = clock.frame_at((from + FARTHEST_SECONDS * strayed).max(0.0));
         // Reading the song made sure of every pitch.
         for hertz in note.hertz().flatten() {
-            let seconds = seconds.min(LONGEST_SECONDS) as f32;
-            let note = Action::Play { hertz, force: loudness.force(), seconds };
-            steps.push((clock.frame_at(start), note));
+            steps.push((at, Action::Play { hertz, force, seconds }));
         }
     }
-    steps.push((clock.frame_at(last_end) + frames(RING_OUT_SECONDS), Action::Stop));
+    steps.push((clock.frame_at(clock.seconds_at(last_end) + RING_OUT_SECONDS), Action::Stop));
     steps
-}
-
-/// Knows when each beat of a song comes.
-struct Clock {
-    /// The frame at which the song starts.
-    start: u64,
-    /// For each tempo: the beat and the second from which it holds, and the length of a beat.
-    tempos: Vec<(f64, f64, f64)>,
-}
-
-impl Clock {
-    fn new(song: &Song, start: u64) -> Self {
-        let mut tempos = vec![(0.0, 0.0, 60.0 / song.tempo)];
-        for change in &song.tempo_changes {
-            let (beat, seconds, length) = tempos[tempos.len() - 1];
-            tempos.push((change.at, seconds + (change.at - beat) * length, 60.0 / change.tempo));
-        }
-        Self { start, tempos }
-    }
-
-    /// How long into the song a beat comes.
-    fn seconds_at(&self, beat: f64) -> f64 {
-        let later = self.tempos.partition_point(|&(from, ..)| from <= beat);
-        // The first is from beat 0 on, and no beat comes before that.
-        let (from, seconds, length) = self.tempos[later - 1];
-        seconds + (beat - from) * length
-    }
-
-    fn frame_at(&self, beat: f64) -> u64 {
-        self.start + frames(self.seconds_at(beat))
-    }
-}
-
-fn frames(seconds: f64) -> u64 {
-    (seconds * f64::from(SAMPLE_RATE)).round() as u64
 }

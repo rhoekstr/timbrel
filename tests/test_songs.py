@@ -23,6 +23,17 @@ def test_the_same_song_gives_the_same_samples_everywhere() -> None:
     assert hashlib.sha256(heard.samples).hexdigest() == FINGERPRINT
 
 
+def test_a_song_can_be_played_exactly_as_it_is_written() -> None:
+    three = KAZOO.replace("kazoo", "piano").replace('{ "pitch": "C4" }', '{ "pitch": "C4" }, ' * 15)
+    song = three.replace('{ "pitch": "C4" }, ]', '{ "pitch": "C4" }]')
+    engine = Engine(seed=7)
+    # Fifteen beats of a second, six to ring out, and the fade
+    assert engine.play_song(song, expression=0) == 22.5
+    assert Engine(seed=7).play_song(song) > 23
+    with pytest.raises(ValueError, match="expression must be from 0 to 2"):
+        engine.play_song(song, layer=1, expression=3)
+
+
 def test_a_song_starts_when_it_is_played() -> None:
     engine = Engine(seed=7)
     engine.render(1)

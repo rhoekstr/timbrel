@@ -59,9 +59,9 @@ extern "C" fn room_for(length: usize) -> *mut u8 {
 /// Reads the song that was put there. Then the text is an [`Answer`] as JSON, with frames counted
 /// from its start, or, if this returns 0, what is wrong with it.
 #[unsafe(no_mangle)]
-extern "C" fn read_song(first_layer: usize) -> u32 {
+extern "C" fn read_song(first_layer: usize, expression: f64) -> u32 {
     TEXT.with_borrow_mut(|text| {
-        let answer = read(text, first_layer);
+        let answer = read(text, first_layer, expression);
         let is_song = answer.is_ok();
         *text = answer.unwrap_or_else(String::into_bytes);
         is_song.into()
@@ -80,10 +80,11 @@ extern "C" fn length() -> usize {
     TEXT.with_borrow(Vec::len)
 }
 
-fn read(file: &[u8], first_layer: usize) -> Result<Vec<u8>, String> {
+fn read(file: &[u8], first_layer: usize, expression: f64) -> Result<Vec<u8>, String> {
     let file = std::str::from_utf8(file).map_err(|error| error.to_string())?;
     let song: Song = file.parse().map_err(|error: SongError| error.to_string())?;
-    let player = Player::new(&song, first_layer, 0).map_err(|error| error.to_string())?;
+    let player =
+        Player::new(&song, first_layer, expression, 0).map_err(|error| error.to_string())?;
     let parts = (first_layer..).zip(&song.parts).map(|(layer, part)| {
         let Part { sound, level, settings, .. } = part;
         Instrument { layer, sound, level: *level, settings }

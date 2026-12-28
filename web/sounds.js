@@ -80,6 +80,16 @@ export const MASTER = [
   { name: "scale", label: "Scale", value: 0, ...oneOf(SCALES) },
 ];
 
+/** How much the player of a song adds that is not written. */
+export const EXPRESSION = {
+  name: "expression",
+  label: "Expression",
+  value: 1,
+  show: percent,
+  toValue: (dial) => Math.round(200 * dial) / 100,
+  toDial: (amount) => amount / 2,
+};
+
 /**
  * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
  * the seed decides. Its color comes from its index too, in style.css.
@@ -538,7 +548,7 @@ function pythonLine({ do: action, layer, setting, value, sound, ...words }) {
     return `engine.add_sound(Path("${fileName(JSON.parse(words.file).name)}").read_bytes())`;
   }
   if (action === "play_song") {
-    return `engine.play_song(Path("${SONG_FILE}").read_text(encoding="utf-8"), layer=${words.song.parts[0].layer})`;
+    return `engine.play_song(Path("${SONG_FILE}").read_text(encoding="utf-8"), layer=${words.song.parts[0].layer}, expression=${words.song.expression})`;
   }
   if (action === "set") return `engine.set(${layer}, "${setting}", ${value})`;
   if (layer === undefined) return `engine.${action}(${Object.values(words)})`;

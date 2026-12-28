@@ -68,9 +68,28 @@ Add a sound of your own with `engine.add_sound` before you play the song.
 | `at` | The beat at which it starts, counted from the start of the song | It follows the note before it in the list |
 | `loudness` | `"ppp"`, `"pp"`, `"p"`, `"mp"`, `"mf"`, `"f"`, `"ff"` or `"fff"`, from the softest to the loudest. It stays until a later note in the list changes it | As before, and `"mf"` at first |
 | `slur` | With `true`, the note is held for all of its beats, right up to the next. Others are held for nine tenths of their time | `false` |
+| `phrase` | With `true`, a new phrase starts here. See [expression](#expression) | The player finds the phrases of a part that marks none |
 | `word` | What is sung to it. No sound can sing yet, so this makes no difference to what you hear | |
 
 For two melodies on one instrument, use `at` to go back to where the second one starts.
+
+## Expression
+
+A person does not play like a clock, so a song adds a little that is not written:
+
+- **It leans into each phrase,** which starts slowly, moves on in the middle and slows down again, and is loudest halfway. All parts keep the time of the first one.
+- **It slows down before the last note,** over four beats, unless you change the tempo there yourself. A song needs at least eight beats before that note.
+- **It wanders.** Each part is a few milliseconds early or late, and a little softer or louder, and changes slowly from note to note. It is the same every time.
+
+What you write comes first: over a whole phrase, the length and the average loudness are yours.
+
+`expression` says how much of this there is, from 0 to 2. It is 1 if you leave it out, and with 0 every note comes exactly as it is written:
+
+```python
+engine.play_song(song, expression=0)
+```
+
+If you mark no phrases in a part, the player looks for them: one ends after a rest, or after a note of two beats or more that is at least twice as long as the one before it. A phrase that it finds has at least four beats.
 
 ## What to know
 
@@ -93,9 +112,9 @@ import { readSong } from "./notes.js";
 import { startTimbrel } from "./timbrel.js";
 
 const timbrel = await startTimbrel({ seed: 7 });
-timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0 }) });
+timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expression: 1 }) });
 ```
 
-`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 72 KB to download, and which a page without songs never loads.
+`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 74 KB to download, and which a page without songs never loads.
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.

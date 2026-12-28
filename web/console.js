@@ -6,6 +6,7 @@ import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
 import { ownSound } from "./own.js";
 import {
+  EXPRESSION,
   MASTER,
   NOTE_NAMES,
   SOUNDS,
@@ -472,7 +473,12 @@ function showResults(rows) {
 
 const ownBox = state.sounds.map(addBox).at(-1);
 addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
-addSongBox(state.song, { check: checkSong, onSwitch: switchSong, save });
+addSongBox(state.song, {
+  buildDial: (...given) => buildDial(EXPRESSION, ...given),
+  check: checkSong,
+  onSwitch: switchSong,
+  save,
+});
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {

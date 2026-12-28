@@ -2043,9 +2043,13 @@ details.panel {
 
 @media (64rem <= width) {
   .song .controls {
-    grid-template-columns: auto minmax(0, 26rem) minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 24rem) auto minmax(0, 1fr);
     max-height: none;
   }
+}
+
+#song-dial {
+  align-self: center;
 }
 
 .pick {

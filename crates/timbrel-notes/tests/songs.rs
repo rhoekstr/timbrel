@@ -15,9 +15,9 @@ fn song(notes: &str) -> Song {
 }
 
 /// Everything that is heard of a song, on the left.
-fn listen(song: &Song) -> Vec<f32> {
+fn listen(song: &Song, expression: f64) -> Vec<f32> {
     let mut engine = Box::new(const { Engine::new(7) });
-    let mut player = Player::start(song, 0, &mut engine).unwrap();
+    let mut player = Player::start(song, 0, expression, &mut engine).unwrap();
     let mut heard = Vec::new();
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     while engine.position() < player.end() {
@@ -37,9 +37,12 @@ fn peak(heard: &[f32], from: f64, to: f64) -> f32 {
 
 #[test]
 fn notes_and_rests_come_in_time() {
-    let heard = listen(&song(
-        r#"{ "pitch": "A4" }, { "beats": 2 }, { "pitch": "C5" }, { "pitch": "A3", "at": 6 }"#,
-    ));
+    let heard = listen(
+        &song(
+            r#"{ "pitch": "A4" }, { "beats": 2 }, { "pitch": "C5" }, { "pitch": "A3", "at": 6 }"#,
+        ),
+        0.0,
+    );
     for (from, to, sounds) in [
         (0.1, 0.8, true),
         (1.8, 2.99, false),
@@ -55,16 +58,19 @@ fn notes_and_rests_come_in_time() {
 fn a_slur_leaves_no_gap() {
     let [apart, tied] = [false, true].map(|slur| {
         let first = format!(r#"{{ "pitch": "A4", "slur": {slur} }}, {{ "pitch": "A4" }}"#);
-        peak(&listen(&song(&first)), 0.985, 0.999)
+        peak(&listen(&song(&first), 0.0), 0.985, 0.999)
     });
     assert!(tied > 1.5 * apart, "{tied} {apart}");
 }
 
 #[test]
 fn loudness_lasts_until_it_changes() {
-    let heard = listen(&song(
-        r#"{ "pitch": "A4", "loudness": "pp" }, { "pitch": "A4" }, { "pitch": "A4", "loudness": "ff" }"#,
-    ));
+    let heard = listen(
+        &song(
+            r#"{ "pitch": "A4", "loudness": "pp" }, { "pitch": "A4" }, { "pitch": "A4", "loudness": "ff" }"#,
+        ),
+        0.0,
+    );
     let [first, second, third] = [0.3, 1.3, 2.3].map(|from| peak(&heard, from, from + 0.5));
     assert!((first / second - 1.0).abs() < 0.2, "{first} {second}");
     assert!(third > 2.0 * second, "{second} {third}");
@@ -73,24 +79,24 @@ fn loudness_lasts_until_it_changes() {
 #[test]
 fn a_new_tempo_moves_what_comes_after() {
     let mut song = song(r#"{ "pitch": "A4" }, { "beats": 3 }, { "pitch": "A4" }"#);
-    let end = Player::new(&song, 0, 0).unwrap().end();
+    let end = Player::new(&song, 0, 0.0, 0).unwrap().end();
     // Four beats, and the last three of them twice as fast
     song.tempo_changes = vec![timbrel_notes::TempoChange { at: 2.0, tempo: 120.0 }];
-    assert_eq!(Player::new(&song, 0, 0).unwrap().end(), end - 3 * u64::from(SAMPLE_RATE) / 2);
+    assert_eq!(Player::new(&song, 0, 0.0, 0).unwrap().end(), end - 3 * u64::from(SAMPLE_RATE) / 2);
 }
 
 /// More than the engine takes at once
 #[test]
 fn a_crowd_of_notes_all_get_through() {
     let notes = vec![r#"{ "pitch": "A4", "at": 1.001, "beats": 0.1 }"#; 300].join(",");
-    let heard = listen(&song(&notes));
+    let heard = listen(&song(&notes), 0.0);
     assert!(peak(&heard, 1.0, 1.2) > 0.1);
 }
 
 #[test]
 fn a_song_can_end_early() {
     let mut engine = Box::new(const { Engine::new(7) });
-    let mut player = Player::start(&ROUND.parse().unwrap(), 0, &mut engine).unwrap();
+    let mut player = Player::start(&ROUND.parse().unwrap(), 0, 0.0, &mut engine).unwrap();
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for block in 0..3_000 {
         if block == 1_000 {
@@ -144,14 +150,14 @@ fn a_song_that_cannot_be_played_changes_nothing() {
         (changed(|song| song.tempo = 0.0), 0, "tempo"),
         (changed(|song| song.parts.clear()), 0, "no parts"),
     ] {
-        let error = Player::start(&song, layer, &mut engine).unwrap_err().to_string();
+        let error = Player::start(&song, layer, 0.0, &mut engine).unwrap_err().to_string();
         assert!(error.contains(expected), "{error}");
     }
     // The layers are still free, and it needs no room for commands that wait.
     for _ in 0..MAX_PENDING_COMMANDS {
         engine.schedule(1_000_000, Command::SetLevel { layer: 1, level: 0.5 }).unwrap();
     }
-    let mut player = Player::start(&good, 2, &mut engine).unwrap();
+    let mut player = Player::start(&good, 2, 0.0, &mut engine).unwrap();
     player.send(&mut engine);
     player.stop(&mut engine);
     assert!(peak_of_a_second(&mut engine) > 0.01, "the rain goes on");
@@ -162,14 +168,14 @@ fn a_song_that_cannot_be_played_changes_nothing() {
 fn a_second_song_waits_for_a_free_layer() {
     let mut engine = Box::new(const { Engine::new(7) });
     let song = song(r#"{ "pitch": "A4", "beats": 5 }"#);
-    let mut player = Player::start(&song, 0, &mut engine).unwrap();
+    let mut player = Player::start(&song, 0, 0.0, &mut engine).unwrap();
     peak_of_a_second(&mut engine);
-    assert!(Player::start(&song, 0, &mut engine).is_err());
+    assert!(Player::start(&song, 0, 0.0, &mut engine).is_err());
     player.stop(&mut engine);
     peak_of_a_second(&mut engine);
-    assert!(Player::start(&song, 0, &mut engine).is_err(), "it still fades out");
+    assert!(Player::start(&song, 0, 0.0, &mut engine).is_err(), "it still fades out");
     peak_of_a_second(&mut engine);
-    assert!(Player::start(&song, 0, &mut engine).is_ok());
+    assert!(Player::start(&song, 0, 0.0, &mut engine).is_ok());
 }
 
 #[test]
@@ -208,7 +214,40 @@ fn a_wrong_file_says_where() {
 
 #[test]
 fn the_round_plays_to_its_end() {
-    let heard = listen(&ROUND.parse().unwrap());
+    let heard = listen(&ROUND.parse().unwrap(), 1.0);
     let loudest = heard.iter().fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
     assert!((0.1..0.9).contains(&loudest), "{loudest}");
+}
+
+/// The frame and the force of each note.
+fn notes(song: &Song, expression: f64) -> Vec<(u64, f32)> {
+    let player = Player::new(song, 0, expression, 0).unwrap();
+    let notes = player.commands().filter_map(|(at, command)| match command {
+        Command::PlayNote { force, .. } => Some((at, force)),
+        _ => None,
+    });
+    notes.collect()
+}
+
+#[test]
+fn expression_can_be_off_or_up() {
+    let mut song = song(&vec![r#"{ "pitch": "A4" }"#; 16].join(","));
+    let flat = notes(&song, 0.0);
+    let on_the_beat = (0..16).map(|beat| (beat * u64::from(SAMPLE_RATE), 0.62));
+    assert!(flat.iter().copied().eq(on_the_beat), "{flat:?}");
+    let farthest = |expression| {
+        let played = notes(&song, expression);
+        played.iter().zip(&flat).map(|(ours, flat)| ours.0.abs_diff(flat.0)).max().unwrap()
+    };
+    assert!(farthest(1.0) > 10_000, "the last note comes late");
+    assert!(farthest(2.0) > farthest(1.0) * 3 / 2);
+    for wrong in [-0.1, 2.1, f64::NAN] {
+        let error = Player::new(&song, 0, wrong, 0).unwrap_err().to_string();
+        assert!(error.contains("from 0 to 2"), "{error}");
+    }
+
+    // An ending that is written is played as it is.
+    song.tempo_changes = vec![timbrel_notes::TempoChange { at: 12.0, tempo: 60.0 }];
+    let (last, _) = notes(&song, 1.0)[15];
+    assert!(last.abs_diff(flat[15].0) < 5_000, "{last}");
 }

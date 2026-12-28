@@ -86,6 +86,10 @@ pub struct Note {
     /// Whether it is held for all of its beats. Others leave a small gap before the next.
     #[serde(default)]
     pub slur: bool,
+    /// Whether a new phrase starts with it. If no note of a part says so, the player finds the
+    /// phrases by itself.
+    #[serde(default)]
+    pub phrase: bool,
     /// What is sung to it. No sound can sing yet.
     #[serde(default)]
     pub word: String,
@@ -129,7 +133,22 @@ impl Loudness {
     }
 }
 
+impl Part {
+    /// Each note with the beats at which it starts and ends.
+    pub(crate) fn timed(&self) -> impl Iterator<Item = (f64, f64, &Note)> {
+        self.notes.iter().scan(0.0, |end, note| {
+            let start = note.at.unwrap_or(*end);
+            *end = start + note.beats;
+            Some((start, *end, note))
+        })
+    }
+}
+
 impl Note {
+    pub(crate) fn is_rest(&self) -> bool {
+        self.pitch.trim().is_empty()
+    }
+
     /// The pitches of a chord, one of a single note, and none of a rest.
     pub(crate) fn hertz(&self) -> impl Iterator<Item = Result<f32, String>> {
         self.pitch.split_whitespace().map(hertz)
@@ -200,11 +219,8 @@ impl Song {
         if notes.map(|note| note.pitch.split_whitespace().count()).sum::<usize>() > MOST_NOTES {
             return Err("a song can have at most 100,000 notes".into());
         }
-        for (part, notes) in self.parts.iter().map(|part| &part.notes).enumerate() {
-            let mut end = 0.0;
-            for (index, note) in notes.iter().enumerate() {
-                let start = note.at.unwrap_or(end);
-                end = start + note.beats;
+        for (number, part) in self.parts.iter().enumerate() {
+            for (index, (start, end, note)) in part.timed().enumerate() {
                 let is_in_time = start >= 0.0 && note.beats > 0.0 && end <= LONGEST_IN_BEATS;
                 let fault = if is_in_time {
                     note.hertz().find_map(Result::err)
@@ -215,7 +231,7 @@ impl Song {
                     ))
                 };
                 if let Some(fault) = fault {
-                    return Err(format!("note {} of part {}: {fault}", index + 1, part + 1));
+                    return Err(format!("note {} of part {}: {fault}", index + 1, number + 1));
                 }
             }
         }

@@ -1,6 +1,6 @@
 // The box that plays a song: its switch, the text of its file, and a few songs to start from.
 import { readSong } from "./notes.js";
-import { SONG_FILE } from "./sounds.js";
+import { EXPRESSION, SONG_FILE } from "./sounds.js";
 import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
@@ -9,16 +9,18 @@ const find = (selector) => document.querySelector(selector);
 const FIRST_LAYER = 32;
 
 /**
- * Brings the box to life and puts it last. `song` is its part of the state. `check` throws if the
+ * Brings the box to life and puts it last. `song` is its part of the state. `buildDial` makes the
+ * dial for expression from what holds its value and what hears it turn. `check` throws if the
  * engine cannot play a song, `onSwitch` is called once the state has changed, and `save` saves a
  * text under a name.
  */
-export function addSongBox(song, { check, onSwitch, save }) {
+export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   const [box, power, text] = [find("#song"), find("#song-on"), find("#song-text")];
   find("#modules").append(box);
+  const dial = { expression: EXPRESSION.value };
   const problem = (words) => (find("#song-problem").textContent = words);
   const showState = () => {
-    const isUsed = song.on && text.value === song.text;
+    const isUsed = song.on && text.value === song.text && dial.expression === song.song.expression;
     find("#song-state").classList.toggle("lit", isUsed);
     find("#song-state").textContent = isUsed ? "In use" : song.on ? "Changed. Switch it off and on" : "Off";
   };
@@ -34,7 +36,7 @@ export function addSongBox(song, { check, onSwitch, save }) {
     turns += 1;
     const [turn, isOn, file] = [turns, power.checked, text.value];
     try {
-      const read = isOn ? await readSong(file, { layer: FIRST_LAYER }) : undefined;
+      const read = isOn ? await readSong(file, { layer: FIRST_LAYER, ...dial }) : undefined;
       if (read) await check(read);
       // Someone may have moved the switch again meanwhile.
       if (turn !== turns) return;
@@ -50,6 +52,7 @@ export function addSongBox(song, { check, onSwitch, save }) {
     onSwitch();
   });
   text.addEventListener("input", showState);
+  find("#song-dial").append(buildDial(dial, showState));
   /** Asks first if that would lose something that was typed. */
   let lastLoaded = "";
   const load = (contents) => {

@@ -227,14 +227,18 @@ impl Engine {
     /// notes to ring out. `contents` is what the file holds, as text. docs/SONGS.md in the
     /// repository describes these files.
     ///
+    /// `expression` is how much the player adds that is not written, from 0 to 2. With 1, it leans
+    /// into each phrase, slows down at the end and drifts a little in time, as people do. With 0,
+    /// every note comes exactly as it is written.
+    ///
     /// Each part plays on a layer of its own, from `layer` on. They are the song's until it ends,
     /// and then it stops them. Raises `ValueError`, and plays nothing, if anything in the file is
     /// wrong, if one of those layers is busy, or if a sound is not there or takes no notes.
-    #[pyo3(signature = (contents, *, layer = 0))]
-    fn play_song(&mut self, contents: &str, layer: i64) -> PyResult<f64> {
+    #[pyo3(signature = (contents, *, layer = 0, expression = 1.0))]
+    fn play_song(&mut self, contents: &str, layer: i64, expression: f64) -> PyResult<f64> {
         let song: Song = contents.parse().map_err(|error: SongError| value_error(error))?;
-        let player =
-            Player::start(&song, layer_index(layer), &mut self.engine).map_err(value_error)?;
+        let player = Player::start(&song, layer_index(layer), expression, &mut self.engine)
+            .map_err(value_error)?;
         let frames = player.end() - self.engine.position();
         self.songs.push(player);
         Ok(frames as f64 / f64::from(SAMPLE_RATE))

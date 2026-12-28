@@ -16,7 +16,7 @@
 //! }"#.parse()?;
 //!
 //! let mut engine = Box::new(const { Engine::new(7) });
-//! let mut player = Player::start(&song, 0, &mut engine)?;
+//! let mut player = Player::start(&song, 0, 1.0, &mut engine)?;
 //! let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
 //! while !player.is_done() {
 //!     player.send(&mut engine);
@@ -32,6 +32,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod clock;
+mod expression;
 mod pitch;
 mod player;
 mod song;
