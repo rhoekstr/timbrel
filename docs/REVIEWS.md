@@ -666,3 +666,49 @@ Also done: the buttons no longer move or blink between pairs, a playing clip kee
 | Commit the search that chose the settings | It was used once. Its result is in clips.json. **Look again** when sounds are tuned against recordings |
 
 Not checked: Safari, Firefox, and whether a bird or a voice is in one of the calm stretches. Someone has to listen to all 21 pairs once.
+
+## Notes, December 28, 2026
+
+Six reviewers read and tried the first step of phase 2: a command that sends a note, a list in sound files that says what to do with it, and keys on the console. No existing fingerprint changed.
+
+### Fixed
+
+| Found | Fixed |
+| --- | --- |
+| A file built for it could take twice the time that a block has, with 64 notes in one block. Every note cuts the time that is worked out in one go, and the check of a file did not count that. Two reviewers found it separately | It counts 64 cuts for a sound that takes notes. The slowest such file that still passes takes half a millisecond of the 2.7, outside the web |
+| An instrument that was started again while it faded out came back over 1.5 seconds, so its first notes were nearly lost | It is back within 5 milliseconds, as a new one is |
+| Keys pressed while an older version of a sound faded out were kept, and then all sounded at once | They do nothing until the new version is there |
+| Two keys pressed quickly could both play the second pitch. A test found this one during the fixes | Each press keeps its own |
+| The lamp beside the Python stayed lit when the same key was played twice | Any note puts it out |
+| A signal in `play` could not have the name of a number of the note | Each list has its own names, as the guide says |
+| On a phone, a switched-off box had lost its explanation, and the two faders had their words on the wrong ends | Both as in the other boxes |
+| A right click played a note, a focused key covered its neighbors, and the keys were too clean for this desk | Left clicks only, a ring inside the key, and grime |
+| The guide did not say that notes are dropped if they come before the start or find every voice busy, that high notes need care with harmonics, or how a held note ends | It does, with the ranges and what Python uses if you leave a number out |
+| Four places still said that every sound but a tone can loop | They name sounds that take notes too |
+
+87 lines went as well: three kinds of error that one existing kind covers, a second copy of the last note, and tests that repeated others.
+
+### Measured
+
+Microseconds for a block of 16 layers with all voices sounding, average and slowest, on an Apple M4. A block has 2,667.
+
+| | Outside the web | With 64 notes | On the web | With 64 notes |
+| --- | --- | --- | --- | --- |
+| The small organ | 144 and 147 | 254 and 256 | 252 and 273 | 371 and 404 |
+| The thumb piano | 68 and 70 | 127 and 128 | 110 and 126 | 179 and 197 |
+| 8 strings with 12 rings each | 99 and 99 | 211 and 213 | 216 and 238 | 353 and 380 |
+| 16 voices with 8 harmonics each | 250 and 251 | 436 and 438 | 505 and 543 | 715 and 750 |
+
+What existed is as fast as before, within 2%. The engine for the web grew by 1.7 KB to 127 KB to download.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Build the web engine with SIMD, which works out four numbers at once | It is 10 to 49% faster now that sounds are files: drones take 196 instead of 381, strings 135 instead of 232. Every fingerprint is the same, and it costs 6 KB. But a browser without it could not load the page at all. **Robert's to decide** |
+| Count the cuts of other commands too | 64 changes of a setting in one block can take a hostile file to 2.9 milliseconds, more than a block has. That was so before. A stricter check would refuse our own crickets. **Look again** when settings no longer cut the time |
+| Play a key on a phone when the finger lifts, so that a scroll that starts on the keys plays nothing | Notes would come late |
+| Wider keys on a phone | White ones are 37 to 41 pixels wide. An octave has no room for more |
+| A shorter fade at the start of an instrument than 5 milliseconds | One that also hums would click. The guide says how to keep the edge of a first drum |
+
+Not checked: Safari, Firefox, a real phone, and how any of it sounds.

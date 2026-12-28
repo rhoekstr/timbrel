@@ -346,19 +346,23 @@ engine.start(0, "small_organ", level=0.8)
 engine.play_note(0, 440, force=0.7, seconds=1.5, at=3 * 48_000)
 ```
 
-In JavaScript that is `{ do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1.5, at: 144_000 }`, and in Rust `Command::PlayNote`.
+In JavaScript that is `{ do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1.5, at: 144_000 }`, and in Rust `Command::PlayNote`. The pitch goes from 8 to 20,000 hertz, the force from 0 to 1 and the length from 0 to 600 seconds. Python uses 0.7 and 0.5 if you leave out the last two. JavaScript and Rust need them all.
+
+**Send the start first.** A note for a silent layer is dropped, and nothing tells you. Up to 64 commands can wait, so send a long tune in parts, and render in between.
 
 - **`with`** gives names to the numbers of the note, always in this order: its pitch in hertz, its force from 0 to 1, and how long it is held in seconds. Leave out the last ones if you have no use for them, as a drum has none for the length. Only `do` knows these names.
-- **`do`** is a list like any other. It runs on the very sample that the note is meant for. Here it starts a pipe. `wind` lets each pipe swell and fade, so no note clicks.
-- **It waits in silence.** Any other sound fades in over 1.5 seconds. One with `note` is there within 5 milliseconds, so that its first note is whole.
+- **`do`** is a list like any other. It runs on the very sample that the note is meant for. Names that are new in it are forgotten when it ends. Here it starts a pipe. `held` counts down the samples that are left. Until it reaches 0, `wind` rises to the force of the note, and then it falls. `life` leaves 0.3 seconds for that, so no note clicks.
+- **Start or strike a voice for each note.** A note does not start over a `leak` or a `phase` in the `play` of the sound itself.
+- **It waits in silence.** Any other sound fades in over 1.5 seconds. One with `note` is there within 5 milliseconds. That still takes the edge off a drum that comes with the start, so send its first note 240 samples later or more.
 - **It has no loop,** because each round would start without its notes.
 - **The key and the scale do nothing here,** unless your formulas use them.
+- **Mind the harmonics of high notes.** A `sine` above 24,000 hertz comes back as a lower, wrong pitch. The third harmonic does that from 8,000 up.
 
-A string or a bell rings on when the next note comes, so give it several voices and let them take turns. [`thumb_piano.json`](sounds/thumb_piano.json) does that with `strike`.
+A string or a bell rings on when the next note comes, so give it several voices. With `start`, a note that finds them all busy is left out. With `strike`, let them take turns, and a note takes the voice that was struck longest ago. [`thumb_piano.json`](sounds/thumb_piano.json) does that.
 
-All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short: up to a few hundred steps, with those of the voices that it starts.
+All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short. Each sum or change of a number is a step, counted each time that a `repeat` runs it, and so are those of the voices that it starts. A few hundred fit. With more, the file is refused with `there are too many steps to finish in time`.
 
-On the console, a sound with `note` gets an octave of keys. Pick "An organ to play" to begin with this one.
+On the console, a sound with `note` gets an octave of keys. To begin with this one, pick "Small organ, with keys" under Start from, and press Use it.
 
 ## Make it sound right
 
@@ -379,7 +383,7 @@ Timbrel refuses the whole file and says why, such as `line 17: sky is not a stre
 | Different numbers in the file, with its tables | About 220 |
 | All numbers in its formulas, counting each time that one is written | About 2,000 |
 | What all the voices remember together | About 1,400 numbers. A ring takes 6, so 12 voices can have 16 rings each, and 64 cannot |
-| Names in `with` | 16 |
+| Names in `with` | 16, or 3 in `note` |
 | Brackets inside each other | 11 |
 
 **Adding a sound takes place in the audio itself,** and takes about a tenth of a millisecond, or up to one for a file that is as long as it can be. If you add one with the name of a sound that is playing, the one that plays stays as it is. To hear the new one, stop the layer, give it a second and a half to fade, and start it again.
