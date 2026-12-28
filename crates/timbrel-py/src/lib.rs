@@ -228,8 +228,8 @@ impl Engine {
     /// repository describes these files.
     ///
     /// `expression` is how much the player adds that is not written, from 0 to 2. With 1, it leans
-    /// into each phrase, slows down at the end and drifts a little in time, as people do. With 0,
-    /// every note comes exactly as it is written.
+    /// into each phrase, slows down at the end, and strays a little in time and loudness, as
+    /// people do. With 0, every note comes exactly as it is written.
     ///
     /// Each part plays on a layer of its own, from `layer` on. They are the song's until it ends,
     /// and then it stops them. Raises `ValueError`, and plays nothing, if anything in the file is

@@ -476,8 +476,8 @@ export function firstState(own) {
       // Which key was the last, and how it is played. Only an instrument uses it.
       note: { key: 0, ...firstValues(TOUCH), ...kind.touch },
     })),
-    // Its `text` is a song file, and `song` what `readSong` makes of it.
-    song: { on: false, text: "", song: undefined },
+    // Its `text` is a song file, and `read` what `readSong` makes of it.
+    song: { on: false, text: "", read: undefined },
   };
 }
 
@@ -499,9 +499,11 @@ export function soundCommands(sound) {
 /** The commands that make the whole mix on a new engine, without any that would change nothing. */
 export function startCommands({ master, sounds, song }) {
   const playing = sounds.filter(({ on }) => on);
-  const isInSong = ({ kind }) => song.on && song.song.parts.some(({ sound }) => sound === kind.name);
+  const isInSong = ({ kind }) => song.on && song.read.parts.some(({ sound }) => sound === kind.name);
+  // A song can play your own sound, also while its box is off.
+  const yours = sounds.filter((sound) => sound.kind.file && (sound.on || isInSong(sound)));
   return [
-    ...sounds.filter((sound) => sound.kind.file && (sound.on || isInSong(sound))).map(({ kind }) => ({ do: "add_sound", file: kind.file })),
+    ...yours.map(({ kind }) => ({ do: "add_sound", file: kind.file })),
     ...changed(MASTER, master).map((change) => masterCommand(...change)),
     ...playing.flatMap((sound) => {
       const moves = changed(placeSettings(sound.kind), sound.place);
@@ -513,7 +515,7 @@ export function startCommands({ master, sounds, song }) {
 }
 
 /** The command that starts a song. */
-export const songCommand = ({ song }) => ({ do: "play_song", song });
+export const songCommand = ({ read }) => ({ do: "play_song", song: read });
 
 /** The command that moves one setting of a playing sound. */
 export function changeCommand(layer, setting, value) {

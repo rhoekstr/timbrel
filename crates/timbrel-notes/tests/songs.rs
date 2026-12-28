@@ -251,3 +251,28 @@ fn expression_can_be_off_or_up() {
     let (last, _) = notes(&song, 1.0)[15];
     assert!(last.abs_diff(flat[15].0) < 5_000, "{last}");
 }
+
+#[test]
+fn it_slows_into_the_last_chord_and_a_tempo_changes_on_its_beat() {
+    let mut song: Song = include_str!("../songs/the_saints.json").parse().unwrap();
+    let start = |song: &Song, expression, beat: f64| {
+        let flat = notes(song, 0.0);
+        let at = (beat * 60.0 / song.tempo * f64::from(SAMPLE_RATE)) as u64;
+        let index = flat.iter().position(|note| note.0.abs_diff(at) < 9).unwrap();
+        notes(song, expression)[index].0.abs_diff(flat[index].0)
+    };
+    // The chord on beat 60 comes two thirds of a beat late, and the one before it on time.
+    let beat = 60.0 / song.tempo * f64::from(SAMPLE_RATE);
+    assert!((0.4..0.9).contains(&(start(&song, 1.0, 60.0) as f64 / beat)));
+    assert!(start(&song, 1.0, 56.0) < 3_000);
+
+    // One long phrase, and a tempo that halves in the middle of it.
+    song.parts.truncate(1);
+    song.parts[0].notes = vec![song.parts[0].notes[1].clone(); 200];
+    song.parts[0].notes.iter_mut().for_each(|note| note.beats = 1.0);
+    song.tempo = 120.0;
+    song.tempo_changes = vec![timbrel_notes::TempoChange { at: 40.0, tempo: 60.0 }];
+    let played = notes(&song, 1.0);
+    let length = |beat: usize| (played[beat + 1].0 - played[beat].0) as f64 / 48_000.0;
+    assert!((0.45..0.55).contains(&length(39)) && (0.9..1.1).contains(&length(40)));
+}

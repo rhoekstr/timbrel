@@ -857,6 +857,8 @@ A song file, read by a crate of its own, plays from Rust, Python and the browser
 | The list of songs could name one that was not on the sheet | It only offers songs to start from |
 | The record player was wider than any other switch, and its lamp touched it | It is a fifth smaller |
 | Two stickers were too small to read | Fewer and larger words |
+| On Windows, two examples ran out of stack: with 40 layers, one engine takes 760 KB of its megabyte, and starting over took another 124 for the echo | The echo is cleared in place |
+| A test of the song box waited a fixed number of turns, too few for a slower machine | It waits until the song is read |
 | The guide to songs left out the range of pitches, how many sharps a note can have, and where loudness carries over | It has them |
 
 ### Speed
@@ -880,3 +882,29 @@ The full engine is 144 KB to download, 3 more than before, and takes 1,024 KB of
 | Show more of the stickers on small screens | The text comes first there, as in every box |
 
 Not checked: how the songs sound, Safari, Firefox and a real phone.
+
+## Expression, December 28, 2026
+
+A song leans into its phrases, slows down before its last note, and strays a little in time and loudness. Two reviewers: hardening, music and speed, and code, documentation and look. At 0, the round still has the fingerprint from before. At 1, the usual, it has a new one.
+
+| Found | Fixed |
+| --- | --- |
+| Notes on the same beat of one part, such as a kick and a hi-hat, came up to 18 milliseconds apart | They stray together |
+| 35 notes of the violin in "Ode to Joy" ran up to 9 milliseconds into the next | A note ends with the start of the next, wherever that strays to. None does now |
+| A phrase of one note was always softer than written, and an accompaniment by a quarter of the step between two marks | The average of a phrase's notes is worked out from those notes |
+| "When the Saints" slowed into its last hi-hat, after the last chord | It slows into the last chord |
+| In a long phrase, a new tempo came more than a beat early | It comes on its beat |
+| The player split the lines of the round at odd places | They are marked in its file |
+| `powi` does not promise the same bits on every machine | Plain multiplication |
+| On a phone, the dial stayed in the box while the song was off | It hides with the rest |
+| The guide said more about phrases and slowing than was true, and one example did not run | It says what happens |
+
+A song of 100,000 notes takes as long to read with expression as without. What reads songs is 77 KB to download, 5 more than before.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| A part that comes in late counts the silence as the start of its first phrase | Only the first few notes are a little softer. Marking the phrase puts it right |
+
+Not checked: whether anyone prefers it to playing as written. That is what the listening test with ten people is for.

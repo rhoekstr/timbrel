@@ -2043,7 +2043,7 @@ details.panel {
 
 @media (64rem <= width) {
   .song .controls {
-    grid-template-columns: auto minmax(0, 24rem) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 20rem) auto minmax(0, 1fr);
     max-height: none;
   }
 }
@@ -2900,7 +2900,7 @@ footer a {
    * Its first words stay, or nobody would know what the box is for. So does everything while
    * there is a mistake to mend.
    */
-  .module:not(.on, :has(.problem:not(:empty))) :is(.settings, .keys, .start, .editor > :not(p:first-child)) {
+  .module:not(.on, :has(.problem:not(:empty))) :is(.settings, .keys, .start, #song-dial, .editor > :not(p:first-child)) {
     display: none;
   }
 

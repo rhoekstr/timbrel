@@ -28,7 +28,8 @@ from pathlib import Path
 from timbrel import Engine
 
 engine = Engine(seed=7)
-seconds = engine.play_song(Path("song.json").read_text(encoding="utf-8"))
+song = Path("song.json").read_text(encoding="utf-8")
+seconds = engine.play_song(song)
 engine.render(seconds).save("song.wav")
 ```
 
@@ -78,18 +79,19 @@ For two melodies on one instrument, use `at` to go back to where the second one 
 A person does not play like a clock, so a song adds a little that is not written:
 
 - **It leans into each phrase,** which starts slowly, moves on in the middle and slows down again, and is loudest halfway. All parts keep the time of the first one.
-- **It slows down before the last note,** over four beats, unless you change the tempo there yourself. A song needs at least eight beats before that note.
-- **It wanders.** Each part is a few milliseconds early or late, and a little softer or louder, and changes slowly from note to note. It is the same every time.
+- **It slows down before the last note,** over four beats. That is the last one of the first part that plays until the end. It does not if you change the tempo yourself in the eight beats before that note or later, or if the song has fewer than eight.
+- **It wanders.** Each part is a few milliseconds early or late, and a little softer or louder, and changes slowly from note to note. Notes that start together in one part stay together. It is the same every time.
 
-What you write comes first: over a whole phrase, the length and the average loudness are yours.
+What you write comes first. Apart from the slowing at the end, a whole phrase is as long as you wrote it, and about as loud on average, unless that is already as loud as can be.
 
 `expression` says how much of this there is, from 0 to 2. It is 1 if you leave it out, and with 0 every note comes exactly as it is written:
 
 ```python
+engine = Engine(seed=7)
 engine.play_song(song, expression=0)
 ```
 
-If you mark no phrases in a part, the player looks for them: one ends after a rest, or after a note of two beats or more that is at least twice as long as the one before it. A phrase that it finds has at least four beats.
+If you mark no phrases in a part, the player looks for them: one ends after a rest, or after a note of two beats or more that is at least twice as long as the one before it. A phrase that it finds has at least four beats, except perhaps the last.
 
 ## What to know
 
@@ -115,6 +117,6 @@ const timbrel = await startTimbrel({ seed: 7 });
 timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expression: 1 }) });
 ```
 
-`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 74 KB to download, and which a page without songs never loads.
+`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 77 KB to download, and which a page without songs never loads.
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.

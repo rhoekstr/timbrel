@@ -91,7 +91,7 @@ export class Engine {
   }
 
   /**
-   * Makes sure that an instrument could start on a layer now, and changes nothing. Throws a
+   * Makes sure that an instrument could start on a layer now, and starts nothing. Throws a
    * `RangeError` that says why if not. `settings` can have those that `set` changes on any sound.
    * @param {{layer: number, sound: string, level: number, settings: Object<string, number>}} part
    */

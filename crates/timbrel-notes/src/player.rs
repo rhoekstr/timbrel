@@ -3,7 +3,7 @@
 use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, MAX_PENDING_COMMANDS};
 
 use crate::clock::{Clock, frames};
-use crate::expression::{Phrases, wander};
+use crate::expression::{Phrases, Wandering};
 use crate::song::{Loudness, Part, Song, SongError};
 
 /// How much of its time a note is held, if no slur ties it to the next.
@@ -58,8 +58,8 @@ impl Player {
     /// next. They are the song's until it ends, and then it stops them.
     ///
     /// `expression` is how much the player adds that is not written, from 0 to 2. With 1, it leans
-    /// into each phrase, slows down at the end and drifts a little in time, as people do. With 0,
-    /// every note comes exactly as it is written.
+    /// into each phrase, slows down at the end, and strays a little in time and loudness, as
+    /// people do. With 0, every note comes exactly as it is written.
     ///
     /// # Errors
     ///
@@ -202,23 +202,34 @@ fn start_part<const LAYERS: usize, const SOUNDS: usize>(
 
 /// The notes of one part, when they come, and when it stops.
 fn steps_of(index: usize, part: &Part, clock: &Clock, expression: f64) -> Vec<(u64, Action)> {
+    let wandering = Wandering::of(part);
+    // One in time, and one in loudness
+    let [time, stress] = [2 * index as u64, 2 * index as u64 + 1];
+    let played = |beat| {
+        let strayed = FARTHEST_SECONDS * wandering.at(time, beat);
+        (clock.seconds_at(beat) + expression * strayed).max(0.0)
+    };
+    let starts: Vec<_> =
+        part.timed().filter_map(|(start, _, note)| (!note.is_rest()).then_some(start)).collect();
+    let mut leans = Phrases::of(part).leans(&starts).into_iter();
+
     let mut steps = Vec::new();
-    let phrases = Phrases::of(part);
-    // One that strays in time, and one in loudness.
-    let streams = [2 * index as u64, 2 * index as u64 + 1];
     let mut loudness = Loudness::Mf;
     // A note can start before others are over, so the last one need not be the last to end.
     let mut last_end = 0.0_f64;
-    for (number, (start, end, note)) in (0..).zip(part.timed()) {
+    for (start, end, note) in part.timed() {
         last_end = last_end.max(end);
         loudness = note.loudness.unwrap_or(loudness);
-        let [strayed, stressed] = streams.map(|stream| expression * wander(stream, number));
-        let from = clock.seconds_at(start);
+        if note.is_rest() {
+            continue;
+        }
         let held = if note.slur { 1.0 } else { HELD };
-        let seconds = (held * (clock.seconds_at(end) - from)).min(LONGEST_SECONDS) as f32;
-        let leaned = expression * phrases.lean(start) + FARTHEST_STRESS * stressed;
-        let force = (loudness.force() + leaned as f32).clamp(SOFTEST, 1.0);
-        let at = clock.frame_at((from + FARTHEST_SECONDS * strayed).max(0.0));
+        let seconds = held * (played(end) - played(start));
+        let seconds = seconds.clamp(0.0, LONGEST_SECONDS) as f32;
+        let leaned =
+            leans.next().unwrap_or_default() + FARTHEST_STRESS * wandering.at(stress, start);
+        let force = (loudness.force() + (expression * leaned) as f32).clamp(SOFTEST, 1.0);
+        let at = clock.frame_at(played(start));
         // Reading the song made sure of every pitch.
         for hertz in note.hertz().flatten() {
             steps.push((at, Action::Play { hertz, force, seconds }));

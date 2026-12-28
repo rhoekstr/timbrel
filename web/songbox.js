@@ -20,7 +20,7 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   const dial = { expression: EXPRESSION.value };
   const problem = (words) => (find("#song-problem").textContent = words);
   const showState = () => {
-    const isUsed = song.on && text.value === song.text && dial.expression === song.song.expression;
+    const isUsed = song.on && text.value === song.text && dial.expression === song.read.expression;
     find("#song-state").classList.toggle("lit", isUsed);
     find("#song-state").textContent = isUsed ? "In use" : song.on ? "Changed. Switch it off and on" : "Off";
   };
@@ -40,7 +40,7 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
       if (read) await check(read);
       // Someone may have moved the switch again meanwhile.
       if (turn !== turns) return;
-      Object.assign(song, { on: isOn, text: file, song: read });
+      Object.assign(song, { on: isOn, text: file, read });
     } catch ({ message }) {
       if (turn !== turns) return;
       problem(message);
@@ -53,8 +53,8 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   });
   text.addEventListener("input", showState);
   find("#song-dial").append(buildDial(dial, showState));
-  /** Asks first if that would lose something that was typed. */
   let lastLoaded = "";
+  /** Asks first if that would lose something that was typed. */
   const load = (contents) => {
     if (text.value !== lastLoaded && !confirm("This replaces the song in the box. Go on?")) return;
     lastLoaded = text.value = contents;

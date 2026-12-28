@@ -298,7 +298,7 @@ async function checkSong(song) {
 async function switchSong() {
   showPython();
   const { song } = state;
-  const [here, wanted] = [playing, song.song];
+  const [here, wanted] = [playing, song.read];
   if (!song.on) {
     whilePlaying(({ send }) => send({ do: "stop_songs" }));
     songEnding = wait(FADE_TIME + ECHO_FADE_TIME);
@@ -307,7 +307,7 @@ async function switchSong() {
   // The engine refuses a song whose layers still fade.
   await songEnding;
   // By now, Play may have started it, or someone may have switched it off or to another.
-  if (playing !== here || !song.on || song.song !== wanted) return;
+  if (playing !== here || !song.on || song.read !== wanted) return;
   whilePlaying(({ send }) => send(songCommand(song)));
 }
 
