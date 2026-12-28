@@ -2708,7 +2708,14 @@ footer .stickers {
   --size: 2.75rem;
 }
 
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
 footer a {
+  min-width: 2.75rem;
   padding-block: 0.8rem;
 }
 

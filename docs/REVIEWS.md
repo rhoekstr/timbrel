@@ -930,3 +930,7 @@ The first reviewer played about 1.6 million blocks of random commands on engines
 | --- | --- |
 | With 49 or more streams that all loop at once, the last ones never get the room for a second round | They play on without a gap. Nobody needs 49 streams |
 | Keep room free for layers that are silent | Then four loops of rain could wait for each other in an engine that is nearly empty |
+
+## Links to the privacy and project pages, December 28, 2026
+
+A small change to the footer, so only the design reviewer looked at it, in four sizes from 320 to 1,440 pixels wide. It found one thing: on a phone, the Privacy link was 43 pixels wide, and a finger needs 44. It has them now.
