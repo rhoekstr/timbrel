@@ -84,13 +84,15 @@ export const MASTER = [
  * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
  * the seed decides. Its color comes from its index too, in style.css.
  *
- * `name` is what the sound is called in its file, and so is the name of each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the two differ, and
- * `toDial` turns it back. They move in hundredths unless they have a `step`. An amount gets a
- * fader. Something you tune gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless
- * it has a `range`. One with no `ends`, the words at each end of its scale, gets a small knob
- * beside the others. One that `takesNotes` gets keys, and `touch` is how they play it at first,
- * where that differs from `TOUCH`. `switchStyle` is the look of its on/off switch, one of its own that suits
- * it, in style.css.
+ * `name` is what the sound is called in its file, and so is the name of each setting. Dials run
+ * from 0 to 1. `toValue` turns a dial into a setting if the two differ, and `toDial` turns it
+ * back. They move in hundredths unless they have a `step`. An amount gets a fader. Something you
+ * tune gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless it has a `range`. One
+ * with no `ends`, the words at each end of its scale, gets a small knob beside the others. One
+ * that `takesNotes` gets keys, and `touch` is how they play it at first, where that differs from
+ * `TOUCH`. `drums` names what each key hits. One that `ringsOn` has no use for the length of a
+ * note, so it has no dial for that. `switchStyle` is the look of its on/off switch, one of its
+ * own that suits it, in style.css.
  */
 export const SOUNDS = [
   {
@@ -395,6 +397,7 @@ export const SOUNDS = [
     label: "Bell",
     switchStyle: "rope",
     takesNotes: true,
+    ringsOn: true,
     settings: [
       { name: "brightness", label: "Hammer", ends: ["Felt", "Steel"], value: 0.5, show: percent },
       level(0.7),
@@ -405,6 +408,7 @@ export const SOUNDS = [
     label: "Marimba",
     switchStyle: "mallet",
     takesNotes: true,
+    ringsOn: true,
     settings: [
       { name: "hardness", label: "Mallets", ends: ["Yarn", "Rubber"], value: 0.4, show: percent },
       level(0.8),
@@ -426,6 +430,9 @@ export const SOUNDS = [
     label: "Drums",
     switchStyle: "kick",
     takesNotes: true,
+    ringsOn: true,
+    // For each key. A black one plays the same as a white one beside it.
+    drums: ["Kick", "Snare", "Hat", "Open", "Tom 1", "Tom 2"].flatMap((drum) => [drum, drum]).concat("Crash"),
     settings: [
       { name: "ring", label: "Ring", ends: ["Dry", "Loose"], value: 0.5, show: percent },
       level(0.8),

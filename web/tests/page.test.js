@@ -535,7 +535,7 @@ test("a sound of your own is used once it is right, and the old one fades first"
 
   const [keys, keyboard] = [".keys", ".keyboard"].map((part) => mine.querySelector(part));
   assert.ok(keys.hidden, "a surf takes no notes");
-  type(readFileSync(new URL("../dist/sounds/small_organ.json", import.meta.url), "utf8"));
+  type(readFileSync(new URL("../../docs/sounds/small_organ.json", import.meta.url), "utf8"));
   await use();
   await pass(t, 100);
   told = [];

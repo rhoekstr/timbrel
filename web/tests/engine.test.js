@@ -72,8 +72,6 @@ test("each setting of each sound reaches the engine under its own name", () => {
   for (const file of readdirSync(sounds)) {
     const { name: sound, settings } = JSON.parse(readFileSync(new URL(file, sounds), "utf8"));
     const engine = new Engine(bytes, 7);
-    // One of them does not come with the engine.
-    if (sound === "small_organ") engine.addSound(readFileSync(new URL(file, sounds)));
     const start = { do: "start", layer: 0, sound, level: 0.5 };
     engine.send(start);
     for (const [name, { from, to, usual }] of Object.entries(settings ?? {})) {
@@ -103,7 +101,7 @@ test("a sound of your own plays by its name, and a wrong file says why", () => {
 
 test("a sound that takes notes plays them, and refuses one with a number missing", () => {
   const engine = new Engine(bytes, 7);
-  engine.addSound(readFileSync(new URL("../dist/sounds/small_organ.json", import.meta.url)));
+  engine.addSound(readFileSync(new URL("../../docs/sounds/small_organ.json", import.meta.url)));
   const note = { do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1 };
   engine.send(note);
   engine.send({ do: "start", layer: 0, sound: "small_organ", level: 0.5 });

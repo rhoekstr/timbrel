@@ -194,8 +194,9 @@ function showDials(module, sound) {
 
 /** Adds the keys that play an instrument, and the dials that say how. */
 function addKeys(module, sound) {
+  const { drums, ringsOn } = sound.kind;
   const keys = NOTE_NAMES.map((name, key) =>
-    buildKey(name, () => {
+    buildKey(name, drums?.[key], () => {
       sound.note.key = key;
       showPython();
       // While an older version fades out, there is nothing to play it. Kept for later, all of
@@ -212,14 +213,17 @@ function addKeys(module, sound) {
   );
   module.querySelector(".keyboard").append(...keys);
   // They only change the next note, so there is nothing to send.
-  module.querySelector(".touch").append(...TOUCH.map((setting) => buildDial(setting, sound.note, () => {})));
+  const touch = TOUCH.filter(({ name }) => !(ringsOn && name === "seconds"));
+  module.querySelector(".touch").append(...touch.map((setting) => buildDial(setting, sound.note, () => {})));
 }
 
-function buildKey(name, onPress) {
+/** A key called after its pitch, or after the drum that it plays. */
+function buildKey(name, drum, onPress) {
   const key = document.createElement("button");
   key.type = "button";
   key.className = name.endsWith("sharp") ? "key sharp" : "key";
-  key.setAttribute("aria-label", name);
+  key.setAttribute("aria-label", drum ? `${drum}, ${name}` : name);
+  if (drum) key.append(Object.assign(document.createElement("span"), { textContent: drum }));
   // A click would only come once it is let go, which is late for a note.
   key.addEventListener("pointerdown", ({ button }) => button === 0 && onPress());
   // A keyboard or a screen reader sends no more than the click, and counts no presses in it.
