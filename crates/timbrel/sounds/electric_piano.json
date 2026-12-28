@@ -1,0 +1,63 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "electric_piano",
+  "about": "Metal rods struck by hammers, with a pickup beside them. A hard note barks.",
+  "settings": {
+    "bark": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "How much a hard note growls. Each note follows a change."
+    }
+  },
+  "start": ["start all rod", "next = 0"],
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": [
+      "strike rod[next](pitch = hertz, loud = force, held = seconds * samples)",
+      "next = (next + 1) % 10"
+    ]
+  },
+  "play": ["out = pair(0, 0)", "out += rod"],
+  "voices": {
+    "rod": {
+      "room": 10,
+      "with": ["pitch", "loud", "held"],
+      "rings": 6,
+      "start": ["left = 0", "tip = 0.001"],
+      "struck": [
+        "left = held",
+        "tip = min(0.0015, 0.35 / pitch)",
+        "long = 2.2 * exp2(-pitch / 700)",
+        "growl = 2 * bark * loud * loud",
+        "set_ring(0, pitch, long, 0.26 * loud)",
+        "set_ring(1, min(2 * pitch, 15000), 0.5 * long, 0.16 * growl)",
+        "set_ring(2, min(3 * pitch, 15000), 0.3 * long, 0.1 * growl)",
+        "set_ring(3, min(4 * pitch, 15000), 0.18 * long, 0.05 * growl * loud)",
+        "# The rod itself, high and soon gone",
+        "set_ring(4, min(7.1 * pitch, 15000), 0.12, 0.05 * loud)",
+        "set_ring(5, min(20.1 * pitch, 15000), 0.03, 0.02 * growl)",
+        "life = 5 * long * samples"
+      ],
+      "update": [
+        {
+          "when": "left > 0",
+          "do": [
+            "left += -samples / updates",
+            {
+              "when": "left <= 0",
+              "do": [
+                {
+                  "repeat": 4,
+                  "as": "n",
+                  "do": ["set_ring(n, min((n + 1) * pitch, 15000), 0.07, 0)"]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "play": ["out = rings(touch(tip)) * place(0.38 + 0.024 * index)"]
+    }
+  }
+}

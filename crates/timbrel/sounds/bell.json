@@ -1,0 +1,53 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "bell",
+  "about": "A church bell. It rings on, however short the note is.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a felt hammer to a steel one. Each stroke follows a change."
+    }
+  },
+  "tables": {
+    "ratios": [0.5, 1, 1.19, 1.5, 2, 2.6, 3.01, 4.17],
+    "loudnesses": [0.5, 0.7, 0.55, 0.25, 1, 0.4, 0.45, 0.35],
+    "lengths": [1, 0.6, 0.45, 0.3, 0.3, 0.16, 0.14, 0.08]
+  },
+  "start": ["start all bell", "next = 0"],
+  "note": {
+    "with": ["hertz", "force"],
+    "do": ["strike bell[next](pitch = hertz, loud = force)", "next = (next + 1) % 6"]
+  },
+  "play": ["out = pair(0, 0)", "out += bell"],
+  "voices": {
+    "bell": {
+      "room": 6,
+      "with": ["pitch", "loud"],
+      "rings": 10,
+      "struck": [
+        "long = 7 * exp2(-pitch / 900)",
+        {
+          "repeat": 8,
+          "as": "n",
+          "do": [
+            "partial = pitch * ratios[n]",
+            "gain = if(partial < 15000, loudnesses[n] * exp2(-0.35 * n * (1.5 - loud - brightness)), 0)",
+            "set_ring(n, min(partial, 15000), long * lengths[n], 0.1 * loud * gain)"
+          ]
+        },
+        "# No bell is quite round, so its lowest parts beat",
+        {
+          "repeat": 2,
+          "as": "n",
+          "do": [
+            "set_ring(8 + n, pitch * ratios[n] + 0.4 + 0.3 * n, long * lengths[n], 0.048 * loud * loudnesses[n])"
+          ]
+        },
+        "life = 4 * long * samples"
+      ],
+      "play": ["out = rings(touch(0.0004)) * place(0.4 + 0.04 * index)"]
+    }
+  }
+}

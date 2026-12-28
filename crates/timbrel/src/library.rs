@@ -15,7 +15,7 @@ const USUAL_NUMBERS: usize = 80;
 /// reads files of the same kind, and can do all that these can. The engine adds one the first
 /// time that it is started.
 ///
-/// The features `noises`, `weather`, `animals` and `music` decide which of them there are.
+/// The features `noises`, `weather`, `animals`, `music` and `instruments` decide which of them there are.
 pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     #[cfg(feature = "noises")]
     ("tone", include_str!("../sounds/tone.json")),
@@ -55,6 +55,30 @@ pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     ("loons", include_str!("../sounds/loons.json")),
     #[cfg(feature = "animals")]
     ("cicadas", include_str!("../sounds/cicadas.json")),
+    #[cfg(feature = "instruments")]
+    ("piano", include_str!("../sounds/piano.json")),
+    #[cfg(feature = "instruments")]
+    ("electric_piano", include_str!("../sounds/electric_piano.json")),
+    #[cfg(feature = "instruments")]
+    ("organ", include_str!("../sounds/organ.json")),
+    #[cfg(feature = "instruments")]
+    ("guitar", include_str!("../sounds/guitar.json")),
+    #[cfg(feature = "instruments")]
+    ("bass", include_str!("../sounds/bass.json")),
+    #[cfg(feature = "instruments")]
+    ("violin", include_str!("../sounds/violin.json")),
+    #[cfg(feature = "instruments")]
+    ("flute", include_str!("../sounds/flute.json")),
+    #[cfg(feature = "instruments")]
+    ("clarinet", include_str!("../sounds/clarinet.json")),
+    #[cfg(feature = "instruments")]
+    ("bell", include_str!("../sounds/bell.json")),
+    #[cfg(feature = "instruments")]
+    ("marimba", include_str!("../sounds/marimba.json")),
+    #[cfg(feature = "instruments")]
+    ("pad", include_str!("../sounds/pad.json")),
+    #[cfg(feature = "instruments")]
+    ("drums", include_str!("../sounds/drums.json")),
 ];
 
 /// Why a sound is kept.
@@ -183,7 +207,7 @@ impl<const SOUNDS: usize> Library<SOUNDS> {
     }
 }
 
-#[cfg(all(test, feature = "weather", feature = "music"))]
+#[cfg(all(test, feature = "weather", feature = "instruments"))]
 mod tests {
     use super::*;
 

@@ -23,6 +23,9 @@ fn a_tiny_engine_plays_every_sound_as_a_usual_one_does() {
     for (name, _) in BUILT_IN_SOUNDS.iter().chain(BUILT_IN_SOUNDS) {
         tiny.schedule(0, start(0, name)).unwrap();
         usual.schedule(0, start(0, name)).unwrap();
+        // An instrument is silent without one, and the other sounds refuse it.
+        let note = Command::PlayNote { layer: 0, hertz: 220.0, force: 0.7, seconds: 1.0 };
+        assert_eq!(tiny.schedule(0, note), usual.schedule(0, note));
         let mut is_silent = true;
         for block in 0..1_200 {
             if block == 600 {

@@ -11,12 +11,6 @@ use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS};
 /// What a sound is called, and its settings.
 type Sound = (&'static str, &'static [(&'static str, f32)]);
 
-/// The sounds in `docs/sounds` that take notes.
-const INSTRUMENTS: [&str; 2] = [
-    include_str!("../../../docs/sounds/small_organ.json"),
-    include_str!("../../../docs/sounds/thumb_piano.json"),
-];
-
 /// How many layers play.
 const IN_USE: usize = 16;
 
@@ -55,9 +49,6 @@ fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_plac
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for _ in 0..RUNS {
         let mut engine = Box::new(const { Engine::new(7) });
-        for file in INSTRUMENTS {
-            engine.add_sound(file.as_bytes()).expect("the file is valid");
-        }
         for layer in 0..IN_USE {
             engine
                 .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })
@@ -115,8 +106,6 @@ fn main() {
     let owls: Sound = ("owls", &[("pace", 1.0)]);
     let loons: Sound = ("loons", &[("pace", 1.0), ("laughter", 1.0)]);
     let cicadas: Sound = ("cicadas", &[("count", 12.0), ("heat", 1.0)]);
-    let organ: Sound = ("small_organ", &[]);
-    let thumb_piano: Sound = ("thumb_piano", &[]);
     measure("16 noises", noise, None, false);
     measure("16 tones", tone, None, false);
     measure("16 downpours", downpour, None, false);
@@ -145,6 +134,20 @@ fn main() {
     measure("16 downpours, 64 new levels", downpour, Some(new_level), false);
     measure("16 downpours, 64 new settings", downpour, Some(new_intensity), false);
     measure("16 sets of strings, 64 new keys", strings, Some(new_key), false);
-    measure("16 organs, 64 notes", organ, Some(new_note), false);
-    measure("16 thumb pianos, 64 notes", thumb_piano, Some(new_note), false);
+    for instrument in [
+        "piano",
+        "electric_piano",
+        "organ",
+        "guitar",
+        "bass",
+        "violin",
+        "flute",
+        "clarinet",
+        "bell",
+        "marimba",
+        "pad",
+        "drums",
+    ] {
+        measure(&format!("16 of {instrument}, 64 notes"), (instrument, &[]), Some(new_note), false);
+    }
 }

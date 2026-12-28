@@ -196,12 +196,13 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 137 KB | 663 KB |
+| All of it | 141 KB | 663 KB |
 | The echo | 1 KB | 127 KB |
 | Each of the 32 layers | 0 | 12 KB |
 | Room for each of the 32 sounds | 0 | 3 KB |
 | The files of the drone, chimes and strings | 2 KB | 0 |
 | The files of the six animals | 4 KB | 0 |
+| The files of the twelve instruments | 4 KB | 0 |
 | Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
 | Being built for speed, not size | 26 KB | 0 |
@@ -214,7 +215,7 @@ A page also needs room for the file that is being read and for work in progress.
 Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
 
 1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them. This holds from the next phase on.
-2. **An app chooses its parts when it builds.** Done: `echo`, `scenes`, `noises`, `weather`, `animals` and `music` are Cargo features, all on unless switched off. An app with its own sounds can leave ours out.
+2. **An app chooses its parts when it builds.** Done: `echo`, `scenes`, `noises`, `weather`, `animals`, `music` and `instruments` are Cargo features, all on unless switched off. An app with its own sounds can leave ours out.
 3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 32 of each if it says nothing.
 4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
 
@@ -244,7 +245,7 @@ An app sends notes, and Timbrel plays them on an instrument. A whole song is pla
 | Step | Done when |
 | --- | --- |
 | 2.1 Notes reach a sound: a command, and a `note` list in the file | A tune sent as notes plays the same in Rust, Python and the browser, and so many notes at once cannot hold up the sound. Done: see [instruments](SOUNDS.md#instruments) |
-| 2.2 Seven instruments: plucked string, bell, electric piano, flute, soft pad, bass and simple drums | Each is a file, and has a box on the console with keys to play |
+| 2.2 Twelve instruments: piano, electric piano, organ, guitar, bass, violin, flute, clarinet, bell, marimba, pad and drums | Each is a file, and has a box on the console with keys to play. Done |
 | **Listen 4** | **Robert says keep, change or drop for each** |
 | 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere |
 | 2.4 Expression: leaning into a phrase, slowing at the end, and the connected timing from phase 1b | It can be turned off and up. What the score asks for comes first |

@@ -16,13 +16,14 @@ timbrel.workspace = true
 
 # The same as in timbrel, whose help describes each.
 [features]
-default = ["echo", "scenes", "noises", "weather", "animals", "music"]
+default = ["echo", "scenes", "noises", "weather", "animals", "music", "instruments"]
 echo = ["timbrel/echo"]
 scenes = ["timbrel/scenes"]
 noises = ["timbrel/noises"]
 weather = ["timbrel/weather"]
 animals = ["timbrel/animals"]
 music = ["timbrel/music"]
+instruments = ["timbrel/instruments"]
 
 [lints]
 workspace = true

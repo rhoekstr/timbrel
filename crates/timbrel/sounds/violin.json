@@ -1,0 +1,53 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "violin",
+  "about": "A bowed violin. The vibrato comes in once a note is held.",
+  "settings": {
+    "vibrato": { "from": 0, "to": 1, "usual": 0.5, "about": "How far the finger rocks on the string." }
+  },
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": ["start bow(pitch = hertz, loud = force, held = seconds * samples) from stream()"]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += bow",
+    "# The wooden box: three of its own pitches, and the bridge above them",
+    "box = band(heard, 230, 520) + 0.55 * band(heard, 850, 1500) + 0.9 * band(heard, 2100, 3900)",
+    "out = 0.55 * heard + 2.5 * box"
+  ],
+  "voices": {
+    "bow": {
+      "room": 6,
+      "with": ["pitch", "loud", "held"],
+      "start": [
+        "wind = 0",
+        "age = 0",
+        "bent = pitch",
+        "turns = pitch / samples",
+        "open = 2000",
+        "life = held + 0.4 * samples",
+        "rate = between(5.2, 6)",
+        "scratch = 0"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "wind += if(held > 0, 0.03 + 0.05 * loud, 0.022) * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates",
+        "shake = ease(clamp((age - 0.25) / 0.5, 0, 1)) * sine(rate * age)",
+        "bent = pitch * (1 - 0.01 * exp2(-60 * age) + 0.013 * vibrato * shake)",
+        "turns = bent / samples",
+        "open = min(1500 + 9000 * wind * wind + 1.5 * pitch, 12000)",
+        "scratch = 0.05 * wind + 0.25 * loud * exp2(-30 * age)"
+      ],
+      "play": [
+        "round = turn(phase(bent / samples))",
+        "at_start = max(1 - round / turns, 0)",
+        "at_end = max(1 - (1 - round) / turns, 0)",
+        "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",
+        "hiss = band(noise(), 1500, 6000)",
+        "out = 0.2 * glide(wind) * smooth(saw, open) * place(0.5) + 0.05 * glide(scratch * min(8 * wind, 1)) * hiss"
+      ]
+    }
+  }
+}

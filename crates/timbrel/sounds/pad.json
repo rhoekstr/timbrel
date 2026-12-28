@@ -1,0 +1,41 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "pad",
+  "about": "A slow, warm chord of its own for every note. Hold it for a second or more.",
+  "settings": {
+    "brightness": { "from": 0, "to": 1, "usual": 0.5, "about": "From a dark hum to a glassy shine." }
+  },
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": ["start cloud(pitch = hertz, loud = force, held = seconds * samples)"]
+  },
+  "play": ["out = pair(0, 0)", "out += cloud"],
+  "voices": {
+    "cloud": {
+      "room": 10,
+      "with": ["pitch", "loud", "held"],
+      "start": [
+        "wind = 0",
+        "soft = 0",
+        "age = between(0, 20)",
+        "open = 0",
+        "life = held + 3.5 * samples",
+        "apart = pitch * between(0.0018, 0.0032)"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "soft += 0.006 * (if(held > 0, loud, 0) - soft)",
+        "wind += 0.006 * (soft - wind)",
+        "held += -samples / updates",
+        "open = 2 * brightness * wind * (0.8 + 0.25 * sine(0.13 * age))"
+      ],
+      "play": [
+        "one = phase(pair(pitch - apart, pitch + apart) / samples)",
+        "two = phase(pair(pitch + 0.6 * apart, pitch - 0.4 * apart) / samples)",
+        "wave = sine(one) + 0.5 * sine(two) + 0.35 * sine(two, 2)",
+        "bright = 0.3 * sine(one, 3) + 0.14 * sine(two, 4) + 0.1 * sine(one, 5)",
+        "out = 0.18 * (glide(wind) * wave + glide(open * wind) * bright)"
+      ]
+    }
+  }
+}

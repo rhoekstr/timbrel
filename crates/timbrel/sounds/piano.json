@@ -1,0 +1,71 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "piano",
+  "about": "A piano. Low notes ring for many seconds, and a hard one is bright.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From soft felt hammers to hard ones. Each note follows a change."
+    }
+  },
+  "tables": {
+    "lengths": [1.0, 0.78, 0.64, 0.54, 0.47, 0.42, 0.37, 0.34],
+    "hammer": [0.81, 1.51, 1.99, 2.2, 2.09, 1.7, 1.06, 0.28],
+    "cubes": [1, 8, 27, 64, 125, 216, 343, 512]
+  },
+  "start": ["start all key_string", "next = 0"],
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": [
+      "strike key_string[next](pitch = hertz, loud = force, held = seconds * samples)",
+      "next = (next + 1) % 8"
+    ]
+  },
+  "play": ["out = pair(0, 0)", "out += key_string"],
+  "voices": {
+    "key_string": {
+      "room": 8,
+      "with": ["pitch", "loud", "held"],
+      "rings": 11,
+      "start": ["left = 0", "felt = 0.002", "damper = 1", "dull = 0.9"],
+      "struck": [
+        "left = held",
+        "damper = 1",
+        "dull = 1 - 1 / ((0.05 + 5 / pitch) * updates)",
+        "long = 0.12 + 2.6 * exp2(-pitch / 420)",
+        "darker = exp2(-(0.95 - 0.5 * loud - 0.5 * brightness) * (0.6 + pitch / 900))",
+        "felt = 0.0035 * exp2(-1.2 * loud - pitch / 1200)",
+        "felt = min(felt, 0.9 / pitch)",
+        "strong = 0.2 * loud * (0.3 + 0.7 * loud) * min(0.3 + pitch / 500, 1.6)",
+        "stiff = 0.00015 + 0.0000008 * pitch",
+        {
+          "repeat": 8,
+          "as": "n",
+          "do": [
+            "partial = pitch * (n + 1 + stiff * cubes[n])",
+            "set_ring(n, min(partial, 15000), long * lengths[n], strong * hammer[n])",
+            "strong = if(partial < 13000, strong * darker, 0)"
+          ]
+        },
+        "# Two strings for each key are never quite in tune, and what is left of them after the stroke rings longer",
+        "set_ring(8, pitch * 1.0006, 2.6 * long, 0.05 * loud * loud)",
+        "set_ring(9, min(2 * pitch * 1.0008, 15000), 2 * long, 0.03 * loud * loud)",
+        "# The wood of the keys",
+        "set_ring(10, 140, 0.035, 0.03 * loud)",
+        "life = 5 * long * samples"
+      ],
+      "update": [
+        "left += -samples / updates",
+        {
+          "when": "left <= 0",
+          "do": ["damper = damper * dull", {"when": "damper < 0.003", "do": ["stop_rings()"]}]
+        }
+      ],
+      "play": [
+        "out = glide(damper) * rings(touch(felt)) * place(clamp(0.34 + 0.00028 * pitch, 0.34, 0.66))"
+      ]
+    }
+  }
+}

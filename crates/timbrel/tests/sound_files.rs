@@ -49,9 +49,13 @@ fn a_copy_of_each_built_in_sound_is_the_same_to_the_last_bit() {
         let mut engine = Engine::new(7);
         engine.add_sound(file.replace(&named, "\"name\": \"copy\"").as_bytes()).unwrap();
         engine.schedule(0, start(0, "copy")).unwrap();
+        // For an instrument. The others refuse it.
+        let note = Command::PlayNote { layer: 0, hertz: 220.0, force: 0.7, seconds: 1.0 };
+        let is_taken = engine.schedule(300, note).is_ok();
         let copy = listen(&mut engine, 600);
         let mut engine = Engine::new(7);
         engine.schedule(0, start(0, name)).unwrap();
+        assert_eq!(engine.schedule(300, note).is_ok(), is_taken);
         assert!(copy == listen(&mut engine, 600), "{name}");
         assert!(copy.iter().any(|sample| *sample != 0.0), "{name} is silent");
     }
@@ -143,10 +147,12 @@ fn an_engine_keeps_what_was_added_and_makes_room_for_the_rest() {
     assert_eq!((engine.refused_starts(), engine.broken_layers()), (0, 0));
 }
 
+/// And one of yours with them, as on the console.
 #[test]
 fn every_built_in_sound_fits_at_once() {
     let mut engine = Engine::new(7);
-    for (layer, (name, _)) in BUILT_IN_SOUNDS.iter().enumerate() {
+    engine.add_sound(HUM.as_bytes()).unwrap();
+    for (layer, name) in BUILT_IN_SOUNDS.iter().map(|(name, _)| *name).chain(["hum"]).enumerate() {
         engine.schedule(0, start(layer, name)).unwrap();
     }
     listen(&mut engine, 50);

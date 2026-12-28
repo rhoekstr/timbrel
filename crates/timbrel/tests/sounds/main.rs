@@ -9,6 +9,7 @@ mod crickets;
 mod drone;
 mod fan;
 mod fire;
+mod instruments;
 mod loops;
 mod mixer;
 mod rain;

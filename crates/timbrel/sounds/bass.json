@@ -1,0 +1,66 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "bass",
+  "about": "A bass guitar. It is at home below 130 hertz.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a soft thumb to a hard pick. Each note follows a change as it is plucked."
+    }
+  },
+  "start": ["start all string", "next = 0"],
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": [
+      "strike string[next](pitch = hertz, loud = force * between(0.92, 1), held = seconds * samples)",
+      "next = (next + 1) % 4"
+    ]
+  },
+  "play": ["out = pair(0, 0)", "out += string"],
+  "voices": {
+    "string": {
+      "room": 4,
+      "with": ["pitch", "loud", "held"],
+      "rings": 10,
+      "start": ["left = 0"],
+      "struck": [
+        "left = held",
+        "where = 0.3 * between(0.9, 1.1)",
+        "darker = exp2(-0.7 * (2.3 - loud - 2 * brightness))",
+        "strong = 0.42 * loud",
+        "long = 1.8 * exp2(-pitch / 600)",
+        {
+          "repeat": 10,
+          "as": "n",
+          "do": [
+            "partial = min((n + 1) * pitch, 15000)",
+            "set_ring(n, partial, long / (1 + 0.35 * n), strong * sine(0.5 * (n + 1) * where))",
+            "strong = if(partial < 15000, strong * darker, 0)"
+          ]
+        },
+        "life = 7.2 * samples"
+      ],
+      "update": [
+        {
+          "when": "left > 0",
+          "do": [
+            "left += -samples / updates",
+            {
+              "when": "left <= 0",
+              "do": [
+                {
+                  "repeat": 10,
+                  "as": "n",
+                  "do": ["set_ring(n, min((n + 1) * pitch, 15000), 0.06, 0)"]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "play": ["out = rings(touch(0.0015)) * place(0.48 + 0.0133 * index)"]
+    }
+  }
+}

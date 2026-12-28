@@ -1,0 +1,56 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "organ",
+  "about": "An electric organ with sliding stops, through a turning speaker.",
+  "settings": {
+    "stops": { "from": 0, "to": 1, "usual": 0.5, "about": "From two soft flutes to every pipe there is." },
+    "turning": { "from": 0, "to": 1, "usual": 0.3, "about": "How fast the speaker turns." }
+  },
+  "start": ["around = 0"],
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": ["start pipe(pitch = hertz, loud = force, held = seconds * samples)"]
+  },
+  "update": [
+    "around += (0.7 + 6 * turning) / updates",
+    "around = around % 1",
+    "sway = sine(around)",
+    "near = 1 + 0.12 * sway",
+    "to_left = 0.12 * sway"
+  ],
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += pipe",
+    "out = heard * glide(near) * (1 + pair(1, -1) * glide(to_left))"
+  ],
+  "voices": {
+    "pipe": {
+      "room": 12,
+      "with": ["pitch", "loud", "held"],
+      "start": [
+        "wind = 0",
+        "life = held + 0.12 * samples",
+        "even = 0",
+        "high = 0",
+        "top = 0",
+        "bent = 0.5 * pitch",
+        "is_low = pitch < 3500",
+        "is_lower = pitch < 1800"
+      ],
+      "update": [
+        "wind += 0.3 * (if(held > 0, 0.5 + 0.5 * loud, 0) - wind)",
+        "held += -samples / updates",
+        "bent = 0.5 * pitch * (1 + 0.0025 * sway)",
+        "even = clamp(2.5 * stops, 0, 1)",
+        "high = clamp(2.5 * stops - 0.7, 0, 1) * is_low",
+        "top = clamp(2.5 * stops - 1.5, 0, 1) * is_lower"
+      ],
+      "play": [
+        "air = phase(bent / samples)",
+        "low = 0.55 * sine(air) + 0.8 * sine(air, 2) + glide(even) * (0.35 * sine(air, 3) + 0.5 * sine(air, 4))",
+        "bright = glide(high) * (0.35 * sine(air, 6) + 0.3 * sine(air, 8)) + glide(top) * (0.18 * sine(air, 12) + 0.22 * sine(air, 16))",
+        "out = 0.085 * glide(wind) * (low + bright)"
+      ]
+    }
+  }
+}

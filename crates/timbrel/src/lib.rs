@@ -49,6 +49,7 @@
 //! | `weather` | `rain`, `thunder`, `wind`, `surf`, `stream` and `fire` |
 //! | `animals` | `crickets`, `birds`, `frogs`, `owls`, `loons` and `cicadas` |
 //! | `music` | `drone`, `chimes` and `strings` |
+//! | `instruments` | `piano`, `electric_piano`, `organ`, `guitar`, `bass`, `violin`, `flute`, `clarinet`, `bell`, `marimba`, `pad` and `drums` |
 //!
 //! The type of the engine says how much it has room for. This one has 4 layers and keeps 6 sounds
 //! ready:

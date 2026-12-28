@@ -1,0 +1,94 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "drums",
+  "about": "A small drum kit. Each pair of keys from middle C is one drum: kick, snare, closed hat, open hat, low tom, high tom, and a cymbal at the top.",
+  "settings": {
+    "ring": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From tight, dry drums to loose ones that ring on. Each stroke follows a change."
+    }
+  },
+  "start": ["skins = stream()"],
+  "note": {
+    "with": ["hertz", "force"],
+    "do": [
+      "hit = force * (0.4 + 0.6 * force)",
+      "longer = exp2(2 * ring - 1)",
+      { "when": "hertz < 285", "do": ["start kick(loud = hit, longer = longer)"] },
+      {
+        "when": "hertz >= 285 and hertz < 320",
+        "do": ["start snare(loud = hit, longer = longer) from stream()"]
+      },
+      {
+        "when": "hertz >= 320 and hertz < 405",
+        "do": [
+          "start metal(loud = 0.6 * hit, long = longer * if(hertz < 360, 0.035, 0.22), low = 7000) from stream()"
+        ]
+      },
+      {
+        "when": "hertz >= 405 and hertz < 505",
+        "do": ["start tom(loud = hit, longer = longer, pitch = if(hertz < 455, 95, 150))"]
+      },
+      {
+        "when": "hertz >= 505",
+        "do": ["start metal(loud = 0.55 * hit, long = 0.9 * longer, low = 3500) from stream()"]
+      }
+    ]
+  },
+  "play": ["out = pair(0, 0)", "out += kick", "out += snare", "out += metal", "out += tom"],
+  "voices": {
+    "kick": {
+      "room": 4,
+      "with": ["loud", "longer"],
+      "start": [
+        "age = 0",
+        "pitch = 170",
+        "fade = fading(0.13 * longer)",
+        "tap = fading(0.004)",
+        "life = 0.9 * longer * samples"
+      ],
+      "update": ["age += 1 / updates", "pitch = 48 + 120 * exp2(-45 * age)"],
+      "play": [
+        "body = sine(phase(pitch / samples))",
+        "out = 0.6 * loud * (leak(0, fade, 1) * body + 0.12 * leak(0, tap, 1) * sine(phase(1900 / samples))) * place(0.5)"
+      ]
+    },
+    "snare": {
+      "room": 4,
+      "with": ["loud", "longer"],
+      "start": [
+        "fade = fading(0.07 * longer)",
+        "wires = fading(0.075 * longer)",
+        "life = 0.6 * longer * samples",
+        "pitch = between(182, 190)"
+      ],
+      "play": [
+        "skin = sine(phase(pitch / samples)) + 0.6 * sine(phase(1.6 * pitch / samples))",
+        "out = 0.2 * loud * leak(0, fade, 1) * skin * place(0.52) + 0.3 * loud * leak(0, wires, 1) * band(noise(), 1200, 9000)"
+      ]
+    },
+    "metal": {
+      "room": 8,
+      "with": ["loud", "long", "low"],
+      "start": ["fade = fading(long)", "life = 6 * long * samples"],
+      "play": ["hiss = band(noise(), low, 15000)", "out = 0.3 * loud * leak(0, fade, 1) * hiss"]
+    },
+    "tom": {
+      "room": 4,
+      "with": ["loud", "longer", "pitch"],
+      "start": [
+        "age = 0",
+        "bent = 1.5 * pitch",
+        "fade = fading(0.16 * longer)",
+        "life = 1.1 * longer * samples"
+      ],
+      "update": ["age += 1 / updates", "bent = pitch * (1 + 0.5 * exp2(-25 * age))"],
+      "play": [
+        "skin = phase(bent / samples)",
+        "out = 0.4 * loud * leak(0, fade, 1) * (sine(skin) + 0.2 * sine(skin, 2)) * place(if(pitch < 120, 0.62, 0.38))"
+      ]
+    }
+  }
+}

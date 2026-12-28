@@ -362,7 +362,7 @@ A string or a bell rings on when the next note comes, so give it several voices.
 
 All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short. Each sum or change of a number is a step, counted each time that a `repeat` runs it, and so are those of the voices that it starts. A few hundred fit. With more, the file is refused with `there are too many steps to finish in time`.
 
-On the console, a sound with `note` gets an octave of keys. To begin with this one, pick "Small organ, with keys" under Start from, and press Use it.
+On the console, a sound with `note` gets an octave of keys. To begin with one of the twelve that are there, pick it under Start from, and press Use it.
 
 ## Make it sound right
 

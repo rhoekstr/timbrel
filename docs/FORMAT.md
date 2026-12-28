@@ -76,6 +76,18 @@ Every sound needs its `sound`, its `level` from 0 to 1, and all of its own setti
 | `owls` | `kind` 0 great horned, 1 barred, 2 saw-whet, `pace` |
 | `loons` | `pace`, `laughter` |
 | `cicadas` | `count` from 1 to 12, `heat` |
+| `piano` | `brightness` |
+| `electric_piano` | `bark` |
+| `organ` | `stops`, `turning` |
+| `guitar` | `brightness` |
+| `bass` | `brightness` |
+| `violin` | `vibrato` |
+| `flute` | `breath` |
+| `clarinet` | `brightness` |
+| `bell` | `brightness` |
+| `marimba` | `hardness` |
+| `pad` | `brightness` |
+| `drums` | `ring` |
 | `tone` | `hertz` from 20 to 20000 |
 | `noise` | None |
 | One of yours | Those in its file |
