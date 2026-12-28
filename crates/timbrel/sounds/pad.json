@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "pad",
-  "about": "A slow, warm chord of its own for every note. Hold it for a second or more.",
+  "about": "A slow, warm cloud of sound for every note. Hold it for a second or more. There is room for 10 notes at once.",
   "settings": {
     "brightness": { "from": 0, "to": 1, "usual": 0.5, "about": "From a dark hum to a glassy shine." }
   },
@@ -19,6 +19,7 @@
         "soft = 0",
         "age = between(0, 20)",
         "open = 0",
+        "mellow = clamp(2 - pitch / 2200, 0, 1)",
         "life = held + 3.5 * samples",
         "apart = pitch * between(0.0018, 0.0032)"
       ],
@@ -27,7 +28,7 @@
         "soft += 0.006 * (if(held > 0, loud, 0) - soft)",
         "wind += 0.006 * (soft - wind)",
         "held += -samples / updates",
-        "open = 2 * brightness * wind * (0.8 + 0.25 * sine(0.13 * age))"
+        "open = 2 * mellow * brightness * wind * (0.8 + 0.25 * sine(0.13 * age))"
       ],
       "play": [
         "one = phase(pair(pitch - apart, pitch + apart) / samples)",

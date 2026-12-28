@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "clarinet",
-  "about": "A clarinet: hollow and dark when it is low, clear when it is high.",
+  "about": "A clarinet: hollow and dark when it is low, clear when it is high. There is room for 6 notes at once.",
   "settings": {
     "brightness": { "from": 0, "to": 1, "usual": 0.5, "about": "From a covered tone to a reedy one." }
   },
@@ -22,8 +22,9 @@
         "third = 0",
         "fifth = 0",
         "even = 0",
-        "rest = 0",
-        "is_low = pitch < 1600",
+        "seventh = 0",
+        "has_seventh = pitch < 1600",
+        "mellow = clamp(2 - pitch / 2200, 0, 1)",
         "high = clamp(pitch / 900 - 0.4, 0, 1)"
       ],
       "update": [
@@ -31,16 +32,16 @@
         "wind += if(held > 0, 0.07, 0.05) * (if(held > 0, loud, 0) - wind)",
         "held += -samples / updates",
         "bent = pitch * (1 - 0.006 * exp2(-50 * age) + 0.0012 * sine(4.6 * age) * min(age, 1))",
-        "rich = clamp((0.35 + 0.65 * wind) * (0.4 + 1.2 * brightness), 0, 1.4)",
+        "rich = mellow * clamp((0.35 + 0.65 * wind) * (0.4 + 1.2 * brightness), 0, 1.4)",
         "third = rich * (0.75 - 0.4 * high)",
         "fifth = rich * rich * 0.45 * (1 - 0.6 * high)",
-        "even = 0.05 + 0.3 * high * rich",
-        "rest = rich * rich * rich * 0.25 * is_low"
+        "even = 0.05 * mellow + 0.3 * high * rich",
+        "seventh = rich * rich * rich * 0.25 * has_seventh"
       ],
       "play": [
         "air = phase(bent / samples)",
         "odd = sine(air) + glide(third) * sine(air, 3) + glide(fifth) * sine(air, 5)",
-        "more = glide(even) * (sine(air, 2) + 0.6 * sine(air, 4)) + glide(rest) * (sine(air, 7) + 0.5 * sine(air, 9))",
+        "more = glide(even) * (sine(air, 2) + 0.6 * sine(air, 4)) + glide(seventh) * (sine(air, 7) + 0.5 * sine(air, 9))",
         "hiss = band(noise(), 1200, 6000)",
         "out = 0.24 * glide(wind) * (odd + more) * place(0.5) + 0.004 * glide(wind) * hiss"
       ]

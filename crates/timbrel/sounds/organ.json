@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "organ",
-  "about": "An electric organ with sliding stops, through a turning speaker.",
+  "about": "An electric organ with sliding stops, through a turning speaker. It holds up to 12 notes at once.",
   "settings": {
     "stops": { "from": 0, "to": 1, "usual": 0.5, "about": "From two soft flutes to every pipe there is." },
     "turning": { "from": 0, "to": 1, "usual": 0.3, "about": "How fast the speaker turns." }
@@ -15,8 +15,8 @@
     "around += (0.7 + 6 * turning) / updates",
     "around = around % 1",
     "sway = sine(around)",
-    "near = 1 + 0.12 * sway",
-    "to_left = 0.12 * sway"
+    "to_left = 0.12 * sway",
+    "near = 1 + to_left"
   ],
   "play": [
     "heard = pair(0, 0)",
@@ -34,16 +34,16 @@
         "high = 0",
         "top = 0",
         "bent = 0.5 * pitch",
-        "is_low = pitch < 3500",
-        "is_lower = pitch < 1800"
+        "has_high = pitch < 3500",
+        "has_top = pitch < 1800"
       ],
       "update": [
-        "wind += 0.3 * (if(held > 0, 0.5 + 0.5 * loud, 0) - wind)",
+        "wind += 0.3 * (if(held > 0 and loud > 0, 0.5 + 0.5 * loud, 0) - wind)",
         "held += -samples / updates",
         "bent = 0.5 * pitch * (1 + 0.0025 * sway)",
         "even = clamp(2.5 * stops, 0, 1)",
-        "high = clamp(2.5 * stops - 0.7, 0, 1) * is_low",
-        "top = clamp(2.5 * stops - 1.5, 0, 1) * is_lower"
+        "high = clamp(2.5 * stops - 0.7, 0, 1) * has_high",
+        "top = clamp(2.5 * stops - 1.5, 0, 1) * has_top"
       ],
       "play": [
         "air = phase(bent / samples)",

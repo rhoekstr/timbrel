@@ -19,7 +19,7 @@
   "note": {
     "with": ["hertz", "force", "seconds"],
     "do": [
-      "strike key_string[next](pitch = hertz, loud = force, held = seconds * samples)",
+      "strike key_string[next](pitch = hertz, loud = force, held = seconds * samples) after 140",
       "next = (next + 1) % 8"
     ]
   },
@@ -31,22 +31,22 @@
       "rings": 11,
       "start": ["left = 0", "felt = 0.002", "damper = 1", "dull = 0.9"],
       "struck": [
+        "stop_rings()",
         "left = held",
         "damper = 1",
         "dull = 1 - 1 / ((0.05 + 5 / pitch) * updates)",
         "long = 0.12 + 2.6 * exp2(-pitch / 420)",
         "darker = exp2(-(0.95 - 0.5 * loud - 0.5 * brightness) * (0.6 + pitch / 900))",
-        "felt = 0.0035 * exp2(-1.2 * loud - pitch / 1200)",
-        "felt = min(felt, 0.9 / pitch)",
-        "strong = 0.2 * loud * (0.3 + 0.7 * loud) * min(0.3 + pitch / 500, 1.6)",
+        "felt = max(min(0.0035 * exp2(-1.2 * loud - pitch / 1200), 0.9 / pitch), 0.0001)",
+        "strong = 0.16 * loud * (0.3 + 0.7 * loud) * min(0.3 + pitch / 500, 1.6)",
         "stiff = 0.00015 + 0.0000008 * pitch",
         {
           "repeat": 8,
           "as": "n",
           "do": [
             "partial = pitch * (n + 1 + stiff * cubes[n])",
-            "set_ring(n, min(partial, 15000), long * lengths[n], strong * hammer[n])",
-            "strong = if(partial < 13000, strong * darker, 0)"
+            "set_ring(n, min(partial, 15000), long * lengths[n], if(partial < 15000, strong * hammer[n], 0))",
+            "strong = strong * darker"
           ]
         },
         "# Two strings for each key are never quite in tune, and what is left of them after the stroke rings longer",
@@ -64,7 +64,8 @@
         }
       ],
       "play": [
-        "out = glide(damper) * rings(touch(felt)) * place(clamp(0.34 + 0.00028 * pitch, 0.34, 0.66))"
+        "quiet = if(due > 0, due / 140, 1)",
+        "out = quiet * glide(damper) * rings(touch(felt)) * place(clamp(0.34 + 0.00028 * pitch, 0.34, 0.66))"
       ]
     }
   }

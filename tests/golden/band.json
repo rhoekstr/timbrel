@@ -78,7 +78,7 @@
     { "at": 433111, "do": "play_note", "layer": 11, "hertz": 196.0, "force": 0.8, "seconds": 2 }
   ],
   "blocks_to_sha256": {
-    "3750": "49d7043275956966d7e88adc2fe045d0ed736e6ff11440feedc3c44653f9ef3e",
-    "18750": "a780dc2cae0c6ec292ea150cfb60c8d57daa1606ba0e96cc335c81c304931454"
+    "3750": "c0bc22ba078a51252cbbf57636b69fba0c105c128fe1953a5d8a6ef1a6da023a",
+    "18750": "509c89cd6b85ef71f57b4581dbb8b3fe3f8d84cce62b6c47f7d22831fd9fc674"
   }
 }

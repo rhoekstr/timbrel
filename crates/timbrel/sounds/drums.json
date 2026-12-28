@@ -10,7 +10,6 @@
       "about": "From tight, dry drums to loose ones that ring on. Each stroke follows a change."
     }
   },
-  "start": ["skins = stream()"],
   "note": {
     "with": ["hertz", "force"],
     "do": [

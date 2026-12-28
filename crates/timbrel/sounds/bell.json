@@ -18,7 +18,7 @@
   "start": ["start all bell", "next = 0"],
   "note": {
     "with": ["hertz", "force"],
-    "do": ["strike bell[next](pitch = hertz, loud = force)", "next = (next + 1) % 6"]
+    "do": ["strike bell[next](pitch = hertz, loud = force) after 140", "next = (next + 1) % 6"]
   },
   "play": ["out = pair(0, 0)", "out += bell"],
   "voices": {
@@ -27,6 +27,7 @@
       "with": ["pitch", "loud"],
       "rings": 10,
       "struck": [
+        "stop_rings()",
         "long = 7 * exp2(-pitch / 900)",
         {
           "repeat": 8,
@@ -47,7 +48,10 @@
         },
         "life = 4 * long * samples"
       ],
-      "play": ["out = rings(touch(0.0004)) * place(0.4 + 0.04 * index)"]
+      "play": [
+        "quiet = if(due > 0, due / 140, 1)",
+        "out = quiet * rings(touch(0.0004)) * place(0.4 + 0.04 * index)"
+      ]
     }
   }
 }

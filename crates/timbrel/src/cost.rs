@@ -13,13 +13,14 @@ use crate::signals::VOICE_LANES;
 /// those that come with Timbrel, birds have the most: 3,903.
 const MOST_AT_START: u32 = 16_384;
 
-/// The most steps from one update to the next. Of the sounds that come with Timbrel, crickets
-/// could need the most: 35,802, if all of them began to chirp at once and each on its own frame.
+/// The most steps from one update to the next. Of the sounds that come with Timbrel, the piano
+/// could need the most: 44,192, if all of its strings were struck at once and each on its own
+/// frame.
 ///
-/// The slowest file found that this lets through takes 1.1 milliseconds of the 2.7 that a block
+/// The slowest file found that this lets through takes half a millisecond of the 2.7 that a block
 /// has, in WebAssembly on an Apple M4. What this does not count are the cuts of other commands: 64
-/// changes of its settings in every block take such a file to 2.9.
-const MOST_IN_A_RUN: u32 = 40_960;
+/// changes of its settings in every block take such a file to 1.3.
+const MOST_IN_A_RUN: u32 = 45_056;
 
 /// About how many simple steps it takes to work out one signal from one update to the next, for
 /// up to four voices side by side.

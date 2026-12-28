@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "violin",
-  "about": "A bowed violin. The vibrato comes in once a note is held.",
+  "about": "A bowed violin, with room for 6 notes at once. The vibrato comes in once a note is held.",
   "settings": {
     "vibrato": { "from": 0, "to": 1, "usual": 0.5, "about": "How far the finger rocks on the string." }
   },
@@ -12,7 +12,7 @@
   "play": [
     "heard = pair(0, 0)",
     "heard += bow",
-    "# The wooden box: three of its own pitches, and the bridge above them",
+    "# The wooden box: two of its own pitches, and the bridge above them",
     "box = band(heard, 230, 520) + 0.55 * band(heard, 850, 1500) + 0.9 * band(heard, 2100, 3900)",
     "out = 0.55 * heard + 2.5 * box"
   ],
@@ -41,7 +41,7 @@
         "scratch = 0.05 * wind + 0.25 * loud * exp2(-30 * age)"
       ],
       "play": [
-        "round = turn(phase(bent / samples))",
+        "round = turn(phase(turns))",
         "at_start = max(1 - round / turns, 0)",
         "at_end = max(1 - (1 - round) / turns, 0)",
         "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",

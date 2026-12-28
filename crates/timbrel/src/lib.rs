@@ -2,7 +2,8 @@
 //!
 //! An [`Engine`] has 32 layers unless you ask for another number, and each plays one sound. Every
 //! sound has a level, a place from left to right and near to far, and a share of one echo. It can
-//! go on without ever repeating, or loop. Sounds that play notes share one key and one scale.
+//! go on without ever repeating, or loop. The drone, the chimes and the strings share one key and
+//! one scale. An instrument plays the notes that you send it with [`Command::PlayNote`].
 //!
 //! Each sound is a file of settings and formulas. Those in [`BUILT_IN_SOUNDS`] come with the crate,
 //! and [`Engine::add_sound`] reads yours. `docs/SOUNDS.md` in the repository says how to write one.

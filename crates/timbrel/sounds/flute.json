@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "flute",
-  "about": "A wooden flute, with breath in it. The vibrato comes in once a note is held.",
+  "about": "A wooden flute, with breath in it and room for 6 notes at once. The vibrato comes in once a note is held.",
   "settings": { "breath": {"from": 0, "to": 1, "usual": 0.4, "about": "From a clean tone to a windy one."} },
   "note": {
     "with": ["hertz", "force", "seconds"],
@@ -15,13 +15,13 @@
       "start": [
         "wind = 0",
         "age = 0",
-        "shake = 0",
         "bent = 0.985 * pitch",
         "puff = 1",
-        "air = 0",
+        "hissing = 0",
         "strong = 0",
         "rich = 0",
         "life = held + 0.35 * samples",
+        "mellow = clamp(2 - pitch / 2200, 0, 1)",
         "rate = between(4.7, 5.4)"
       ],
       "update": [
@@ -32,14 +32,14 @@
         "shake = ease(clamp((age - 0.3) / 0.5, 0, 1)) * sine(rate * age)",
         "bent = pitch * (1 - 0.012 * exp2(-40 * age) + 0.004 * shake)",
         "strong = wind * (1 + 0.1 * shake)",
-        "rich = wind * wind",
-        "air = 2.5 * breath * (0.35 * wind + 0.9 * puff * loud)"
+        "rich = wind * wind * mellow",
+        "hissing = 2.5 * breath * (0.35 * wind + 0.9 * puff * loud)"
       ],
       "play": [
         "turns = phase(bent / samples)",
-        "wave = sine(turns) + glide(0.2 + 0.35 * rich) * sine(turns, 2) + glide(0.22 * rich) * sine(turns, 3) + glide(0.05 * rich) * sine(turns, 4)",
+        "wave = sine(turns) + glide(0.2 * mellow + 0.35 * rich) * sine(turns, 2) + glide(0.22 * rich) * sine(turns, 3) + glide(0.05 * rich) * sine(turns, 4)",
         "hiss = band(noise(), min(1.6 * pitch, 5000), min(5 * pitch, 12000))",
-        "out = 0.27 * glide(strong) * wave * place(0.5) + 0.08 * glide(air * min(wind * 6, 1)) * hiss"
+        "out = 0.27 * glide(strong) * wave * place(0.5) + 0.08 * glide(hissing * min(wind * 6, 1)) * hiss"
       ]
     }
   }

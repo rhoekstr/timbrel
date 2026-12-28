@@ -75,6 +75,48 @@ fn every_note_ends() {
     }
 }
 
+/// An octave above the last key of a real piano. Only a guitar and a bass are too dull for it.
+#[test]
+fn a_very_high_note_sounds() {
+    for name in PITCHED.into_iter().filter(|name| !["guitar", "bass"].contains(name)) {
+        for force in [0.3, 1.0] {
+            let peak = peak(&play(name, &[8_000.0], force, 1));
+            assert!(peak > 0.0001, "{name} {force}: {peak}");
+        }
+    }
+}
+
+/// Once all its strings or bars ring, the next note takes one of them. That must not click.
+#[test]
+fn a_voice_is_taken_gently() {
+    for name in ["piano", "electric_piano", "guitar", "bass", "bell", "marimba"] {
+        let mut engine = Box::new(Engine::new(7));
+        engine.schedule(0, Command::SetVolume { volume: 0.1 }).unwrap();
+        engine.schedule(0, begin(0, sound(name, &[]), 1.0)).unwrap();
+        listen(&mut engine, 1);
+        let now = engine.position();
+        let mut note = |at, hertz, force| {
+            engine
+                .schedule(at, Command::PlayNote { layer: 0, hertz, force, seconds: 9.0 })
+                .unwrap();
+        };
+        for index in 0..10_u8 {
+            note(now + 960 * u64::from(index), 110.0 * (1.0 + 0.19 * f32::from(index)), 1.0);
+        }
+        // One without force, so that all there is to hear is how the old one goes
+        let taken = SECOND / 2;
+        note(now + taken as u64, 880.0, 0.0);
+        let heard = listen(&mut engine, 1);
+        let sharpest = |part: &[[f32; 2]]| {
+            let corner = |x: &[[f32; 2]]| (x[2][0] - 2.0 * x[1][0] + x[0][0]).abs();
+            part.windows(3).map(corner).fold(0.0, f32::max)
+        };
+        let [ringing, going] =
+            [taken - 2_400..taken, taken..taken + 480].map(|part| sharpest(&heard[part]));
+        assert!(going < 2.5 * ringing, "{name}: {ringing} {going}");
+    }
+}
+
 /// Each pair of keys is a drum of its own.
 #[test]
 fn the_drums_differ() {

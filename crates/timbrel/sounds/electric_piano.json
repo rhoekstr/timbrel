@@ -14,7 +14,7 @@
   "note": {
     "with": ["hertz", "force", "seconds"],
     "do": [
-      "strike rod[next](pitch = hertz, loud = force, held = seconds * samples)",
+      "strike rod[next](pitch = hertz, loud = force, held = seconds * samples) after 140",
       "next = (next + 1) % 10"
     ]
   },
@@ -26,17 +26,18 @@
       "rings": 6,
       "start": ["left = 0", "tip = 0.001"],
       "struck": [
+        "stop_rings()",
         "left = held",
-        "tip = min(0.0015, 0.35 / pitch)",
+        "tip = clamp(0.35 / pitch, 0.0001, 0.0015)",
         "long = 2.2 * exp2(-pitch / 700)",
         "growl = 2 * bark * loud * loud",
         "set_ring(0, pitch, long, 0.26 * loud)",
-        "set_ring(1, min(2 * pitch, 15000), 0.5 * long, 0.16 * growl)",
-        "set_ring(2, min(3 * pitch, 15000), 0.3 * long, 0.1 * growl)",
-        "set_ring(3, min(4 * pitch, 15000), 0.18 * long, 0.05 * growl * loud)",
+        "set_ring(1, min(2 * pitch, 15000), 0.5 * long, if(pitch < 7500, 0.16 * growl, 0))",
+        "set_ring(2, min(3 * pitch, 15000), 0.3 * long, if(pitch < 5000, 0.1 * growl, 0))",
+        "set_ring(3, min(4 * pitch, 15000), 0.18 * long, if(pitch < 3700, 0.05 * growl * loud, 0))",
         "# The rod itself, high and soon gone",
-        "set_ring(4, min(7.1 * pitch, 15000), 0.12, 0.05 * loud)",
-        "set_ring(5, min(20.1 * pitch, 15000), 0.03, 0.02 * growl)",
+        "set_ring(4, min(7.1 * pitch, 15000), 0.12, if(pitch < 2100, 0.05 * loud, 0))",
+        "set_ring(5, min(20.1 * pitch, 15000), 0.03, if(pitch < 740, 0.02 * growl, 0))",
         "life = 5 * long * samples"
       ],
       "update": [
@@ -57,7 +58,10 @@
           ]
         }
       ],
-      "play": ["out = rings(touch(tip)) * place(0.38 + 0.024 * index)"]
+      "play": [
+        "quiet = if(due > 0, due / 140, 1)",
+        "out = quiet * rings(touch(tip)) * place(0.38 + 0.024 * index)"
+      ]
     }
   }
 }

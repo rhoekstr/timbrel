@@ -14,7 +14,7 @@
   "note": {
     "with": ["hertz", "force", "seconds"],
     "do": [
-      "strike string[next](pitch = hertz, loud = force * between(0.92, 1), held = seconds * samples)",
+      "strike string[next](pitch = hertz, loud = force * between(0.92, 1), held = seconds * samples) after 140",
       "next = (next + 1) % 4"
     ]
   },
@@ -26,18 +26,19 @@
       "rings": 10,
       "start": ["left = 0"],
       "struck": [
+        "stop_rings()",
         "left = held",
-        "where = 0.3 * between(0.9, 1.1)",
-        "darker = exp2(-0.7 * (2.3 - loud - 2 * brightness))",
-        "strong = 0.42 * loud",
+        "plucked_at = 0.3 * between(0.9, 1.1)",
+        "darker = exp2(-0.7 * max(2.3 - loud - 2 * brightness, 0.2))",
+        "strong = 0.34 * loud",
         "long = 1.8 * exp2(-pitch / 600)",
         {
           "repeat": 10,
           "as": "n",
           "do": [
-            "partial = min((n + 1) * pitch, 15000)",
-            "set_ring(n, partial, long / (1 + 0.35 * n), strong * sine(0.5 * (n + 1) * where))",
-            "strong = if(partial < 15000, strong * darker, 0)"
+            "partial = (n + 1) * pitch",
+            "set_ring(n, min(partial, 15000), long / (1 + 0.35 * n), if(partial < 15000, strong, 0) * sine(0.5 * (n + 1) * plucked_at))",
+            "strong = strong * darker"
           ]
         },
         "life = 7.2 * samples"
@@ -60,7 +61,10 @@
           ]
         }
       ],
-      "play": ["out = rings(touch(0.0015)) * place(0.48 + 0.0133 * index)"]
+      "play": [
+        "quiet = if(due > 0, due / 140, 1)",
+        "out = quiet * rings(touch(0.0015)) * place(0.48 + 0.0133 * index)"
+      ]
     }
   }
 }

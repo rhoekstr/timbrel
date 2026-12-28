@@ -1,4 +1,5 @@
-//! The key and the scale that every sound with notes shares, so that no two of them clash.
+//! The key and the scale that the drone, the chimes and the strings share, so that no two of them
+//! clash.
 
 use crate::math::exp2;
 
