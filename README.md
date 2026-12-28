@@ -36,6 +36,16 @@ engine.set(2, "loop", 45)
 engine.render(seconds=60).save("night.wav")
 ```
 
+An instrument waits for the notes you send it. Each has a pitch in hertz, a length, and the sample it starts on, 48,000 to a second:
+
+```python
+engine = Engine(seed=7)
+engine.start(0, "piano", level=0.7)
+for index, hertz in enumerate([261.63, 329.63, 392.0, 523.25]):
+    engine.play_note(0, hertz, seconds=0.6, at=240 + index * 24_000)
+engine.render(seconds=5).save("piano.wav")
+```
+
 A scene file holds the same settings, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is this very mix:
 
 ```python

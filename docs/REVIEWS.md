@@ -781,3 +781,57 @@ With 32 layers of cicadas, all looping, the average is 850 and the slowest block
 The full engine is 137 KB to download, 4 more than before, and takes 896 KB of memory. All six sounds played for eight hours without a click, a repeat or a change in loudness.
 
 Not checked: how any of them sounds, Safari, Firefox and a real phone.
+
+## Twelve instruments, December 28, 2026
+
+A piano, an electric piano, an organ, a guitar, a bass, a violin, a flute, a clarinet, a bell, a marimba, a pad and drums. Each is a sound file that takes notes, and each has keys on the console. Four reviewers looked at hardening and speed, clean code, documentation, and the look.
+
+### Found and fixed
+
+| Found | Now |
+| --- | --- |
+| A bright bass or guitar, played hard, got louder with every overtone, and clipped | Each overtone is softer than the one before |
+| Once all the strings of a piano rang, the next note took one of them with a click. Five more did the same | The old note fades out in three milliseconds first. A test listens for the corner |
+| The highest notes of the piano and electric piano were silent | They sound. A test plays them. Only a guitar and a bass fade away that high, octaves above any real one |
+| Loud chords went past the limit, so the limiter turned the rest down with them | Piano, guitar, bass and marimba are softer |
+| Overtones too high to play were played at a wrong pitch | They are left out |
+| The organ sounded for a note without force | It is silent |
+| Instruments that hold a note leave out the next one when all their voices are busy, and nothing said so | Each says how many notes it has room for |
+| Eight of the twelve switches did not look like what they are | Drawn again |
+| Nothing on the keys of the drums said which drum they play | They have names |
+| At 1024 pixels wide, a box was too tall to see its dials and keys together | It is shorter |
+| The keys were 39 pixels wide on a phone | 43 |
+| Bell, marimba and drums had a dial for the length of a note, which did nothing | It is gone from their boxes |
+| The page was built with a file that only its tests need | The tests read the original |
+| No example of an instrument in the README, and sentences that were hard to follow | A piano plays a chord there |
+
+The fade took the piano and the guitar over the limit of what a sound may take to work out, so that limit is a tenth higher. The slowest file found that it lets through takes half a millisecond, and 1.3 with 64 changes of a setting in every block.
+
+### Speed
+
+Microseconds for a block of 16 layers in WebAssembly, on an Apple M4, with four notes for every layer each tenth of a second: the average, and what 99 of 100 blocks stay under. A block has 2,667.
+
+| | Average | 99 of 100 |
+| --- | --- | --- |
+| Pad | 305 | 321 |
+| Organ | 295 | 314 |
+| Clarinet | 234 | 251 |
+| Violin | 198 | 211 |
+| Flute | 189 | 202 |
+| Electric piano | 185 | 262 |
+| Piano | 169 | 310 |
+| Marimba | 163 | 228 |
+| Guitar | 134 | 260 |
+| Bell | 130 | 256 |
+| Drums | 125 | 137 |
+| Bass | 84 | 201 |
+
+The full engine is 141 KB to download, 4 more than before. The small one stays at 93.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Let a held instrument take over a busy voice too | A note that is still held would stop under the finger. A chord of more than six on one violin is rare |
+
+Not checked: how any of them sounds, Safari, Firefox and a real phone.
