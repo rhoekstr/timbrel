@@ -6,13 +6,15 @@
  *   flipper      starts and stops the whole desk
  *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain, a breaker,
  *                a vane, a float, a spigot, a burner, a rotor, a stomp button,
- *                a bell or a tuning peg
+ *                a bell, a tuning peg or a jack
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
  *                and scale of the whole mix. It also picks the tune and tempo of the strings
  *   slide        changes what a screen shows, never the sound
  *   push button  does one thing, once
+ *   sheet        is for typing on: a file of your own, on paper like the Python
+ *   window       holds the seed, or a list to pick a file from
  * A lamp only ever reports. Each one says something true, and none is a decoration.
  */
 :root {
@@ -575,13 +577,13 @@ details.panel {
 }
 
 .lit.lamp::before,
-.on .lamp::before {
+.on .switch .lamp::before {
   background: radial-gradient(circle at 40% 35%, #fff, var(--glow) 55%);
 }
 
 /* Between Play and Stop, a lit lamp also glows. Only the Signal lamp checks for sound. */
 .playing .lit.lamp::before,
-.playing .on .lamp::before {
+.playing .on .switch .lamp::before {
   box-shadow:
     0 0 0 1px var(--edge),
     0 0 0.8rem 0.15rem var(--glow);
@@ -641,16 +643,16 @@ details.panel {
 }
 
 /* Both can hold the name of a file, which may be long and have no spaces. */
-#problem,
+.problem,
 #copied {
   overflow-wrap: anywhere;
 }
 
-#problem:empty {
+.problem:empty {
   display: none;
 }
 
-#problem {
+.problem {
   padding: 0.6rem 1.75rem;
   border-radius: 0.35rem;
   background: #7a1f12;
@@ -1184,6 +1186,47 @@ details.panel {
   transform: rotate(90deg);
 }
 
+/* A jack: a patch cable that hangs loose. On, it is plugged in. */
+.jack {
+  width: 3.4rem;
+  height: 4.25rem;
+}
+
+/* The socket, on a plate of its own */
+.jack::before {
+  top: 0.1rem;
+  left: calc(50% - 1.1rem);
+  box-sizing: border-box;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(circle, #060504 0.38rem, #55514a 0.4rem, #e9e6dc 0.52rem 0.68rem, #55514a 0.72rem 0.78rem, #0000 0.8rem),
+    linear-gradient(150deg, #b9b4a8, #6f6b62);
+}
+
+/* The plug: a steel tip, a ribbed sleeve in the color of the box, and the cable. */
+.jack::after {
+  top: 1.95rem;
+  left: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 2.6rem;
+  background:
+    linear-gradient(90deg, #6f6b62, #fff 40%, #8d897e) 50% 0 / 0.32rem 0.7rem no-repeat,
+    linear-gradient(90deg, #00000070, #ffffff60 35%, #00000080) 50% 0.65rem / 0.85rem 1.2rem no-repeat,
+    repeating-linear-gradient(var(--cap) 0 0.16rem, var(--edge) 0.17rem 0.22rem) 50% 0.65rem / 0.85rem 1.2rem no-repeat,
+    linear-gradient(90deg, #1b1511, #55514a 45%, #1b1511) 50% 100% / 0.34rem 0.8rem no-repeat;
+  transform: translateX(0.55rem) rotate(24deg);
+  transform-origin: 50% 100%;
+  transition: transform 120ms ease-out;
+}
+
+/* All that shows of it now is the sleeve, over the hole. */
+.jack:checked::after {
+  transform: translateY(-1.35rem);
+}
+
 /* A slide: a ribbed tab in a slot. */
 .slide {
   display: flex;
@@ -1290,6 +1333,101 @@ details.panel {
 .mix {
   display: flex;
   gap: 0.5rem;
+}
+
+/* The last box: a sound of your own, and the file that it comes from. */
+
+.own {
+  flex-basis: 100%;
+}
+
+.own .dials {
+  flex-wrap: wrap;
+}
+
+/* A file can have up to 8 settings with names of any length, so their faders need rows. */
+@media (64rem <= width) {
+  .own .controls {
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
+    max-height: none;
+  }
+
+  .own .settings .mix {
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  @container (width < 35rem) {
+    .own .settings .mix {
+      grid-template-rows: auto;
+    }
+  }
+
+  .own .dial.fader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .own .dials .name {
+    overflow-wrap: anywhere;
+  }
+}
+
+.editor {
+  --glow: #ffd75e;
+
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.editor a {
+  white-space: nowrap;
+}
+
+.editor .problem {
+  padding-inline: 1rem;
+  border: 2px solid var(--edge);
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+select {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.2rem;
+  background: var(--black);
+  color: var(--amber);
+  font: inherit;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: #e9e3d3;
+  box-shadow: 0 2px 5px #00000080;
+  color: #1c1814;
+  font: 0.8125rem/1.5 ui-monospace, monospace;
+  resize: vertical;
+}
+
+textarea::selection {
+  background: #1c1814;
+  color: #e9e3d3;
+}
+
+/* An iPhone zooms in on anything smaller, and does not zoom back out. */
+@media (pointer: coarse) {
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 /* Faders and knobs */
@@ -1893,6 +2031,16 @@ footer a {
   }
 
   .switch span:not(.lamp) {
+    display: none;
+  }
+
+  /* Shorter than what is between the screens and Play, so that a thumb can get past it. */
+  textarea {
+    height: 50dvh;
+  }
+
+  /* Its first words stay, or nobody would know what the box is for. */
+  .module:not(.on) .editor > :not(:first-child) {
     display: none;
   }
 

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { FIRST_SOUND, ownSound } from "../own.js";
 import { MASTER, SOUNDS, firstState, placeSettings, sceneFor } from "../sounds.js";
 
 /** An element that makes up its insides, one for each selector, as they are asked for. */
@@ -57,6 +58,9 @@ const PEN = {
   getImageData: (x, y, width, height) => pixels(width, height),
   createLinearGradient: () => ({ addColorStop() {} }),
 };
+
+/** The boxes on the page: one for each sound, and the last for your own. */
+const KINDS = [...SOUNDS, ownSound(FIRST_SOUND)];
 
 /** The part that has the keyboard. */
 let focused;
@@ -147,10 +151,10 @@ test("the page says what it opened, and goes back to the button that did it", ()
 });
 
 test("each sound has a box with its name, its own switch and its dials", () => {
-  const names = SOUNDS.map(({ label }) => label);
+  const names = KINDS.map(({ label }) => label);
   assert.deepEqual(modules.map((module) => module.querySelector("h2").textContent), names);
   assert.deepEqual(switches.map((power) => power.attributes["aria-label"]), names);
-  const styles = SOUNDS.map(({ switchStyle }) => switchStyle);
+  const styles = KINDS.map(({ switchStyle }) => switchStyle);
   assert.equal(new Set(styles).size, styles.length);
   const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
   assert.deepEqual(styles.filter((style) => !css.includes(`\n.${style} {`)), [], "each has a look");
@@ -162,10 +166,10 @@ test("each sound has a box with its name, its own switch and its dials", () => {
     const names = (dials) => module.querySelector(dials).children.map((dial) => dial.querySelector(".name").textContent);
     const labels = (settings) => settings.map(({ label }) => label);
     const [big, small] = [true, false].map((hasEnds) =>
-      labels(SOUNDS[layer].settings.filter(({ ends }) => Boolean(ends) === hasEnds)),
+      labels(KINDS[layer].settings.filter(({ ends }) => Boolean(ends) === hasEnds)),
     );
     assert.deepEqual(names(".dials"), big);
-    assert.deepEqual(names(".mix"), [...labels(placeSettings(layer)), ...small]);
+    assert.deepEqual(names(".mix"), [...labels(placeSettings(KINDS[layer])), ...small]);
   }
   assert.equal(page.querySelector("#master").children.length, MASTER.length);
 });
@@ -174,9 +178,9 @@ test("no sticker is ever used twice, and each sound has six of its own", () => {
   const sheet = readFileSync(new URL("../stickers.svg", import.meta.url), "utf8");
   const rows = sheet.split(/<g id="(\w+)"/).slice(1);
   const names = rows.filter((_, index) => index % 2 === 0);
-  assert.deepEqual(names, ["header", "python", "footer", ...SOUNDS.map(({ name }) => name)]);
+  assert.deepEqual(names, ["header", "python", "footer", ...SOUNDS.map(({ name }) => name), "own"]);
   const drawings = rows.map((row) => row.match(/^      <g.*<\/g>$/gm) ?? []);
-  SOUNDS.forEach((_, layer) => assert.equal(drawings[2 * (3 + layer) + 1].length, 6));
+  KINDS.forEach((_, layer) => assert.equal(drawings[2 * (3 + layer) + 1].length, 6));
   const all = drawings.flat().map((drawing) => drawing.replace(/^ *<g[^>]*>/, ""));
   assert.equal(new Set(all).size, all.length);
 });
@@ -187,11 +191,11 @@ test("a switch lights its own box and changes the Python", () => {
       .filter((module) => module.classList.contains("on"))
       .map((module) => module.querySelector("h2").textContent);
   assert.deepEqual(lit(), ["Rain"]);
-  assert.match(python(), /\nengine\.start_rain\(.*\n/);
+  assert.match(python(), /\nengine\.start\(0, "rain", .*\n/);
   flip(0, false);
   flip(1, true);
   assert.deepEqual(lit(), ["White noise"]);
-  assert.match(python(), /\nengine\.start_noise\(.*\n/);
+  assert.match(python(), /\nengine\.start\(1, "noise", .*\n/);
 });
 
 test("a lamp says whether the Python still makes the sound that is playing", async (t) => {
@@ -426,7 +430,7 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   t.mock.timers.enable({ apis: ["setTimeout"] });
   await press("#play");
   await press("#stop");
-  assert.deepEqual(told, [...SOUNDS.keys()].map((layer) => ({ do: "stop", layer })));
+  assert.deepEqual(told, [...SOUNDS.keys(), 15].map((layer) => ({ do: "stop", layer })));
   told = [];
   await pass(t, 1_499);
   assert.deepEqual(told, []);
@@ -434,4 +438,83 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   assert.deepEqual(told, [{ do: "set_volume", volume: 0 }]);
   await pass(t, 200);
   assert.equal(told.at(-1), "close");
+});
+
+test("a sound of your own is used once it is right, and the old one fades first", async (t) => {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  const wasm = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
+  globalThis.fetch = async (url) => ({
+    ok: true,
+    arrayBuffer: async () => (String(url).startsWith("sounds/") ? readFileSync(new URL(`../dist/${url}`, import.meta.url)) : wasm),
+  });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const text = page.querySelector("#own-text");
+  const problem = page.querySelector("#own-problem");
+  const last = KINDS.length - 1;
+  const [mine, title] = [modules[last], () => modules[last].querySelector(".dials").children.map((dial) => dial.querySelector(".name").textContent)];
+  let selected;
+  text.setSelectionRange = (from, to) => (selected = text.value.slice(from, to));
+  const type = (value) => Object.assign(text, { value }).dispatchEvent(new Event("input"));
+  const use = async () => {
+    await press("#own-use");
+    for (let turn = 0; turn < 20; turn++) await new Promise(setImmediate);
+  };
+  assert.deepEqual([text.value, isLit("#own-state"), title()], [FIRST_SOUND, true, ["Hum", "Rattle", "Volume"]]);
+
+  flip(1, false);
+  flip(last, true);
+  await press("#play");
+  assert.ok(mine.classList.contains("on"));
+  assert.match(python(), /\nengine\.add_sound\(Path\("old_fridge\.json"\)\.read_bytes\(\)\)\n/);
+  told = [];
+  type(FIRST_SOUND.replace("noise(air)", "noise(airs)"));
+  assert.equal(isLit("#own-state"), false);
+  await use();
+  assert.match(problem.textContent, /^line 24: airs is not a stream$/);
+  assert.match(selected, /noise\(airs\)/);
+  assert.equal(focused, text);
+  assert.deepEqual([told, isLit("#own-state")], [[], false], "the old one plays on");
+
+  type(FIRST_SOUND.replace('"old_fridge"', '"rain"'));
+  await use();
+  assert.match(problem.textContent, /^there is a box for rain already/);
+
+  const buzz = FIRST_SOUND.replaceAll(/\bhum\b/g, "buzz");
+  type(buzz);
+  await use();
+  assert.deepEqual([problem.textContent, isLit("#own-state"), title()], ["", true, ["Buzz", "Rattle", "Volume"]]);
+  assert.match(python(), /buzz=60, rattle=0\.4, level=0\.5\)/);
+  assert.deepEqual(told, [{ do: "stop", layer: 15 }, { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
+  told = [];
+  // Its switch waits for the fade too.
+  flip(last, false);
+  flip(last, true);
+  // The engine starts to count later than the page, so it needs more than the 1.5 seconds.
+  await pass(t, 1_600);
+  assert.deepEqual(told, [{ do: "stop", layer: 15 }]);
+  await pass(t, 100);
+  assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: 15, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
+
+  // Someone who has typed something is asked first.
+  const answers = [false, true];
+  globalThis.confirm = () => answers.shift();
+  type(`${buzz} `);
+  const pick = page.querySelector("#own-start");
+  for (const expected of [/buzz/, /"name": "my_surf"/]) {
+    pick.value = "surf";
+    pick.dispatchEvent(new Event("change"));
+    for (let turn = 0; turn < 20; turn++) await new Promise(setImmediate);
+    assert.match(text.value, expected);
+    assert.equal(pick.value, "");
+  }
+  await use();
+  assert.deepEqual(title(), ["Size", "Volume"], "a copy of a built-in sound");
+
+  let saved;
+  URL.createObjectURL = (file) => ((saved = file), "blob:");
+  await press("#own-save");
+  assert.equal(JSON.parse(await saved.text()).name, "my_surf");
+  await press("#stop");
+  await pass(t, 1_650);
 });

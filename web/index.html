@@ -56,7 +56,7 @@
           </div>
           <div class="mix" id="master"></div>
         </section>
-        <p id="problem" role="alert"></p>
+        <p id="problem" class="problem" role="alert"></p>
         <section class="panel screens pinned" aria-label="Screens">
           <figure>
             <canvas id="scope" role="img" aria-label="Waveform of the sound that is playing"></canvas>
@@ -148,6 +148,25 @@
           <div class="stickers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </section>
+    </template>
+
+    <!-- Goes under the dials of the last box. -->
+    <template id="editor">
+      <div class="editor">
+        <p>Every sound here is a file like this one. Change it, press Use it, and each of its settings gets a fader. <a href="https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md">How to write a sound</a></p>
+        <label class="start">Start from
+          <select id="own-start"><option value="">Pick a sound</option></select>
+        </label>
+        <textarea id="own-text" aria-label="Your sound file" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        <p id="own-problem" class="problem" role="alert"></p>
+        <div class="buttons">
+          <button type="button" id="own-use">Use it</button>
+          <button type="button" id="own-open">Open sound</button>
+          <button type="button" id="own-save">Save sound</button>
+          <p class="lamp" id="own-state" role="status"></p>
+          <input type="file" id="own-file" accept=".json,application/json" hidden />
+        </div>
+      </div>
     </template>
 
     <template id="dial">

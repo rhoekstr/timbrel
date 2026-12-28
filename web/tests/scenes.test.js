@@ -3,44 +3,50 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-import { COMMANDS, Engine } from "../engine.js";
+import { Engine } from "../engine.js";
+import { FIRST_SOUND, ownSound } from "../own.js";
 import { MASTER, SOUNDS, firstState, linkForScene, placeSettings, sceneFor, startCommands, stateFromLink } from "../sounds.js";
 
 const bytes = readFileSync(new URL("../dist/timbrel.wasm", import.meta.url));
 const folder = new URL("../../scenes/", import.meta.url);
 const encode = (text) => new TextEncoder().encode(text);
-const open = (text) => Engine.fromScene(bytes, encode(text));
+const open = (text, sounds) => Engine.fromScene(bytes, encode(text), sounds);
 const listen = (engine) => Buffer.concat(
   Array.from({ length: 1_000 }, () => (engine.render(), [engine.left, engine.right].map((ear) => Buffer.from(ear.slice().buffer)))).flat(),
 );
 
 /** Every sound on the console, with every dial moved. */
 function everything() {
-  const state = firstState();
+  const state = firstState(ownSound(FIRST_SOUND));
   const move = (settings, values) => {
     for (const { name, toValue = (dial) => dial } of settings) values[name] = toValue(0.27);
   };
   state.seed = Number.MAX_SAFE_INTEGER;
   move(MASTER, state.master);
-  for (const [layer, sound] of state.sounds.entries()) {
+  for (const sound of state.sounds) {
     sound.on = true;
-    move(SOUNDS[layer].settings, sound.settings);
-    move(placeSettings(layer), sound.place);
+    move(sound.kind.settings, sound.settings);
+    move(placeSettings(sound.kind), sound.place);
   }
   return state;
 }
 
 test("a scene saved from the console sounds the same and opens the same", () => {
-  for (const state of [firstState(), everything()]) {
+  const own = ownSound(FIRST_SOUND);
+  const file = encode(FIRST_SOUND);
+  for (const state of [firstState(own), everything()]) {
     const text = sceneFor(state);
     const engine = new Engine(bytes, state.seed);
-    for (const command of startCommands(state)) engine.send(command);
-    const heard = listen(open(text));
+    for (const command of startCommands(state)) engine.send(command.file ? { ...command, file } : command);
+    const heard = listen(open(text, [file]));
     assert.ok(heard.some((byte) => byte !== 0));
     // Comparing them with `deepEqual` would take minutes to say how they differ.
     assert.ok(heard.equals(listen(engine)));
-    const { link, isExact } = linkForScene(text);
-    assert.deepEqual([stateFromLink(link), isExact], [state, true]);
+    const { link, isExact } = linkForScene(text, own);
+    const opened = stateFromLink(link, own);
+    // Each entry has dials of its own, and those are functions.
+    for (const sound of [...opened.sounds, ...state.sounds]) sound.kind = sound.kind.name;
+    assert.deepEqual([opened, isExact], [state, true]);
   }
 });
 
@@ -49,7 +55,7 @@ test("the console opens each example, and says that its layers are its own", () 
     const text = readFileSync(new URL(name, folder), "utf8");
     open(text);
     const { link, isExact } = linkForScene(text);
-    const playing = stateFromLink(link).sounds.filter(({ on }) => on).map(({ name }) => name);
+    const playing = stateFromLink(link).sounds.filter(({ on }) => on).map(({ kind }) => kind.name);
     assert.deepEqual(playing.sort(), JSON.parse(text).sounds.map(({ sound }) => sound).sort(), name);
     assert.equal(isExact, false, name);
   }
@@ -117,11 +123,22 @@ test("docs/FORMAT.md has every sound with its settings, and its example opens", 
   open(example);
   const wrong = example.replace("0.45", "4.5");
   assert.throws(() => open(wrong), ({ message }) => page.includes(`\`${message}\``));
-  for (const [action, [, ...names]] of Object.entries(COMMANDS)) {
-    if (!action.startsWith("start_")) continue;
-    const sound = action.slice("start_".length);
+  for (const { name: sound, settings } of SOUNDS) {
     const [, cell] = page.match(new RegExp(`^\\| \`${sound}\` \\| (.*) \\|$`, "m")) ?? [];
     const listed = [...(cell ?? "").matchAll(/`(\w+)`/g)].map(([, name]) => name);
-    assert.deepEqual([...listed, "level"], names, sound);
+    assert.deepEqual([...listed, "level"], settings.map(({ name }) => name), sound);
   }
+});
+
+test("every sound in the guide works, and the one it explains is the one on the console", () => {
+  const guide = readFileSync(new URL("../../docs/SOUNDS.md", import.meta.url), "utf8");
+  const files = [...guide.matchAll(/```json\n([^]*?)```/g)].map(([, file]) => file).filter((file) => file.includes('"format"'));
+  assert.equal(files.length, 3);
+  for (const file of files) {
+    const engine = new Engine(bytes, 7);
+    engine.send({ do: "add_sound", file: encode(file) });
+    engine.send({ do: "start", layer: 0, sound: JSON.parse(file).name, level: 1 });
+    assert.ok(listen(engine).some((byte) => byte !== 0));
+  }
+  assert.equal(files[1], FIRST_SOUND);
 });

@@ -1,12 +1,15 @@
 // The console: switches and dials in, sound, pictures and Python out.
 import { GOLDENS, measureSpeed, matchesGolden } from "./checks.js";
-import { Engine, MAX_SCENE_BYTES } from "./engine.js";
+import { addEditor, storedSound } from "./editor.js";
+import { Engine, MAX_FILE_BYTES } from "./engine.js";
 import { makeKnob } from "./knob.js";
 import { createAnalysers, runMeters } from "./meters.js";
+import { ownSound } from "./own.js";
 import {
   MASTER,
   SOUNDS,
   changeCommand,
+  firstValues,
   linkFor,
   linkForScene,
   masterCommand,
@@ -29,7 +32,11 @@ const SLOW_START = 5_000;
 const find = (selector) => document.querySelector(selector);
 const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find("#seed")];
 
-const state = stateFromLink(location.hash);
+const state = stateFromLink(location.hash, storedSound());
+/** The sound whose file is on the page. Its box is the last one. */
+const own = state.sounds.at(-1);
+/** Settles once every older version of it has faded out, if any still plays. */
+let ownEnding = Promise.resolve();
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
 // takes this address in place of the real one, and the mix would be lost: webkit.org/b/250317.
 if (location.hash) find("link[rel=canonical]").remove();
@@ -58,7 +65,8 @@ async function whilePlaying(use) {
 async function openSpeakers(onEnd) {
   const timbrel = await startTimbrel({
     seed: state.seed,
-    commands: startCommands(state),
+    // Always there, so that its switch works while the rest plays.
+    commands: [{ do: "add_sound", file: own.kind.file }, ...startCommands(state)],
     onProblem: showProblem,
     onEnd,
   });
@@ -106,7 +114,7 @@ function stop() {
 async function fadeOut(opening) {
   const timbrel = await opening.catch(() => undefined);
   if (!timbrel) return;
-  for (const layer of SOUNDS.keys()) timbrel.send({ do: "stop", layer });
+  for (const { layer } of state.sounds) timbrel.send({ do: "stop", layer });
   await wait(FADE_TIME);
   timbrel.send(masterCommand("volume", 0));
   // Counted from here. If a busy page runs late, the echo still gets its whole fade.
@@ -159,30 +167,36 @@ function showPython() {
 }
 
 /** Dials that change one sound, whenever it is playing. */
-function buildSoundDials(layer, settings, values) {
+function buildSoundDials(sound, settings, values) {
   return settings.map((setting) =>
     buildDial(setting, values, (value) => {
-      if (!state.sounds[layer].on) return;
-      whilePlaying(({ send }) => send(changeCommand(layer, setting.name, value)));
+      if (!sound.on) return;
+      whilePlaying(({ send }) => send(changeCommand(sound.layer, setting.name, value)));
     }),
   );
 }
 
-/** Adds a box with a sound's switch and its dials. */
-function addSound({ label, switchStyle, settings }, layer) {
+function showDials(module, sound) {
+  const { settings } = sound.kind;
+  const [dials, smallKnobs] = [true, false].map((hasEnds) =>
+    buildSoundDials(sound, settings.filter(({ ends }) => Boolean(ends) === hasEnds), sound.settings),
+  );
+  module.querySelector(".dials").replaceChildren(...dials);
+  const places = buildSoundDials(sound, placeSettings(sound.kind), sound.place);
+  module.querySelector(".mix").replaceChildren(...places, ...smallKnobs);
+}
+
+/** Adds a box with a sound's switch and its dials, and returns it. */
+function addBox(sound, index) {
+  const { label, switchStyle } = sound.kind;
   const module = find("#module").content.cloneNode(true).firstElementChild;
   const title = module.querySelector("h2");
   title.textContent = label;
-  title.id = `sound-${layer}`;
+  title.id = `sound-${index}`;
   // The first three rows of stickers belong to the header, the Python and the footer.
-  module.style.setProperty("--row", 3 + layer);
+  module.style.setProperty("--row", 3 + index);
   module.setAttribute("aria-labelledby", title.id);
-  const sound = state.sounds[layer];
-  const [dials, smallKnobs] = [true, false].map((hasEnds) =>
-    buildSoundDials(layer, settings.filter(({ ends }) => Boolean(ends) === hasEnds), sound.settings),
-  );
-  module.querySelector(".dials").append(...dials);
-  module.querySelector(".mix").append(...buildSoundDials(layer, placeSettings(layer), sound.place), ...smallKnobs);
+  showDials(module, sound);
 
   // More small knobs than two rows hold.
   module.classList.toggle("tall", module.querySelector(".mix").children.length > 4);
@@ -195,10 +209,18 @@ function addSound({ label, switchStyle, settings }, layer) {
     sound.on = power.checked;
     module.classList.toggle("on", power.checked);
     showPython();
-    const commands = power.checked ? soundCommands(state, layer) : [{ do: "stop", layer }];
-    whilePlaying(({ send }) => commands.forEach((command) => send(command)));
+    if (sound.on) startSound(sound);
+    else whilePlaying(({ send }) => send({ do: "stop", layer: sound.layer }));
   });
   find("#modules").append(module);
+  return module;
+}
+
+/** Starts a sound that has just been switched on, if the rest is playing. */
+async function startSound(sound) {
+  // A layer that still fades out an older version of a sound would refuse the new one.
+  if (sound === own) await ownEnding;
+  if (sound.on) await whilePlaying(({ send }) => soundCommands(sound).forEach((command) => send(command)));
 }
 
 /** A dial that keeps `values` up to date, and calls `onTurn` with each new value. */
@@ -231,6 +253,36 @@ function buildDial({ name, label, ends, show, isTuned, step = 0.01, toValue, toD
   return dial;
 }
 
+/** Puts a sound file to use. Throws if anything in it is wrong, and changes nothing then. */
+async function useSound(text, module) {
+  const file = new TextEncoder().encode(text);
+  new Engine(await fetchBytes("timbrel.wasm"), 0).addSound(file);
+  const kind = ownSound(text);
+  own.settings = { ...firstValues(kind.settings), ...keptValues(kind, own.settings) };
+  own.place = { ...firstValues(placeSettings(kind)), ...own.place };
+  if (!kind.hasLoop) delete own.place.loop;
+  own.kind = kind;
+  showDials(module, own);
+  showPython();
+  // The old version fades out before the new one can have its layer.
+  ownEnding = whilePlaying(async ({ send }) => {
+    send({ do: "stop", layer: own.layer });
+    send({ do: "add_sound", file: text });
+    // The sound's own clock starts later than this one, and a start that comes too early is refused.
+    await wait(FADE_TIME + ECHO_FADE_TIME);
+  });
+  if (own.on) startSound(own);
+}
+
+/** The values that a new version of a sound still has a place for. */
+function keptValues({ settings }, values) {
+  return Object.fromEntries(
+    settings.flatMap(({ name, range: [lowest, highest] = [0, 1] }) =>
+      values[name] >= lowest && values[name] <= highest ? [[name, values[name]]] : [],
+    ),
+  );
+}
+
 async function copy(text, done) {
   try {
     await navigator.clipboard.writeText(text);
@@ -240,22 +292,27 @@ async function copy(text, done) {
   }
 }
 
-function saveScene() {
-  showProblem("");
-  const url = URL.createObjectURL(new Blob([sceneFor(state)], { type: "application/json" }));
-  Object.assign(document.createElement("a"), { href: url, download: "timbrel-scene.json" }).click();
+/** Saves a text as a file with this name. */
+function save(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
   // Some browsers have not read it yet when `click` returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  find("#copied").textContent = "Scene saved";
 }
 
-/** Sets the controls to a scene file and waits for Play. */
+function saveScene() {
+  showProblem("");
+  save(sceneFor(state), "timbrel-scene.json");
+  find("#copied").textContent = own.on ? "Scene saved. It needs the file of your own sound too." : "Scene saved";
+}
+
 /** The name of a file, short enough to show, without marks that turn the text around it. */
 function shownName({ name }) {
   const letters = [...name.replace(/[\p{Cc}\p{Cf}]/gu, "")];
   return letters.length > 60 ? `${letters.slice(0, 60).join("")}…` : letters.join("");
 }
 
+/** Sets the controls to a scene file and waits for Play. */
 async function openScene({ target }) {
   const [file] = target.files;
   // So that choosing the same file again counts as a change.
@@ -267,9 +324,10 @@ async function openScene({ target }) {
   find("#copied").textContent = "";
   try {
     // One byte too many is enough for the engine to say that it is too big.
-    const contents = new Uint8Array(await file.slice(0, MAX_SCENE_BYTES + 1).arrayBuffer());
-    Engine.fromScene(await fetchBytes("timbrel.wasm"), contents);
-    const { link, isExact } = linkForScene(new TextDecoder().decode(contents));
+    const contents = new Uint8Array(await file.slice(0, MAX_FILE_BYTES + 1).arrayBuffer());
+    // It may play the sound that you wrote.
+    Engine.fromScene(await fetchBytes("timbrel.wasm"), contents, [new TextEncoder().encode(own.kind.file)]);
+    const { link, isExact } = linkForScene(new TextDecoder().decode(contents), own.kind);
     const note = isExact
       ? `Opened ${name}`
       : `Opened ${name}. It will sound a little different here: this page has its own random numbers for each sound, loops of 60 seconds at most, and some dials that move in whole steps.`;
@@ -317,7 +375,8 @@ function showResults(rows) {
   );
 }
 
-SOUNDS.forEach(addSound);
+const ownBox = state.sounds.map(addBox).at(-1);
+addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {
@@ -336,7 +395,8 @@ seedInput.addEventListener("change", () => {
 });
 find("#copy-code").addEventListener("click", () => copy(python, "Code copied"));
 find("#copy-link").addEventListener("click", () => {
-  copy(new URL(linkFor(state), location.href).href, "Link copied");
+  const done = own.on ? "Link copied, without your own sound" : "Link copied";
+  copy(new URL(linkFor(state), location.href).href, done);
 });
 find("#save-scene").addEventListener("click", saveScene);
 find("#open-scene").addEventListener("click", () => find("#scene-file").click());

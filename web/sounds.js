@@ -1,8 +1,8 @@
-// Every sound and setting the console shows. Once the engine and web/engine.js know a
-// sound, an entry here puts it on the console.
+// Every sound and setting the console shows. Once the engine has a sound, an entry here puts it
+// on the console. own.js makes one more entry, from a sound file that you write.
 
 const percent = (value) => `${Math.round(value * 100)}%`;
-const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"], value, show: percent });
+export const level = (value) => ({ name: "level", label: "Volume", ends: ["Off", "Full"], value, show: percent });
 /** A dial that stops at each whole number. Links are rounded to one too. */
 const wholeNumbers = (lowest, highest) => ({
   range: [lowest, highest],
@@ -58,8 +58,7 @@ export const MASTER = [
  * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
  * the seed decides. Its color comes from its index too, in style.css.
  *
- * `name` matches the command in web/engine.js and in Python, and so does the name of each
- * setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the two differ, and
+ * `name` is what the sound is called in its file, and so is the name of each setting. Dials run from 0 to 1. `toValue` turns a dial into a setting if the two differ, and
  * `toDial` turns it back. They move in hundredths unless they have a `step`. An amount gets a
  * fader. Something you tune gets a knob, marked `isTuned`. A setting runs from 0 to 1 unless
  * it has a `range`. One with no `ends`, the words at each end of its scale, gets a small knob
@@ -82,6 +81,7 @@ export const SOUNDS = [
     name: "tone",
     label: "Tone",
     switchStyle: "latch",
+    hasLoop: false,
     settings: [
       {
         name: "hertz",
@@ -221,28 +221,28 @@ export const SOUNDS = [
 ];
 
 /**
- * The settings in `PLACE` that the sound on `layer` does not already have. A plain tone has no
- * loop: it repeats by itself.
+ * The settings in `PLACE` that a kind of sound does not already have. A plain tone has no loop:
+ * it repeats by itself.
  */
-export function placeSettings(layer) {
-  const { name: sound, settings } = SOUNDS[layer];
+export function placeSettings({ settings, hasLoop = true }) {
   const skipped = settings.map(({ name }) => name);
-  if (sound === "tone") skipped.push("loop");
+  if (!hasLoop) skipped.push("loop");
   return PLACE.filter(({ name }) => !skipped.includes(name));
 }
 
-const firstValues = (settings) => Object.fromEntries(settings.map(({ name, value }) => [name, value]));
+export const firstValues = (settings) => Object.fromEntries(settings.map(({ name, value }) => [name, value]));
 
-/** What the console shows before anyone touches it. A sound's index is also its layer. */
-export function firstState() {
+/** What the console shows before anyone touches it. `own` is an entry from own.js, if any. */
+export function firstState(own) {
   return {
     seed: 7,
     master: firstValues(MASTER),
-    sounds: SOUNDS.map(({ name, settings }, layer) => ({
-      name,
-      on: layer === 0,
-      settings: firstValues(settings),
-      place: firstValues(placeSettings(layer)),
+    sounds: [...SOUNDS, ...(own ? [own] : [])].map((kind, index) => ({
+      kind,
+      layer: kind.layer ?? index,
+      on: index === 0,
+      settings: firstValues(kind.settings),
+      place: firstValues(placeSettings(kind)),
     })),
   };
 }
@@ -251,25 +251,26 @@ export function firstState() {
 const changed = (settings, values) =>
   settings.filter(({ name, value }) => values[name] !== value).map(({ name }) => [name, values[name]]);
 
-const startCommand = ({ name, settings }, layer) => ({ do: `start_${name}`, layer, ...settings });
+const startCommand = ({ kind, layer, settings }) => ({ do: "start", layer, sound: kind.name, ...settings });
 
 /**
- * The commands that start the sound on `layer` and put it in its place. The layer may still be
- * fading out somewhere else, so this gives every place setting, changed or not.
+ * The commands that start a sound and put it in its place. Its layer may still be fading out
+ * somewhere else, so this gives every place setting, changed or not.
  */
-export function soundCommands({ sounds }, layer) {
-  const moves = Object.entries(sounds[layer].place).map((move) => changeCommand(layer, ...move));
-  return [startCommand(sounds[layer], layer), ...moves];
+export function soundCommands(sound) {
+  const moves = Object.entries(sound.place).map((move) => changeCommand(sound.layer, ...move));
+  return [startCommand(sound), ...moves];
 }
 
 /** The commands that make the whole mix on a new engine, without any that would change nothing. */
 export function startCommands({ master, sounds }) {
+  const playing = sounds.filter(({ on }) => on);
   return [
+    ...playing.filter(({ kind }) => kind.file).map(({ kind }) => ({ do: "add_sound", file: kind.file })),
     ...changed(MASTER, master).map((change) => masterCommand(...change)),
-    ...sounds.flatMap((sound, layer) => {
-      if (!sound.on) return [];
-      const moves = changed(placeSettings(layer), sound.place);
-      return [startCommand(sound, layer), ...moves.map((move) => changeCommand(layer, ...move))];
+    ...playing.flatMap((sound) => {
+      const moves = changed(placeSettings(sound.kind), sound.place);
+      return [startCommand(sound), ...moves.map((move) => changeCommand(sound.layer, ...move))];
     }),
   ];
 }
@@ -286,20 +287,28 @@ export function masterCommand(setting, value) {
   return { do: `set_${setting}`, [setting]: value };
 }
 
-function pythonLine({ do: action, layer, setting, value, ...words }) {
+/** What the page calls the file of a sound that you wrote, when it saves one. */
+export const fileName = (name) => `${name}.json`;
+
+function pythonLine({ do: action, layer, setting, value, sound, ...words }) {
+  if (action === "add_sound") {
+    return `engine.add_sound(Path("${fileName(JSON.parse(words.file).name)}").read_bytes())`;
+  }
   if (action === "set") return `engine.set(${layer}, "${setting}", ${value})`;
   if (layer === undefined) return `engine.${action}(${Object.values(words)})`;
   const named = Object.entries(words).map(([word, amount]) => `${word}=${amount}`);
-  return `engine.${action}(${[layer, ...named].join(", ")})`;
+  return `engine.${action}(${[layer, `"${sound}"`, ...named].join(", ")})`;
 }
 
 /** The Python that makes the same sound, sample for sample. */
 export function pythonFor(state) {
+  const lines = startCommands(state).map(pythonLine);
   return [
+    ...(lines.some((line) => line.includes("Path(")) ? ["from pathlib import Path", ""] : []),
     "from timbrel import Engine",
     "",
     `engine = Engine(seed=${state.seed})`,
-    ...startCommands(state).map(pythonLine),
+    ...lines,
     ...(state.sounds.some(({ on }) => on) ? [] : ["# Switch a sound on to see its code."]),
     "sound = engine.render(seconds=10)",
     'sound.save("timbrel.wav")',
@@ -312,15 +321,18 @@ const FORMER_NAMES = [["key", "drone.key"], ["scale", "chimes.scale"]];
 /** Changes only if old links can no longer be read. New sounds and settings are fine. */
 const LINK_VERSION = "1";
 
-/** The part of a web address after the #, which browsers never send to a server. */
+/**
+ * The part of a web address after the #, which browsers never send to a server. It leaves out a
+ * sound that you wrote, because whoever opens the link would not have its file.
+ */
 export function linkFor({ seed, master, sounds }) {
   const words = new URLSearchParams({ v: LINK_VERSION, seed });
   for (const [setting, value] of changed(MASTER, master)) words.set(setting, value);
-  for (const [layer, { name, on, settings, place }] of sounds.entries()) {
-    if (!on) continue;
-    const moves = changed(placeSettings(layer), place);
+  for (const { kind, on, settings, place } of sounds) {
+    if (!on || kind.file) continue;
+    const moves = changed(placeSettings(kind), place);
     for (const [setting, value] of [...Object.entries(settings), ...moves]) {
-      words.set(`${name}.${setting}`, value);
+      words.set(`${kind.name}.${setting}`, value);
     }
   }
   return `#${words}`;
@@ -338,9 +350,9 @@ export function sceneFor({ seed, master, sounds }) {
     format: SCENE_FORMAT,
     seed,
     mix: master,
-    sounds: sounds.flatMap(({ name, on, settings, place }, layer) =>
-      on ? [{ sound: name, layer, ...settings, ...place }] : [],
-    ),
+    sounds: sounds
+      .filter(({ on }) => on)
+      .map(({ kind, layer, settings, place }) => ({ sound: kind.name, layer, ...settings, ...place })),
   };
   return `${JSON.stringify(scene, null, 2)}\n`;
 }
@@ -348,8 +360,9 @@ export function sceneFor({ seed, master, sounds }) {
 /**
  * The link that sets the console to a scene file, which the engine has already accepted, and
  * whether the console then plays exactly what the file says. Throws if it has no way to show it.
+ * `own` is the sound that the page has a file for, if any.
  */
-export function linkForScene(text) {
+export function linkForScene(text, own) {
   const { seed, mix = {}, sounds: written } = JSON.parse(text);
   // Under a second means never. The dial would round it up to every second.
   const sounds = written.map((sound) => (sound.loop < 1 ? { ...sound, loop: 0 } : sound));
@@ -362,13 +375,13 @@ export function linkForScene(text) {
   }
   const link = `#${words}`;
 
-  const state = stateFromLink(link);
+  const state = stateFromLink(link, own);
   const isShown = (values, shown) => Object.entries(values).every(([name, value]) => shown[name] === value);
   const isExact =
     isShown(mix, state.master) &&
     sounds.every(({ sound, layer, ...values }, index) => {
-      const shown = state.sounds[layer ?? index];
-      return shown?.name === sound && isShown(values, { ...shown.settings, ...shown.place });
+      const shown = state.sounds.find((shown) => shown.layer === (layer ?? index));
+      return shown?.kind.name === sound && isShown(values, { ...shown.settings, ...shown.place });
     });
   return { link, isExact };
 }
@@ -392,8 +405,8 @@ function readSettings(words, prefix, settings, values) {
  * The settings in a link, or the usual ones if it has none. Anyone can write a link, so
  * only names on the console are looked up, and every value is held to its range.
  */
-export function stateFromLink(link) {
-  const state = firstState();
+export function stateFromLink(link, own) {
+  const state = firstState(own);
   const words = new URLSearchParams(link.slice(1));
   if (!words.has("v")) return state;
 
@@ -403,11 +416,11 @@ export function stateFromLink(link) {
     if (words.has(former) && !words.has(setting)) words.set(setting, words.get(former));
   }
   readSettings(words, "", MASTER, state.master);
-  for (const [layer, sound] of state.sounds.entries()) {
-    const prefix = `${sound.name}.`;
+  for (const sound of state.sounds) {
+    const prefix = `${sound.kind.name}.`;
     // Both are read before either is asked about, so that `||` cannot skip one.
-    const hasSettings = readSettings(words, prefix, SOUNDS[layer].settings, sound.settings);
-    const hasPlace = readSettings(words, prefix, placeSettings(layer), sound.place);
+    const hasSettings = readSettings(words, prefix, sound.kind.settings, sound.settings);
+    const hasPlace = readSettings(words, prefix, placeSettings(sound.kind), sound.place);
     const hasFormer = FORMER_NAMES.some(([, former]) => former.startsWith(prefix) && words.has(former));
     sound.on = hasSettings || hasPlace || hasFormer;
   }
