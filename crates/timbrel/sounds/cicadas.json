@@ -15,11 +15,15 @@
   "start": [
     "far = stream()",
     "haze_drift = stream()",
-    "start all cicada from stream()",
-    "haze = 0"
+    "haze = 0.05 * heat * count / 6",
+    "start all cicada from stream()"
   ],
-  "update": ["haze = 0.05 * heat * count / 6 * (1 + 0.4 * drift(5, haze_drift))"],
-  "play": ["out = band(noise(far), 4200, 8200) * glide(haze)", "out += cicada"],
+  "update": [
+    "# A change of heat takes a moment to reach the trees far away",
+    "haze += 0.01 * (0.05 * heat * count / 6 - haze)",
+    "air = haze * (1 + 0.4 * drift(5, haze_drift))"
+  ],
+  "play": ["out = band(noise(far), 4200, 8200) * glide(air)", "out += cicada"],
   "voices": {
     "cicada": {
       "room": 12,
@@ -28,17 +32,19 @@
         "low = 4700 * between(0.88, 1.12)",
         "high = low * between(1.45, 1.6)",
         "clicks = between(85, 130)",
+        "# It has sung already, so it is silent until its first song",
         "seconds = 1",
-        "age = 0",
+        "age = 1",
         "power = 0",
         "pulse = 3",
-        "round = 0",
-        "again after between(0, 1) * 12 * exp2(-2.5 * heat) * samples"
+        "swell = 0",
+        "# The first one is heard at once",
+        "again after between(0, 12) * exp2(-2.5 * heat) * min(index, 1) * samples"
       ],
       "struck": [
         "seconds = between(6, 16)",
         "age = 0",
-        "round = 0",
+        "swell = 0",
         "pulse = between(2.2, 5)",
         "life = seconds * samples",
         "again after (seconds + between(0.5, 1.5) * 14 * exp2(-3.5 * heat)) * samples"
@@ -46,8 +52,8 @@
       "update": [
         "age += 1 / updates",
         "along = clamp(age / seconds, 0, 1)",
-        "round += pulse / updates",
-        "waves = 0.62 + 0.38 * sine(round) * (1 - along)",
+        "swell += pulse / updates",
+        "waves = 0.62 + 0.38 * sine(swell) * (1 - along)",
         "power = ease(min(4 * along, 1)) * ease(clamp(5 * (1 - along), 0, 1)) * waves"
       ],
       "play": [

@@ -33,7 +33,7 @@ export async function matchesGolden(bytes, golden) {
 const BLOCKS_BETWEEN_PAUSES = 500;
 
 /**
- * Times every block of a minute of 32 sets of strings, the heaviest sound so far, in
+ * Times every block of a minute of 32 trees full of cicadas, the heaviest sound so far, in
  * milliseconds. A block has 2.67. They loop, so half the time each one plays two rounds.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
@@ -44,8 +44,7 @@ const BLOCKS_BETWEEN_PAUSES = 500;
 export async function measureSpeed(bytes) {
   const engine = new Engine(bytes, 7);
   for (let layer = 0; layer < engine.layers; layer++) {
-    const settings = { tune: 1, tempo: 200, melody: 1, touch: 1, timing: 1 };
-    engine.send({ do: "start", layer, sound: "strings", ...settings, level: 0.1 });
+    engine.send({ do: "start", layer, sound: "cicadas", count: 12, heat: 1, level: 0.1 });
     engine.send({ do: "set", layer, setting: "loop", value: 4 });
   }
   const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;

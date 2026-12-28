@@ -80,7 +80,7 @@ Every sound needs its `sound`, its `level` from 0 to 1, and all of its own setti
 | `noise` | None |
 | One of yours | Those in its file |
 
-Those without a range here run from 0 to 1. The sound's own file has the range of each, and what it does. `tune` and `scale` are rounded to a whole number, and everything else can have a fraction. Turn the dials on the [console](https://timbrel.awrylabs.com/) to hear what each does. Its Python shows their names as they are written here.
+Those without a range here run from 0 to 1. The sound's own file has the range of each, and what it does. `kind`, `tune` and `scale` are rounded to a whole number, and everything else can have a fraction. Turn the dials on the [console](https://timbrel.awrylabs.com/) to hear what each does. Its Python shows their names as they are written here.
 
 Any sound can also have these:
 
@@ -112,4 +112,4 @@ It says so when what you hear will differ from the file.
 
 ## When something is wrong
 
-Timbrel refuses the whole file and says what to fix, such as `line 7: intensity must be from 0 to 1`. A name that it does not know, or one that is there twice, is a mistake too, so a slip in spelling cannot pass unseen. A file can have 65536 bytes at most. A full one needs about 5000.
+Timbrel refuses the whole file and says what to fix, such as `line 7: intensity must be from 0 to 1`. A name that it does not know, or one that is there twice, is a mistake too, so a slip in spelling cannot pass unseen. A file can have 65536 bytes at most. A full one needs about 6500.

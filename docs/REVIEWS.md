@@ -744,3 +744,40 @@ A small change, so two reviewers read it, one the code and one the documentation
 | Seven sentences still said how something used to be, or what a later version might change | They say what there is |
 
 A hundred thousand hostile links did no harm. Not checked: Safari, Firefox and a real phone.
+
+## Six sounds of nature and 32 layers, December 28, 2026
+
+Thunder, birds, frogs, owls, loons and cicadas, each with a box on the console, and room for 32 sounds at once instead of 16. Four reviewers: hardening and speed, clean code and less of it, documentation, and the look of the page. No older fingerprint changed. `dawn` is new.
+
+| Found | Fixed |
+| --- | --- |
+| Every cicada gave a buzz of one second before its first song | It is silent until then |
+| An owl `kind` between two whole numbers mixed the rhythms of both | It is rounded |
+| After the birds were switched on, it could take five seconds until one sang | The first of each kind of animal calls at once |
+| The owls and frogs said that they answer each other. They do not | They say what they do |
+| Between 1024 and 1125 pixels wide, the box of the owls cut off a knob | Five small knobs take two rows there |
+| The zipper of the cicadas lost its teeth when it was open | They follow both edges |
+| The check of a device timed the strings, but cicadas are heavier now | It times 32 trees of cicadas |
+| The haze of the cicadas jumped when Heat changed | It takes a third of a second |
+| The nearest thunder went past the limit, so the limiter turned the rest down with it | A third softer |
+| A change of Pace can wait a minute for the next call or strike, and nothing said so | The files say so |
+| Names that misled, a number worked out three times, and values that nothing read | Renamed, shared or gone |
+| Five numbers in the documentation were from before | They are from now |
+| The test of the limiter took more layers for flat tops | It counts the samples at the very top: 2 in 10,000 |
+
+Microseconds for a block of 16 layers in WebAssembly, on an Apple M4: the average, and what 99 of 100 blocks stay under. A block has 2,667.
+
+| | Average | 99 of 100 |
+| --- | --- | --- |
+| Cicadas, 12 each | 300 | 315 |
+| Birds, 12 each | 155 | 182 |
+| Frogs, 16 each | 118 | 150 |
+| Thunder | 55 | 75 |
+| Loons | 24 | 51 |
+| Owls | 22 | 57 |
+
+With 32 layers of cicadas, all looping, the average is 850 and the slowest block took 2,000. A device three times slower could not keep up with that. A cheaper formula for them is worth trying.
+
+The full engine is 137 KB to download, 4 more than before, and takes 896 KB of memory. All six sounds played for eight hours without a click, a repeat or a change in loudness.
+
+Not checked: how any of them sounds, Safari, Firefox and a real phone.

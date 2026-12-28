@@ -10,7 +10,7 @@ use crate::program::{Code, MAX_OPS, MAX_VOICES, Program, Steps, Voice};
 use crate::signals::VOICE_LANES;
 
 /// The most steps in the start of a sound, which has to fit in one block with all that plays. Of
-/// those that come with Timbrel, crickets have the most: 2,347.
+/// those that come with Timbrel, birds have the most: 3,903.
 const MOST_AT_START: u32 = 16_384;
 
 /// The most steps from one update to the next. Of the sounds that come with Timbrel, crickets

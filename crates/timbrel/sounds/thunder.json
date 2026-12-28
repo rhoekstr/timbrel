@@ -8,7 +8,7 @@
       "to": 1,
       "usual": 0.4,
       "at_once": true,
-      "about": "From a strike about every minute to one every 6 seconds."
+      "about": "From a strike about every minute to one every 6 seconds. It follows a change after the next strike."
     },
     "nearness": {
       "from": 0,
@@ -17,7 +17,7 @@
       "about": "From a low roll beyond the hills to a crack overhead. Each strike follows a change when it comes."
     }
   },
-  "start": ["again after between(0.5, 3) * samples"],
+  "start": ["again after 0.5 * samples"],
   "struck": [
     "start roll(near = clamp(nearness + between(-0.2, 0.2), 0, 1)) from stream()",
     "again after between(0.5, 1.5) * 60 * exp2(-3.3 * pace) * samples"
@@ -37,7 +37,7 @@
         "cracks_left = whole(between(2, 7) * near)",
         "to_crack = 1",
         "side = place(between(0.25, 0.75))",
-        "loudness = 2.4 * exp2(0.3 * near) * between(0.6, 1)",
+        "loudness = 1.6 * exp2(0.3 * near) * between(0.6, 1)",
         "corner = 90",
         "life = (seconds + 6) * samples"
       ],

@@ -45,7 +45,8 @@
         },
         "phrase = 0",
         "notes_left = whole(between(fewest[kind], 2 * fewest[kind]))",
-        "again after between(0, 5) * samples"
+        "# The first one is heard at once",
+        "again after between(0, 5) * min(index, 1) * samples"
       ],
       "struck": [
         { "when": "between(0, 1) > same[kind]", "do": ["phrase = whole(between(0, 5.99))"] },

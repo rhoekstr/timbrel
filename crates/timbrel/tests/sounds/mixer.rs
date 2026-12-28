@@ -140,8 +140,11 @@ fn everything_at_full_stays_under_the_ceiling() {
     }
     let heard = listen(&mut engine, 20);
     assert!(peak(&heard) < CEILING);
-    // Turned down, not cut off: flat tops would bring the loudness up near the ceiling.
-    assert!(loudness(&heard[10 * SECOND..]) < -8.0);
+    // Turned down, not cut off: with flat tops, many samples would be at the very top.
+    let steady = &heard[10 * SECOND..];
+    let top = 0.99 * peak(steady);
+    let at_the_top = steady.as_flattened().iter().filter(|sample| sample.abs() > top).count();
+    assert!(at_the_top < steady.len() / 1_000, "{at_the_top}");
     assert_eq!(engine.broken_layers(), 0);
 }
 

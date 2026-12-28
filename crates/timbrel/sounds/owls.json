@@ -1,7 +1,7 @@
 {
   "format": "timbrel-sound/0.1",
   "name": "owls",
-  "about": "Two owls at night. One calls, and now and then the other answers from across the valley.",
+  "about": "Two owls at night, one nearer than the other. Each calls in its own time.",
   "settings": {
     "kind": {
       "from": 0,
@@ -15,63 +15,21 @@
       "to": 1,
       "usual": 0.4,
       "at_once": true,
-      "about": "From a call about every 40 seconds to one every 5."
+      "about": "From long quiet between calls to only a few seconds. Each follows a change after its next call."
     }
   },
   "tables": {
     "usual_hertz": [320, 415, 1100],
     "droops": [0.03, 0.09, 0],
     "hoots": [
-      0.42,
-      0.16,
-      0.16,
-      0.5,
-      0.45,
-      0,
-      0,
-      0,
-      0.18,
-      0.3,
-      0.2,
-      0.42,
-      0.55,
-      0,
-      0,
-      0,
-      0.12,
-      0.12,
-      0.12,
-      0.12,
-      0.12,
-      0.12,
-      0.12,
-      0,
-      0
+      0.42, 0.16, 0.16, 0.5, 0.45, 0, 0, 0,
+      0.18, 0.3, 0.2, 0.42, 0.55, 0, 0, 0,
+      0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0
     ],
     "rests": [
-      0.28,
-      0.1,
-      0.32,
-      0.36,
-      0,
-      0,
-      0,
-      0,
-      0.14,
-      0.2,
-      0.12,
-      0.13,
-      0,
-      0,
-      0,
-      0,
-      0.38,
-      0.38,
-      0.38,
-      0.38,
-      0.38,
-      0.38,
-      0
+      0.28, 0.1, 0.32, 0.36, 0, 0, 0, 0,
+      0.14, 0.2, 0.12, 0.13, 0, 0, 0, 0,
+      0.38, 0.38, 0.38, 0.38, 0.38, 0.38, 0
     ]
   },
   "start": ["start all owl from stream()"],
@@ -83,12 +41,15 @@
         "ears = (0.34 - 0.18 * index) * place(0.32 + 0.4 * index)",
         "own = between(0.97, 1.03) * (1 + 0.16 * index)",
         "note_at = 0",
-        "species = kind",
+        "species = 0",
         "tired = 1",
         "again after (0.5 + 6 * index) * samples"
       ],
       "struck": [
-        { "when": "note_at == 0", "do": ["species = kind", "tired = between(0.95, 1)"] },
+        {
+          "when": "note_at == 0",
+          "do": ["species = whole(kind + 0.5)", "tired = between(0.95, 1)"]
+        },
         "n = species * 8 + note_at",
         "frames = whole(hoots[n] * between(0.95, 1.06) * samples)",
         "life = frames",
