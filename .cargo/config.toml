@@ -7,4 +7,7 @@ RUST_MIN_STACK = "8388608"
 # The web engine never uses more than 30 kilobytes of stack, however many layers and sounds it has.
 # A megabyte would be set aside for it otherwise.
 [target.wasm32-unknown-unknown]
-rustflags = ["-C", "link-arg=-zstack-size=65536"]
+#
+# SIMD works out four numbers at once, which makes most sounds much faster. This is the kind that
+# gives the same bits everywhere. The relaxed kind does not.
+rustflags = ["-C", "link-arg=-zstack-size=65536", "-C", "target-feature=+simd128"]
