@@ -2,7 +2,7 @@
 
 use core::mem::replace;
 
-use crate::command::{Change, Placing, Settings};
+use crate::command::{Change, Note, Placing, Settings};
 use crate::glide::Glide;
 use crate::harmony::Harmony;
 use crate::math::share_between_ears;
@@ -15,6 +15,10 @@ use crate::{BLOCK_FRAMES, MAX_SETTINGS, SAMPLE_RATE};
 
 /// How long a layer takes to fade in or out.
 const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
+
+/// The same for one that waits for notes: 5 milliseconds. A note that comes with the start would
+/// otherwise be faded in too.
+const NOTES_FADE_FRAMES: u32 = SAMPLE_RATE / 200;
 
 /// How long a change of any other setting takes.
 pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
@@ -132,7 +136,8 @@ impl Layer {
             made: Made { frames: [[0.0; 2]; BLOCK_FRAMES], from: 0, to: 0 },
         };
         layer.player.start(program, &settings, harmony, &layer.repeat.random);
-        layer.gain.go_to(level, FADE_FRAMES);
+        let takes_notes = program.note.is_some();
+        layer.gain.go_to(level, if takes_notes { NOTES_FADE_FRAMES } else { FADE_FRAMES });
         layer
     }
 
@@ -173,6 +178,10 @@ impl Layer {
             Change::Placing(Placing::Echo, value) => (&mut self.place.echo, value),
         };
         glide.go_to(value, SETTING_UPDATES);
+    }
+
+    pub(crate) fn play_note(&mut self, program: Program<'_>, note: Note) {
+        self.player.play_note(program, self.harmony, note);
     }
 
     pub(crate) fn set_level(&mut self, level: f32) {

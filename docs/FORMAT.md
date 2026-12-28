@@ -86,6 +86,8 @@ Any sound can also have these:
 | `loop` | How many seconds until it starts over, from 1 to 600. Under 1, it never does. A tone has none | 0 |
 | `layer` | A whole number from 0 to 15, or to one less than the engine has layers. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
 
+**A scene has no notes.** It can name a sound that [takes them](SOUNDS.md#instruments), which then waits in silence until your program sends some.
+
 **Loop strings** for a whole number of rounds, or the beat will jump. A round lasts 480 / `tempo` seconds.
 
 **The layer** is the number that commands use once the scene plays, as in `engine.set(1, "pan", 0.4)`. With the seed, it also decides a sound's random numbers: rain on another layer is the same rain with other drops.

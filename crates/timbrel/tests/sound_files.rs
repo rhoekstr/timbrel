@@ -335,7 +335,11 @@ fn no_change_to_a_file_makes_it_panic() {
         (random >> 8) as usize % limit
     };
     let mut played = 0;
-    for (name, file) in BUILT_IN_SOUNDS {
+    let instruments = [
+        ("small_organ", include_str!("../../../docs/sounds/small_organ.json")),
+        ("thumb_piano", include_str!("../../../docs/sounds/thumb_piano.json")),
+    ];
+    for (name, file) in BUILT_IN_SOUNDS.iter().chain(&instruments) {
         // Where words, numbers and signs begin.
         let letters = file.as_bytes();
         let edges: Vec<_> = (1..file.len())
@@ -355,6 +359,12 @@ fn no_change_to_a_file_makes_it_panic() {
             if engine.add_sound(changed.as_bytes()).is_ok()
                 && engine.schedule(0, start(0, name)).is_ok()
             {
+                for at in 0..8 {
+                    let note =
+                        Command::PlayNote { layer: 0, hertz: 440.0, force: 1.0, seconds: 0.01 };
+                    // Most sounds take none.
+                    let _ = engine.schedule(at * 77, note);
+                }
                 let heard = listen(&mut engine, 40);
                 assert!(heard.iter().all(|sample| sample.abs() <= 1.0), "{changed}");
                 played += 1;

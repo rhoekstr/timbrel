@@ -3,6 +3,7 @@
 //! Without this, a small file with a few repeats inside each other could hold up the sound for
 //! hours. It counts simple steps, each of which takes a few billionths of a second.
 
+use crate::MAX_PENDING_COMMANDS;
 use crate::layer::UPDATE_FRAMES;
 use crate::player::FEWEST_FRAMES;
 use crate::program::{Code, MAX_OPS, MAX_VOICES, Program, Steps, Voice};
@@ -80,6 +81,9 @@ fn costs(program: Program<'_>) -> (u32, u32) {
         run_of(voice, strike, parts + own_parts, u32::from(voice.room).div_ceil(VOICE_LANES as u32))
     });
     let run = runs.fold(run_of(sound, struck.saturating_add(begin), parts, 1), u32::saturating_add);
+    // All the notes that can wait may be for this one sound, and come at once.
+    let notes = cost(program.note.unwrap_or(Steps::NONE), &costs);
+    let run = run.saturating_add(notes.saturating_mul(MAX_PENDING_COMMANDS as u32));
     (start.saturating_add(begin).saturating_add(once), run)
 }
 
@@ -104,7 +108,8 @@ fn cost_of(program: Program<'_>, steps: Steps, costs: &Costs, parts: u32) -> u32
         let kind = op.state.index();
         let cost = match op.code {
             Code::Start => costs.start[kind],
-            Code::Strike => costs.strike[kind],
+            // Whether it is struck now or after a while.
+            Code::ChoosePlaying => costs.strike[kind],
             Code::Again => {
                 let once = total - before[index + 1 - op.b.index()];
                 let times = program.numbers[op.a.index()] as u32;

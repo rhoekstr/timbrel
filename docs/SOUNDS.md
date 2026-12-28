@@ -112,7 +112,7 @@ This is the file that the box on the console starts with: an old refrigerator wi
 
 Work out in `update` whatever does not have to change on every sample. It takes far less time.
 
-There are two more, for things that happen now and then: `often` and `struck`. They come further down.
+There are three more, for things that happen now and then: `often`, `struck` and `note`. They come further down.
 
 **What `start` names is remembered.** The other lists can use and change it, but `play` can only use it. What `update` names for the first time is worked out again each time, and `play` can use that too.
 
@@ -137,6 +137,7 @@ There are two more, for things that happen now and then: `often` and `struck`. T
 | `start`, `update` | Lists | |
 | `struck` | A list for what happens at a set time, such as the steps of a tune. See below | |
 | `often` | What happens by chance. `chance` is the name of a number, not a formula: how likely it is on any one sample, up to 1 in 32, or about 1,500 times a second. `do` is the list. `stream` names the stream that decides, if not `main`, and no noise can use that one. Names that are new in this list are forgotten when it ends | |
+| `note` | What the sound does with a note that it is sent. See [Instruments](#instruments) | |
 | `voices` | Up to 6 kinds | |
 
 A name has up to 20 small letters, digits and underscores, and starts with a letter. Those that mean something already are taken, such as `start` or `key`, and for a setting also the words of commands, such as `level`, `pan`, `echo` and `loop`, and those of Python, such as `in`.
@@ -304,6 +305,60 @@ Metal, wood and strings ring at several pitches at once. `rings` holds up to 16 
 | `rings(touch(0.002))` | In `play`: pushes them all, and is the sum of them. Use it once |
 
 [`chimes.json`](../crates/timbrel/sounds/chimes.json) shows all of this in one short file.
+
+## Instruments
+
+A sound with a `note` list plays what it is sent, one note at a time. This is a small organ:
+
+```json
+{
+  "format": "timbrel-sound/0.1",
+  "name": "small_organ",
+  "about": "The pipes of a small organ. It plays the notes that it is sent.",
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": ["start pipe(pitch = hertz, loud = force, held = seconds * samples)"]
+  },
+  "play": ["out = pair(0, 0)", "out += pipe"],
+  "voices": {
+    "pipe": {
+      "room": 16,
+      "with": ["pitch", "loud", "held"],
+      "start": ["wind = 0", "life = held + 0.3 * samples"],
+      "update": [
+        "wind += 0.1 * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates"
+      ],
+      "play": [
+        "air = phase(pitch / samples)",
+        "wave = sine(air) + 0.4 * sine(air, 2) + 0.2 * sine(air, 3)",
+        "out = 0.1 * glide(wind) * wave * place(0.5)"
+      ]
+    }
+  }
+}
+```
+
+And this plays an A on it, three seconds in:
+
+```python
+engine.start(0, "small_organ", level=0.8)
+engine.play_note(0, 440, force=0.7, seconds=1.5, at=3 * 48_000)
+```
+
+In JavaScript that is `{ do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1.5, at: 144_000 }`, and in Rust `Command::PlayNote`.
+
+- **`with`** gives names to the numbers of the note, always in this order: its pitch in hertz, its force from 0 to 1, and how long it is held in seconds. Leave out the last ones if you have no use for them, as a drum has none for the length. Only `do` knows these names.
+- **`do`** is a list like any other. It runs on the very sample that the note is meant for. Here it starts a pipe. `wind` lets each pipe swell and fade, so no note clicks.
+- **It waits in silence.** Any other sound fades in over 1.5 seconds. One with `note` is there within 5 milliseconds, so that its first note is whole.
+- **It has no loop,** because each round would start without its notes.
+- **The key and the scale do nothing here,** unless your formulas use them.
+
+A string or a bell rings on when the next note comes, so give it several voices and let them take turns. [`thumb_piano.json`](sounds/thumb_piano.json) does that with `strike`.
+
+All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short: up to a few hundred steps, with those of the voices that it starts.
+
+On the console, a sound with `note` gets an octave of keys. Pick "An organ to play" to begin with this one.
 
 ## Make it sound right
 

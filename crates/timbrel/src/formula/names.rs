@@ -104,6 +104,10 @@ impl<'t, 'p> Builder<'t, 'p> {
         let is_here = |other: At| {
             other.store() == at.store() && (at.index()..at.index() + count).contains(&other.index())
         };
+        let is_used = |steps: Steps| {
+            let ops = &self.ops[steps.from as usize..steps.to as usize];
+            ops.iter().any(|op| [op.to, op.a, op.b, op.c, op.state].into_iter().any(is_here))
+        };
         let mut uses = 0;
         for voice in self.head.voices().iter().chain([&self.head.sound]) {
             if self.owner > 0 && !core::ptr::eq(voice, &self.head.voices[self.owner - 1]) {
@@ -114,15 +118,12 @@ impl<'t, 'p> Builder<'t, 'p> {
             }
             let brief = [voice.start, voice.struck, voice.update, voice.often.steps];
             let lasting = [voice.play, voice.begin, voice.begin_once];
-            let is_used = |steps: Steps| {
-                let ops = &self.ops[steps.from as usize..steps.to as usize];
-                ops.iter().any(|op| [op.to, op.a, op.b, op.c, op.state].into_iter().any(is_here))
-            };
             if lasting.into_iter().any(is_used) {
                 return false;
             }
             uses += brief.into_iter().filter(|steps| is_used(*steps)).count();
         }
+        uses += usize::from(self.owner == 0 && self.head.note.is_some_and(is_used));
         uses == 1
     }
 

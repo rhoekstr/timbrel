@@ -11,6 +11,7 @@ mod terms;
 
 use core::mem::replace;
 
+use crate::command::NUMBERS_OF_A_NOTE;
 use crate::file::Problem;
 use crate::name::Name as Written;
 use crate::program::{At, Head, MAX_WORDS, Op, SETTING_WORDS, Steps, Store, Voice, header};
@@ -34,6 +35,7 @@ pub(crate) enum Section {
     Struck,
     Update,
     Often,
+    Note,
     Play,
 }
 
@@ -203,6 +205,16 @@ impl<'t, 'p> Builder<'t, 'p> {
         self.add_name(text, Meaning::Setting(index))
     }
 
+    /// Makes room for the numbers of a note, right after the settings. Only its list knows them.
+    pub(crate) fn make_room_for_note(&mut self) -> Result<At> {
+        self.new_words(NUMBERS_OF_A_NOTE)
+    }
+
+    /// Gives one number of a note a name.
+    pub(crate) fn name_of_note(&mut self, text: &'t str, at: At) -> Result<()> {
+        self.add_name(text, Meaning::Value(Value::one(at)))
+    }
+
     /// Adds a row that the whole sound can read, and nobody can change.
     pub(crate) fn add_table(
         &mut self,
@@ -298,9 +310,9 @@ impl<'t, 'p> Builder<'t, 'p> {
         let from = self.head.op_count;
         let scope = self.open_scope();
         read(self)?;
-        // What happens by chance can fall between any two frames, so nothing else may count on
-        // the names in it.
-        if section == Section::Often {
+        // What happens by chance or by a note can fall between any two frames, so nothing else may
+        // count on the names in it.
+        if matches!(section, Section::Often | Section::Note) {
             self.close_scope(scope);
         }
         Ok(Steps { from, to: self.head.op_count })

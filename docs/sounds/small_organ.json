@@ -1,0 +1,26 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "small_organ",
+  "about": "The pipes of a small organ. It plays the notes that it is sent.",
+  "note": {
+    "with": ["hertz", "force", "seconds"],
+    "do": ["start pipe(pitch = hertz, loud = force, held = seconds * samples)"]
+  },
+  "play": ["out = pair(0, 0)", "out += pipe"],
+  "voices": {
+    "pipe": {
+      "room": 16,
+      "with": ["pitch", "loud", "held"],
+      "start": ["wind = 0", "life = held + 0.3 * samples"],
+      "update": [
+        "wind += 0.1 * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates"
+      ],
+      "play": [
+        "air = phase(pitch / samples)",
+        "wave = sine(air) + 0.4 * sine(air, 2) + 0.2 * sine(air, 3)",
+        "out = 0.1 * glide(wind) * wave * place(0.5)"
+      ]
+    }
+  }
+}

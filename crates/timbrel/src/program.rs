@@ -404,6 +404,8 @@ pub(crate) struct Head {
     pub(crate) settings: [Setting; MAX_SETTINGS],
     pub(crate) setting_count: u8,
     pub(crate) sound: Voice,
+    /// What it does with a note, if it takes any.
+    pub(crate) note: Option<Steps>,
     pub(crate) voices: [Voice; MAX_VOICES],
     pub(crate) voice_count: u8,
     /// Where its steps and its numbers are among those of all sounds.
@@ -421,6 +423,7 @@ impl Head {
         settings: [Setting::EMPTY; _],
         setting_count: 0,
         sound: Voice::EMPTY,
+        note: None,
         voices: [Voice::EMPTY; _],
         voice_count: 0,
         ops_at: 0,

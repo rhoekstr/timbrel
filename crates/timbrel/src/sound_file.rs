@@ -1,6 +1,7 @@
 //! Reads sound files, which say how a sound is made. `docs/SOUNDS.md` describes them.
 
 use crate::MAX_SETTINGS;
+use crate::command::NUMBERS_OF_A_NOTE;
 use crate::cost::is_quick_enough;
 use crate::file::{
     FileError, Problem, check_format, fault, list, not_an_object, number, required, root_of,
@@ -9,7 +10,7 @@ use crate::file::{
 use crate::formula::{Builder, Section, check_name};
 use crate::json::Value;
 use crate::name::Name;
-use crate::program::{Head, MAX_RINGS, Movement, Op, Program, Setting, Steps};
+use crate::program::{At, Head, MAX_RINGS, Movement, Op, Program, Setting, Steps};
 
 /// The one format that can be read, and so the one to write.
 const FORMAT: &str = "timbrel-sound/0.1";
@@ -48,7 +49,7 @@ pub(crate) fn read_sound(
     let mut builder = Builder::new(head, ops, numbers);
     let names = [
         "format", "name", "about", "app", "loop", "settings", "tables", "rows", "rings", "start",
-        "struck", "update", "play", "often", "voices",
+        "struck", "update", "play", "often", "note", "voices",
     ];
     let [
         _,
@@ -65,19 +66,28 @@ pub(crate) fn read_sound(
         update,
         play,
         often,
+        note,
         voices,
     ] = values_of(root, "a sound file", names)?;
     let name = required(name, root, "name")?;
     builder.head.name = name_in(name, "name")?;
     about.map(|about| string(about, "about")).transpose()?;
 
-    if let Some(can_loop) = can_loop {
-        builder.head.can_loop = truth(can_loop, "loop")?;
+    // A loop would start over without the notes that were played.
+    builder.head.can_loop = note.is_none();
+    if let Some(value) = can_loop {
+        let can_loop = truth(value, "loop")?;
+        if can_loop && note.is_some() {
+            return Err(fault(value, Problem::Wrong(Name::of("loop"), "does not go with note")));
+        }
+        builder.head.can_loop = can_loop;
     }
 
     for (name, setting) in members(settings, "settings")? {
         add_setting(&mut builder, name, setting)?;
     }
+    // Before anything else that it remembers.
+    let note_at = note.map(|note| builder.make_room_for_note().map_err(at(note))).transpose()?;
     for (name, table) in members(tables, "tables")? {
         let text = string(name, "a name")?;
         // Checked first, because the iterator below has no way to say what is wrong.
@@ -94,6 +104,9 @@ pub(crate) fn read_sound(
     builder.head.sound.can_be_struck = struck.is_some();
     let lists = Lists { rows, rings, start, struck, update, play, often };
     read_lists(&mut builder, lists)?;
+    if let (Some(note), Some(at)) = (note, note_at) {
+        builder.head.note = Some(read_note(&mut builder, note, at)?);
+    }
     let play = required(play, root, "play")?;
     builder.finish_play().map_err(at(play))?;
     builder.finish_owner().map_err(at(root))?;
@@ -271,6 +284,28 @@ fn section<'t>(
 ) -> Result<Steps, FileError> {
     let Some(lines) = lines else { return Ok(Steps::NONE) };
     builder.section(section, |builder| read_lines(builder, lines))
+}
+
+/// Reads what the sound does with a note, whose numbers begin `at` this place.
+fn read_note<'t>(
+    builder: &mut Builder<'t, '_>,
+    note: Value<'t>,
+    at_place: At,
+) -> Result<Steps, FileError> {
+    let [with, steps] = values_of(note, "note", ["with", "do"])?;
+    let steps = required(steps, note, "do")?;
+    builder.section(Section::Note, |builder| {
+        for (index, name) in
+            with.map(|with| list(with, "with")).transpose()?.into_iter().flatten().enumerate()
+        {
+            if index == NUMBERS_OF_A_NOTE {
+                return Err(fault(name, Problem::TooMany("names for a note")));
+            }
+            let text = string(name, "each name in with")?;
+            builder.name_of_note(text, at_place.plus(index)).map_err(at(name))?;
+        }
+        read_lines(builder, steps)
+    })
 }
 
 /// Reads a list of formulas, and of the objects that hold more of them.

@@ -1,0 +1,27 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "thumb_piano",
+  "about": "Eight metal tongues that take turns, so that each note rings on under the next.",
+  "start": ["start all tongue", "next = 0"],
+  "note": {
+    "with": ["hertz", "force"],
+    "do": [
+      "strike tongue[next](hertz = hertz, force = force * between(0.85, 1))",
+      "next = (next + 1) % 8"
+    ]
+  },
+  "play": ["out = pair(0, 0)", "out += tongue"],
+  "voices": {
+    "tongue": {
+      "room": 8,
+      "with": ["hertz", "force"],
+      "rings": 2,
+      "struck": [
+        "set_ring(0, hertz, 0.5, 0.3 * force)",
+        "set_ring(1, 5.4 * hertz, 0.05, 0.1 * force * force)",
+        "life = 5 * samples"
+      ],
+      "play": ["out = rings(touch(0.002)) * place(0.35 + 0.04 * index)"]
+    }
+  }
+}

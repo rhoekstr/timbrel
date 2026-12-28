@@ -7,6 +7,7 @@
 use core::array::from_fn;
 
 use crate::arithmetic::evaluate;
+use crate::command::Note;
 use crate::filter::Quad;
 use crate::glide::Glide;
 use crate::harmony::Harmony;
@@ -124,6 +125,15 @@ impl Player {
         self.set_glide(at + 1, &glide);
     }
 
+    /// Runs the list for a note, if there is one.
+    pub(crate) fn play_note(&mut self, program: Program<'_>, harmony: Harmony, note: Note) {
+        let Some(steps) = program.note else { return };
+        for (index, number) in note.into_iter().enumerate() {
+            self.set_number(note_at(program) + index, number);
+        }
+        Run::new(program, self, harmony).run(steps, Who::is(program.sound.base as usize));
+    }
+
     /// Replaces `frames` with the next ones.
     pub(crate) fn fill(
         &mut self,
@@ -163,6 +173,11 @@ impl Player {
 /// Where the words of a setting are: what it is now, and then its glide.
 fn setting_at(program: Program<'_>, index: usize) -> usize {
     program.sound.base as usize + header::SIZE + SETTING_WORDS * index
+}
+
+/// Where the numbers of a note are: right after the settings.
+fn note_at(program: Program<'_>) -> usize {
+    setting_at(program, program.setting_count as usize)
 }
 
 impl<'a> Run<'a> {

@@ -1,7 +1,7 @@
 //! Applies commands on time and mixes the layers.
 
 use crate::command::{
-    Action, Command, CommandError, check_level, check_mix, check_placing, find_change,
+    Action, Command, CommandError, check_level, check_mix, check_note, check_placing, find_change,
     find_settings,
 };
 use crate::echo::Echo;
@@ -171,7 +171,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
     }
 
     /// Finds everything that a command names, and checks its numbers, so that nothing after this
-    /// has to. Returns nothing for a setting of a layer that is silent.
+    /// has to. Returns nothing for a setting or a note of a layer that is silent.
     fn look_up(&mut self, at: u64, command: &Command<'_>) -> Result<Option<Action>, CommandError> {
         Ok(Some(match *command {
             Command::Start { layer, sound, settings, level } => {
@@ -191,6 +191,15 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                 };
                 let change = find_change(self.library.program(slot).head, setting, value)?;
                 Action::Set { layer, slot, change }
+            }
+            Command::PlayNote { layer, hertz, force, seconds } => {
+                let (layer, note) = (Self::check_layer(layer)?, check_note(hertz, force, seconds)?);
+                let Some(slot) = self.slot_on(layer, at) else { return Ok(None) };
+                let sound = self.library.program(slot).head;
+                if sound.note.is_none() {
+                    return Err(CommandError::TakesNoNotes(sound.name));
+                }
+                Action::PlayNote { layer, slot, note }
             }
             Command::Stop { layer } => Action::Stop { layer: Self::check_layer(layer)? },
             _ => return check_mix(command),
@@ -239,7 +248,9 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         let playing = self.layers.iter().flatten().map(Layer::slot);
         let waiting = self.pending[..self.pending_count].iter().flatten();
         let waiting = waiting.filter_map(|pending| match pending.action {
-            Action::Start { slot, .. } | Action::Set { slot, .. } => Some(slot),
+            Action::Start { slot, .. }
+            | Action::Set { slot, .. }
+            | Action::PlayNote { slot, .. } => Some(slot),
             _ => None,
         });
         playing.chain(waiting).fold(0, |slots, slot| slots | 1 << slot)
@@ -353,10 +364,13 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                 }
             }
             Action::Set { layer, slot, change } => {
-                if let Some(layer) =
-                    self.layers[layer].as_mut().filter(|layer| layer.slot() == slot)
-                {
+                if let Some(layer) = playing(&mut self.layers[layer], slot) {
                     layer.set(self.library.program(slot), change);
+                }
+            }
+            Action::PlayNote { layer, slot, note } => {
+                if let Some(layer) = playing(&mut self.layers[layer], slot) {
+                    layer.play_note(self.library.program(slot), note);
                 }
             }
             Action::Stop { layer } => {
@@ -377,6 +391,11 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             layer.set_harmony(harmony);
         }
     }
+}
+
+/// The layer, if it plays the sound that is in this slot.
+fn playing(layer: &mut Option<Layer>, slot: usize) -> Option<&mut Layer> {
+    layer.as_mut().filter(|layer| layer.slot() == slot)
 }
 
 /// Keeps a sample between -1 and 1, and turns NaN into silence.
