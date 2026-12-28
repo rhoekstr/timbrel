@@ -2,7 +2,7 @@
 
 Approved by Robert on December 26, 2026.
 
-Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0, 1 and 1b in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first.
+Timbrel is a Rust library that makes sound from code instead of playing recordings. This plan covers phases 0 to 2 in detail and the later phases only in outline. It treats the PRD as advice: most of it stands, and the changes are listed first.
 
 **This repository holds the library and the console that tests it, and nothing else.** Robert decided this on December 27. Apps that use the library, such as the soundscape mixer, are projects of their own, with their own style, goals and repositories.
 
@@ -209,9 +209,29 @@ Robert asked for this on December 26: collect real recordings of some of the sou
 
 Only the tuned numbers ship, never the net. The engine stays small, and the same seed still gives the same bits.
 
+## Phase 2: notes
+
+An app sends notes, and Timbrel plays them on an instrument. A whole song is played with some feeling. MusicXML, which most notation programs write, can be read and written.
+
+**A note is a command.** It has a pitch in hertz, a force from 0 to 1 and a length in seconds, and like every command it carries a sample number. Hertz, not the number of a key, so that any tuning works. A note whose end is not known yet, as from a keyboard under someone's hands, waits for live control in phase 4.
+
+**An instrument is a sound file.** One more list in it, `note`, says what the sound does with a note. So an app can bring its own instruments, as it can bring its own sounds, and the engine learns one new thing instead of seven.
+
+**The song stays outside the engine,** in a crate of its own, `timbrel-notes`, with a web module that a page loads only if it wants it. It reads songs and MusicXML, works out how each note should be played, and sends the engine commands. The engine never depends on it.
+
+| Step | Done when |
+| --- | --- |
+| 2.1 Notes reach a sound: a command, and a `note` list in the file | A tune sent as notes plays the same in Rust, Python and the browser, and so many notes at once cannot hold up the sound. Done: see [instruments](SOUNDS.md#instruments) |
+| 2.2 Seven instruments: plucked string, bell, electric piano, flute, soft pad, bass and simple drums | Each is a file, and has a box on the console with keys to play |
+| **Listen 4** | **Robert says keep, change or drop for each** |
+| 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere |
+| 2.4 Expression: leaning into a phrase, slowing at the end, and the connected timing from phase 1b | It can be turned off and up. What the score asks for comes first |
+| 2.5 MusicXML 4.0, read and written | Notes, ties, slurs, loudness and articulations survive a round trip. Anything that is left out is listed, never dropped in silence |
+| **Listen 5** | **Ten people hear a piece played flat and played with expression. Most prefer the second** |
+
 ## Later phases
 
-Notes and MusicXML, recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
+Recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
 
 ## Main risks
 
