@@ -4,12 +4,12 @@ A Rust library that makes sound from code instead of playing recordings.
 
 [Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
 
-**Early days.** Eleven sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, a fan, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
+**Early days.** Seventeen sounds are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, thunder, a fan, birds, frogs, owls, loons, cicadas, a drone, chimes and plucked strings. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
-- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 133 KB to download, or 93 for six sounds of nature.
+- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 137 KB to download, or 93 for six sounds of weather and water.
 - **Private by design.** No server, no tracking, no recordings.
 
 ## Try it
@@ -52,7 +52,7 @@ The engine needs Chrome or Edge 91, Firefox 89 or Safari 16.4. The console looks
 
 ## Make it smaller
 
-`./scripts/build-small.sh` builds a web engine with four layers and the six sounds of nature, and nothing else. Change the names and numbers in it to suit your page. The result is `target/timbrel-small.wasm`. On your page, call it `timbrel.wasm` and put it beside `timbrel.js`, `worklet.js` and `engine.js` from `web/`. The console needs the full one. In Rust, the same choices are features in `Cargo.toml` and the type of the engine, such as `Engine::<4, 6>`. The help of the crate lists them: `cargo doc --open --package timbrel`.
+`./scripts/build-small.sh` builds a web engine with four layers and the six sounds of weather and water, and nothing else. Change the names and numbers in it to suit your page. The result is `target/timbrel-small.wasm`. On your page, call it `timbrel.wasm` and put it beside `timbrel.js`, `worklet.js` and `engine.js` from `web/`. The console needs the full one. In Rust, the same choices are features in `Cargo.toml` and the type of the engine, such as `Engine::<4, 6>`. The help of the crate lists them: `cargo doc --open --package timbrel`.
 
 What is left gives the same samples as in the full engine, except that nothing echoes if you leave out the echo. A test compares them on every push.
 

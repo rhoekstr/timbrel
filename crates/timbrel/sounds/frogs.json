@@ -1,0 +1,52 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "frogs",
+  "about": "Frogs around a pond, who answer each other: small ones that whistle, middling ones that creak, or big ones with a deep note.",
+  "settings": {
+    "count": { "from": 1, "to": 16, "usual": 7, "about": "How many. A part of one is a softer frog." },
+    "size": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.35,
+      "at_once": true,
+      "about": "From peepers, by way of frogs that creak, to bullfrogs. Each frog follows a change at its next call."
+    }
+  },
+  "start": ["chorus = stream()", "keen = 0.6", "start all frog from stream()"],
+  "update": ["keen = clamp(0.6 + 0.6 * drift(7, chorus), 0.05, 1)"],
+  "play": ["out = pair(0, 0)", "out += frog"],
+  "voices": {
+    "frog": {
+      "room": 16,
+      "start": [
+        "ears = 0.2 / (1 + 0.25 * index) * between(0.75, 1) * place(between(0.05, 0.95))",
+        "own = between(-0.12, 0.12)",
+        "slowness = between(0.85, 1.2)",
+        "again after between(0, 3) * samples"
+      ],
+      "struck": [
+        "pitch = 2950 * exp2(own + between(-0.02, 0.02) - 0.15 * min(size, 0.35) / 0.35 - 3.5 * max(size - 0.35, 0) / 0.65)",
+        "clicks = 13 * slowness * exp2(4.4 * max(size - 0.35, 0))",
+        "creaky = clamp(6 * size - 0.6, 0, 1)",
+        "seconds = if(size < 0.18, between(0.11, 0.17), if(size < 0.7, between(0.9, 1.6), between(0.45, 0.8)))",
+        "frames = whole(seconds * samples)",
+        "life = frames",
+        "ring_length = 5 - 3.4 * clamp((size - 0.35) / 0.5, 0, 1)",
+        "loud = between(0.65, 1) * (1 + 0.4 * size)",
+        "rest = seconds * between(0.5, 1.2) + between(0.2, 0.9) * slowness",
+        { "when": "between(0, 1) > keen", "do": ["rest += between(1.5, 7)"] },
+        "again after frames + whole(rest * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "beat = turn(phase(clicks * (0.9 + 0.2 * along) / samples))",
+        "left_over = max(1 - ring_length * beat, 0)",
+        "click = min(beat * 14, 1) * left_over * left_over",
+        "shape = ease(min(6 * along, 1)) * ease(min(5 * (1 - along), 1))",
+        "throat = phase(pitch * (0.93 + 0.1 * along) / samples)",
+        "voice = sine(throat) + creaky * (0.3 * sine(throat, 2) + 0.12 * sine(throat, 3))",
+        "out = loud * shape * (1 - creaky + 2.2 * creaky * click) * voice * clamp(count - index, 0, 1) * ears"
+      ]
+    }
+  }
+}

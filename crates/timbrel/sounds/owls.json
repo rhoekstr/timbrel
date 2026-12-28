@@ -1,0 +1,119 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "owls",
+  "about": "Two owls at night. One calls, and now and then the other answers from across the valley.",
+  "settings": {
+    "kind": {
+      "from": 0,
+      "to": 2,
+      "usual": 0,
+      "at_once": true,
+      "about": "0 is a great horned owl, 1 a barred owl and 2 a small saw-whet owl."
+    },
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From a call about every 40 seconds to one every 5."
+    }
+  },
+  "tables": {
+    "usual_hertz": [320, 415, 1100],
+    "droops": [0.03, 0.09, 0],
+    "hoots": [
+      0.42,
+      0.16,
+      0.16,
+      0.5,
+      0.45,
+      0,
+      0,
+      0,
+      0.18,
+      0.3,
+      0.2,
+      0.42,
+      0.55,
+      0,
+      0,
+      0,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0,
+      0
+    ],
+    "rests": [
+      0.28,
+      0.1,
+      0.32,
+      0.36,
+      0,
+      0,
+      0,
+      0,
+      0.14,
+      0.2,
+      0.12,
+      0.13,
+      0,
+      0,
+      0,
+      0,
+      0.38,
+      0.38,
+      0.38,
+      0.38,
+      0.38,
+      0.38,
+      0
+    ]
+  },
+  "start": ["start all owl from stream()"],
+  "play": ["out = pair(0, 0)", "out += owl"],
+  "voices": {
+    "owl": {
+      "room": 2,
+      "start": [
+        "ears = (0.34 - 0.18 * index) * place(0.32 + 0.4 * index)",
+        "own = between(0.97, 1.03) * (1 + 0.16 * index)",
+        "note_at = 0",
+        "species = kind",
+        "tired = 1",
+        "again after (0.5 + 6 * index) * samples"
+      ],
+      "struck": [
+        { "when": "note_at == 0", "do": ["species = kind", "tired = between(0.95, 1)"] },
+        "n = species * 8 + note_at",
+        "frames = whole(hoots[n] * between(0.95, 1.06) * samples)",
+        "life = frames",
+        "turns = usual_hertz[species] * own * tired / samples",
+        "droop = droops[species] * if(hoots[n + 1] == 0, 2, 1)",
+        "loud = between(0.85, 1) * if(note_at == 0, 0.7, 1)",
+        "silence = rests[n] * between(0.95, 1.06)",
+        "note_at += 1",
+        {
+          "when": "hoots[n + 1] == 0",
+          "do": [
+            "note_at = 0",
+            "silence = between(0.6, 1.4) * 40 * exp2(-3 * pace) * (1 + 0.7 * index)"
+          ]
+        },
+        "again after frames + whole(silence * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "rise = min(6 * along, 1)",
+        "throat = phase(turns * (0.93 + 0.07 * ease(rise) - droop * along * along))",
+        "shape = ease(rise) * ease(min(2.6 * (1 - along), 1))",
+        "breath = 0.02 * band(noise(), 250, 900)",
+        "out = loud * shape * (sine(throat) + 0.1 * sine(throat, 2) + 0.03 * sine(throat, 3) + breath) * ears"
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS, USUAL_LAYERS};
+use timbrel::{BLOCK_FRAMES, Command, Engine, MAX_PENDING_COMMANDS};
 
 /// What a sound is called, and its settings.
 type Sound = (&'static str, &'static [(&'static str, f32)]);
@@ -17,6 +17,9 @@ const INSTRUMENTS: [&str; 2] = [
     include_str!("../../../docs/sounds/thumb_piano.json"),
 ];
 
+/// How many layers play.
+const IN_USE: usize = 16;
+
 const BLOCKS: usize = 2_500;
 const RUNS: usize = 5;
 
@@ -25,13 +28,13 @@ type Change = fn(usize) -> Command<'static>;
 
 /// What changes nothing in the sound itself.
 fn new_level(index: usize) -> Command<'static> {
-    Command::SetLevel { layer: index % USUAL_LAYERS, level: 0.1 }
+    Command::SetLevel { layer: index % IN_USE, level: 0.1 }
 }
 
 /// What does, for one sound after another.
 fn new_intensity(index: usize) -> Command<'static> {
-    let value = if index / USUAL_LAYERS % 2 == 0 { 0.9 } else { 1.0 };
-    Command::Set { layer: index % USUAL_LAYERS, setting: "intensity", value }
+    let value = if index / IN_USE % 2 == 0 { 0.9 } else { 1.0 };
+    Command::Set { layer: index % IN_USE, setting: "intensity", value }
 }
 
 /// What does so for all of them at once.
@@ -42,10 +45,10 @@ fn new_key(index: usize) -> Command<'static> {
 /// And a note, long enough that every voice is soon in use. Each falls on a frame of its own.
 fn new_note(index: usize) -> Command<'static> {
     let hertz = 110.0 * (1 + index % 13) as f32;
-    Command::PlayNote { layer: index % USUAL_LAYERS, hertz, force: 0.7, seconds: 10.0 }
+    Command::PlayNote { layer: index % IN_USE, hertz, force: 0.7, seconds: 10.0 }
 }
 
-/// Times 16 layers, with as many commands in each block as there can be if there is a `change`.
+/// Times 16 layers in use, with as many commands in each block as there can be if there is a `change`.
 /// If `is_placed`, each one is off to a side, far away and echoing.
 fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_placed: bool) {
     let mut fastest = vec![u128::MAX; BLOCKS];
@@ -55,7 +58,7 @@ fn measure(name: &str, (sound, settings): Sound, change: Option<Change>, is_plac
         for file in INSTRUMENTS {
             engine.add_sound(file.as_bytes()).expect("the file is valid");
         }
-        for layer in 0..USUAL_LAYERS {
+        for layer in 0..IN_USE {
             engine
                 .schedule(0, Command::Start { layer, sound, settings, level: 0.1 })
                 .expect("the start is valid");
@@ -106,6 +109,12 @@ fn main() {
         "strings",
         &[("tune", 1.0), ("tempo", 200.0), ("melody", 1.0), ("touch", 1.0), ("timing", 1.0)],
     );
+    let thunder: Sound = ("thunder", &[("pace", 1.0), ("nearness", 1.0)]);
+    let birds: Sound = ("birds", &[("count", 12.0), ("pace", 1.0)]);
+    let frogs: Sound = ("frogs", &[("count", 16.0), ("size", 1.0)]);
+    let owls: Sound = ("owls", &[("pace", 1.0)]);
+    let loons: Sound = ("loons", &[("pace", 1.0), ("laughter", 1.0)]);
+    let cicadas: Sound = ("cicadas", &[("count", 12.0), ("heat", 1.0)]);
     let organ: Sound = ("small_organ", &[]);
     let thumb_piano: Sound = ("thumb_piano", &[]);
     measure("16 noises", noise, None, false);
@@ -122,6 +131,12 @@ fn main() {
     measure("16 drones", drone, None, false);
     measure("16 sets of bowls", bowls, None, false);
     measure("16 sets of strings", strings, None, false);
+    measure("16 storms", thunder, None, false);
+    measure("16 choirs of 12 birds", birds, None, false);
+    measure("16 ponds of 16 frogs", frogs, None, false);
+    measure("16 pairs of owls", owls, None, false);
+    measure("16 lakes of loons", loons, None, false);
+    measure("16 trees of 12 cicadas", cicadas, None, false);
     measure("16 noises, all placed", noise, None, true);
     measure("16 fields of 24 crickets, all placed", crickets, None, true);
     measure("16 streams, all placed", stream, None, true);

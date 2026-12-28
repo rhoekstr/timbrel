@@ -2,7 +2,7 @@
 
 /// SplitMix64: 64 bits of state, and no repeat for 2^64 draws.
 ///
-/// A 32-bit generator shared by sixteen stereo layers would repeat in under an hour.
+/// A 32-bit generator shared by 32 stereo layers would repeat in under half an hour.
 #[derive(Clone)]
 pub(crate) struct Random {
     state: u64,

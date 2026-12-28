@@ -71,7 +71,7 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
 @pytest.mark.parametrize(
     ("command", "reason"),
     [
-        (lambda engine: engine.stop(16), "layer must be"),
+        (lambda engine: engine.stop(32), "layer must be"),
         (lambda engine: engine.stop(-1), "layer must be"),
         (lambda engine: engine.stop(0, at=-1), "at must be"),
         (lambda engine: engine.set_level(0, 1.5), "level must be"),
@@ -82,7 +82,7 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.set_space(-1), "space must be from 0 to 1"),
         (lambda engine: engine.set_key(12), "key must be from 0 to 11"),
         (lambda engine: engine.set_scale(4), "scale must be from 0 to 3"),
-        (lambda engine: engine.start(0, "thunder", level=1), "no sound called .thunder."),
+        (lambda engine: engine.start(0, "kazoo", level=1), "no sound called .kazoo."),
         (lambda engine: engine.start(0, "rain", hue=1, level=1), "rain has no hue"),
         (lambda engine: engine.set(0, "loop", 601), "loop must be from 0 to 600"),
     ],

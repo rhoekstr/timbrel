@@ -153,6 +153,23 @@ Formulas take longer to work out than plain Rust would, and Robert accepted that
 
 **Gate:** the PRD's phase 1 table, with the changes above.
 
+## Phase 1c: more of nature
+
+Robert asked on December 28 for more sounds of nature and more instruments, before the songs of phase 2. The first six are thunder, birds, frogs, owls, loons and cicadas. Each is a file like the others, and the engine learned nothing new for them. An engine now has 32 layers, so that they can all play at once.
+
+They were measured against recordings in the public domain: the thunder, robins, dawn chorus, chorus frogs and loons of the [sound library of Yellowstone](https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm), by the U.S. National Park Service, a storm in the Rocky Mountains from the same service, and [a cicada](https://commons.wikimedia.org/wiki/File:Cicada-20200619.wav) under CC0. No owl was measured: the pitches and rhythms come from general descriptions of each kind.
+
+| Sound | What it does |
+| --- | --- |
+| Thunder | Most of its power is between 40 and 640 Hz, as in the recordings. It surges and sinks for 8 to 20 seconds, and near thunder cracks first |
+| Birds | Five kinds, from a robin's phrases to a quick trill. Each bird has six phrases of its own, and comes back to them |
+| Frogs | Peepers whistle near 3,000 Hz. Chorus frogs creak about 13 times a second, faster toward the end, as in the recording. Bullfrogs are low |
+| Owls | A great horned, a barred and a saw-whet owl, with the rhythm of each |
+| Loons | A wail leaps from about 900 to 1,250 Hz, and a laugh trembles ten times a second |
+| Cicadas | A buzz in two bands, near 4,700 and 7,000 Hz, that swells and runs down |
+
+**Listen:** Robert says keep, change or drop for each.
+
 ## Phase 1b: loop or vary
 
 Robert asked on December 27 to go on with the library, before his verdicts on the ten sounds. So this phase came ahead of step 1.4.
@@ -179,11 +196,12 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 133 KB | 466 KB |
+| All of it | 137 KB | 663 KB |
 | The echo | 1 KB | 127 KB |
-| Each of the 16 layers | 0 | 12 KB |
+| Each of the 32 layers | 0 | 12 KB |
 | Room for each of the 32 sounds | 0 | 3 KB |
 | The files of the drone, chimes and strings | 2 KB | 0 |
+| The files of the six animals | 4 KB | 0 |
 | Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
 | Being built for speed, not size | 26 KB | 0 |
@@ -191,13 +209,13 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 **It works out four numbers at once** with SIMD, a part of WebAssembly that every major browser has had since March 2023. That adds 6 KB, and makes drones and strings nearly twice as fast.
 
-A page also needs room for the file that is being read and for work in progress. With those, all of it takes 704 KB of a page's memory, and the small one 320.
+A page also needs room for the file that is being read and for work in progress. With those, all of it takes 896 KB of a page's memory, and the small one 320.
 
 Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
 
 1. **What comes next stays outside the engine.** Notes, MusicXML, recordings and voices each get a crate of their own, and a web module of their own that a page loads only if it wants it. They may send commands and add sound files, as any app can. The engine never depends on them. This holds from the next phase on.
-2. **An app chooses its parts when it builds.** Done: `echo`, `scenes`, `noises`, `nature` and `music` are Cargo features, all on unless switched off. An app with its own sounds can leave ours out.
-3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 16 and 32 if it says nothing.
+2. **An app chooses its parts when it builds.** Done: `echo`, `scenes`, `noises`, `weather`, `animals` and `music` are Cargo features, all on unless switched off. An app with its own sounds can leave ours out.
+3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 32 of each if it says nothing.
 4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
 
 Every push builds the small one, holds it to 95 KB to download and 320 KB of memory, and compares its samples with the full one.

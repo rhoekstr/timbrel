@@ -28,7 +28,7 @@ struct Pending {
 /// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
 /// sounds do not fit at all, but room for as many as an app uses is enough for any of ours.
 ///
-/// All of its memory is inside it from the start: about 460 kilobytes, of which each layer takes
+/// All of its memory is inside it from the start: about 660 kilobytes, of which each layer takes
 /// 12 and each sound 3. While a program makes one, two or three copies can be on the stack, even
 /// on the way into a box, and a Windows program starts with a stack of only a megabyte. So let the
 /// compiler make it, and put it straight into a box:

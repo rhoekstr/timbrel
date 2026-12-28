@@ -13,9 +13,10 @@ workspace = true
 
 # The help of the crate, in src/lib.rs, says what each brings.
 [features]
-default = ["echo", "scenes", "noises", "nature", "music"]
+default = ["echo", "scenes", "noises", "weather", "animals", "music"]
 echo = []
 scenes = []
 noises = []
-nature = []
+weather = []
+animals = []
 music = []

@@ -1,0 +1,80 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "birds",
+  "about": "Birds in the morning. Each has its own songs, made of a few phrases that it comes back to.",
+  "settings": {
+    "count": { "from": 1, "to": 12, "usual": 5, "about": "How many. A part of one is a softer bird." },
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "at_once": true,
+      "about": "From a song now and then to a dawn chorus. Each bird follows a change after its next song."
+    }
+  },
+  "tables": {
+    "usual_hertz": [2700, 4600, 3700, 5300, 520],
+    "reach": [0.32, 0.6, 0.05, 0.45, 0.1],
+    "shortest": [0.15, 0.06, 0.32, 0.045, 0.35],
+    "gaps": [0.1, 0.045, 0.11, 0.022, 0.3],
+    "fewest": [4, 6, 2, 13, 3],
+    "same": [0.15, 0.55, 0.4, 0.93, 0.6],
+    "buzz": [0.03, 0.01, 0, 0.02, 0],
+    "loudnesses": [1, 0.8, 0.75, 0.65, 0.5]
+  },
+  "start": ["start all bird from stream()"],
+  "play": ["out = pair(0, 0)", "out += bird"],
+  "voices": {
+    "bird": {
+      "room": 12,
+      "rows": { "first": 6, "climb": 6, "arch": 6, "long": 6 },
+      "start": [
+        "kind = index % 5",
+        "nearness = 1 / (1 + 0.28 * index)",
+        "ears = 0.2 * loudnesses[kind] * nearness * between(0.75, 1) * place(between(0.05, 0.95))",
+        "own = usual_hertz[kind] * between(0.93, 1.07)",
+        {
+          "repeat": 6,
+          "as": "n",
+          "do": [
+            "first[n] = own * exp2(reach[kind] * between(-0.5, 0.5))",
+            "climb[n] = reach[kind] * between(-0.45, 0.45)",
+            "arch[n] = reach[kind] * between(-0.3, 0.3)",
+            "long[n] = shortest[kind] * between(1, 2)"
+          ]
+        },
+        "phrase = 0",
+        "notes_left = whole(between(fewest[kind], 2 * fewest[kind]))",
+        "again after between(0, 5) * samples"
+      ],
+      "struck": [
+        { "when": "between(0, 1) > same[kind]", "do": ["phrase = whole(between(0, 5.99))"] },
+        "frames = whole(long[phrase] * between(0.95, 1.05) * samples)",
+        "life = frames",
+        "turns = first[phrase] * between(0.995, 1.005) / samples",
+        "rises = climb[phrase]",
+        "bows = arch[phrase]",
+        "shake = buzz[kind] * between(0, 1)",
+        "loud = between(0.6, 1)",
+        "silence = gaps[kind] * between(0.7, 1.4)",
+        "notes_left += -1",
+        {
+          "when": "notes_left <= 0",
+          "do": [
+            "notes_left = whole(between(fewest[kind], 2 * fewest[kind]))",
+            "phrase = whole(between(0, 5.99))",
+            "silence = between(0.6, 1.6) * 24 * exp2(-4.4 * pace)"
+          ]
+        },
+        "again after frames + whole(silence * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "bend = 1 + rises * along + 4 * bows * along * (1 - along) + shake * sine(phase(38 / samples))",
+        "whistle = phase(turns * bend)",
+        "shape = ease(min(7 * along, 1)) * ease(min(3.5 * (1 - along), 1))",
+        "out = loud * shape * (sine(whistle) + 0.06 * sine(whistle, 2)) * clamp(count - index, 0, 1) * ears"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-//! Leaves each of the eleven sounds on for a night, and checks that the last hour is as good as
+//! Leaves each of the seventeen sounds on for a night, and checks that the last hour is as good as
 //! the first. The test tone and the plain noise are left out. Loops play a thousand rounds.
 //!
 //! This takes minutes, so it runs every night and not on every push. To run it yourself:
@@ -44,7 +44,7 @@ impl Ear {
             self.before = [self.before[1], sample];
             power += f64::from(sample).powi(2);
         }
-        // Silence between chimes may repeat.
+        // Silence between chimes or calls may repeat.
         let is_silent = block.iter().all(|sample| sample.abs() <= 1e-5);
         assert!(is_silent || self.blocks_heard.insert(hasher.finish()), "hour {hour} repeats");
         power
@@ -144,6 +144,12 @@ nights! {
     fan: sound("fan", &[("speed", 0.5)]), 0.5;
     drone: sound("drone", &[("warmth", 0.4), ("movement", 0.5)]), 1.0;
     chimes: sound("chimes", &[("pace", 0.5), ("size", 0.2)]), 2.0;
+    thunder: sound("thunder", &[("pace", 0.4), ("nearness", 0.4)]), 3.0;
+    birds: sound("birds", &[("count", 5.0), ("pace", 0.5)]), 1.0;
+    frogs: sound("frogs", &[("count", 7.0), ("size", 0.35)]), 1.5;
+    owls: sound("owls", &[("kind", 0.0), ("pace", 0.4)]), 1.0;
+    loons: sound("loons", &[("pace", 0.4), ("laughter", 0.3)]), 2.0;
+    cicadas: sound("cicadas", &[("count", 5.0), ("heat", 0.6)]), 1.0;
 }
 
 /// They play the same tune all night, so only their loudness is checked, and that no block is

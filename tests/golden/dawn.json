@@ -1,0 +1,22 @@
+{
+  "about": "A storm that moves off, and the animals that it wakes, with changing settings.",
+  "seed": 7,
+  "commands": [
+    { "at": 0, "do": "start", "layer": 0, "sound": "thunder", "pace": 1, "nearness": 1, "level": 0.8 },
+    { "at": 1001, "do": "start", "layer": 1, "sound": "birds", "count": 7, "pace": 0.8, "level": 0.7 },
+    { "at": 2003, "do": "start", "layer": 2, "sound": "frogs", "count": 5, "size": 0.35, "level": 0.6 },
+    { "at": 3005, "do": "start", "layer": 3, "sound": "owls", "pace": 1, "kind": 0, "level": 0.6 },
+    { "at": 4007, "do": "start", "layer": 4, "sound": "loons", "pace": 1, "laughter": 0.5, "level": 0.6 },
+    { "at": 5009, "do": "start", "layer": 5, "sound": "cicadas", "count": 4, "heat": 0.7, "level": 0.6 },
+    { "at": 120001, "do": "set", "layer": 0, "setting": "nearness", "value": 0.2 },
+    { "at": 130000, "do": "set", "layer": 2, "setting": "size", "value": 1 },
+    { "at": 150000, "do": "set", "layer": 3, "setting": "kind", "value": 1 },
+    { "at": 200000, "do": "set", "layer": 4, "setting": "pan", "value": -0.6 },
+    { "at": 240000, "do": "set", "layer": 1, "setting": "count", "value": 12 },
+    { "at": 260000, "do": "set", "layer": 2, "setting": "size", "value": 0 },
+    { "at": 300000, "do": "set", "layer": 3, "setting": "kind", "value": 2 },
+    { "at": 320000, "do": "set", "layer": 5, "setting": "count", "value": 12 },
+    { "at": 340000, "do": "set", "layer": 4, "setting": "distance", "value": 0.5 }
+  ],
+  "blocks_to_sha256": { "3750": "0939c7129e0a9fa13b26dc01686337f85b399b142cbe7c4e08366aa9a88f62a8", "337500": "a95e051a70cdf4666c8723969fc78bb3d1e6478d355938d55c0a4a041c711bdc" }
+}

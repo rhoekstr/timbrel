@@ -1,0 +1,72 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "loons",
+  "about": "Loons on a lake: long wails that leap up and fall back, and a laugh that trembles.",
+  "settings": {
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From a call about every 40 seconds to one every 5."
+    },
+    "laughter": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.3,
+      "at_once": true,
+      "about": "How many of the calls are laughs, from none to all."
+    }
+  },
+  "start": ["start all loon from stream()"],
+  "play": ["out = pair(0, 0)", "out += loon"],
+  "voices": {
+    "loon": {
+      "room": 3,
+      "start": [
+        "ears = 0.24 / (1 + 0.8 * index) * place(0.3 + 0.25 * index)",
+        "own = between(0.96, 1.05)",
+        "notes_left = 0",
+        "notes = 1",
+        "laughs = 0",
+        "loud = 0",
+        "low = 1000",
+        "high = 1250",
+        "again after (0.5 + 5 * index) * samples"
+      ],
+      "struck": [
+        {
+          "when": "notes_left == 0",
+          "do": [
+            "laughs = between(0, 1) < laughter",
+            "notes = if(laughs, 1, whole(between(1, 3.99)))",
+            "notes_left = notes",
+            "loud = between(0.6, 1)"
+          ]
+        },
+        "is_middle = notes_left < notes and (notes_left > 1 or notes == 2)",
+        "low = own * if(laughs, 1000, if(is_middle, 1240, 880))",
+        "high = own * if(laughs, 1330, if(is_middle, 1490, 1250)) * between(0.99, 1.01)",
+        "seconds = if(laughs, between(0.8, 2), between(0.65, 1.3))",
+        "frames = whole(seconds * samples)",
+        "life = frames",
+        "notes_left += -1",
+        "silence = 0.03",
+        {
+          "when": "notes_left == 0",
+          "do": ["silence = between(0.6, 1.4) * 40 * exp2(-3 * pace) * (1 + 0.6 * index)"]
+        },
+        "again after frames + whole(silence * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "leap = ease(min(along * seconds / 0.14, 1))",
+        "tremble = sine(phase(10.5 / samples))",
+        "glides = low + (high - low) * leap - 0.05 * high * along * along * along",
+        "wail = phase(glides * (1 + laughs * 0.075 * tremble) / samples)",
+        "shape = ease(min(along * seconds / 0.09, 1)) * ease(min(3 * (1 - along), 1))",
+        "out = loud * shape * (1 - 0.35 * laughs * (1 - tremble)) * (sine(wail) + 0.09 * sine(wail, 2) + 0.02 * sine(wail, 3)) * ears"
+      ]
+    }
+  }
+}

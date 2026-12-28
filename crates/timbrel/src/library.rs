@@ -15,25 +15,25 @@ const USUAL_NUMBERS: usize = 80;
 /// reads files of the same kind, and can do all that these can. The engine adds one the first
 /// time that it is started.
 ///
-/// The features `noises`, `nature` and `music` decide which of them there are.
+/// The features `noises`, `weather`, `animals` and `music` decide which of them there are.
 pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     #[cfg(feature = "noises")]
     ("tone", include_str!("../sounds/tone.json")),
     #[cfg(feature = "noises")]
     ("noise", include_str!("../sounds/noise.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "weather")]
     ("rain", include_str!("../sounds/rain.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "animals")]
     ("crickets", include_str!("../sounds/crickets.json")),
     #[cfg(feature = "noises")]
     ("brown_noise", include_str!("../sounds/brown_noise.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "weather")]
     ("wind", include_str!("../sounds/wind.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "weather")]
     ("surf", include_str!("../sounds/surf.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "weather")]
     ("stream", include_str!("../sounds/stream.json")),
-    #[cfg(feature = "nature")]
+    #[cfg(feature = "weather")]
     ("fire", include_str!("../sounds/fire.json")),
     #[cfg(feature = "noises")]
     ("fan", include_str!("../sounds/fan.json")),
@@ -43,6 +43,18 @@ pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     ("chimes", include_str!("../sounds/chimes.json")),
     #[cfg(feature = "music")]
     ("strings", include_str!("../sounds/strings.json")),
+    #[cfg(feature = "weather")]
+    ("thunder", include_str!("../sounds/thunder.json")),
+    #[cfg(feature = "animals")]
+    ("birds", include_str!("../sounds/birds.json")),
+    #[cfg(feature = "animals")]
+    ("frogs", include_str!("../sounds/frogs.json")),
+    #[cfg(feature = "animals")]
+    ("owls", include_str!("../sounds/owls.json")),
+    #[cfg(feature = "animals")]
+    ("loons", include_str!("../sounds/loons.json")),
+    #[cfg(feature = "animals")]
+    ("cicadas", include_str!("../sounds/cicadas.json")),
 ];
 
 /// Why a sound is kept.
@@ -171,7 +183,7 @@ impl<const SOUNDS: usize> Library<SOUNDS> {
     }
 }
 
-#[cfg(all(test, feature = "nature", feature = "music"))]
+#[cfg(all(test, feature = "weather", feature = "music"))]
 mod tests {
     use super::*;
 
@@ -179,15 +191,15 @@ mod tests {
     #[test]
     fn a_sound_is_only_forgotten_when_another_needs_its_room() {
         let mut library = Library::<6>::new();
-        let nature = ["rain", "crickets", "wind", "surf", "stream", "fire"];
+        let weather = ["rain", "thunder", "wind", "surf", "stream", "fire"];
         let add = |library: &mut Library<6>, name| {
             let (_, file) = BUILT_IN_SOUNDS.iter().find(|(known, _)| *known == name).unwrap();
             library.add(file.as_bytes(), Origin::BuiltIn, 0).unwrap()
         };
-        for name in nature {
+        for name in weather {
             add(&mut library, name);
         }
-        assert!(nature.iter().all(|name| library.find(name).is_some()));
+        assert!(weather.iter().all(|name| library.find(name).is_some()));
         add(&mut library, "strings");
         assert!(library.find("strings").is_some() && library.find("rain").is_none());
     }

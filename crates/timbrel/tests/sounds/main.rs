@@ -1,5 +1,6 @@
 //! What each sound and the mixer promise. Whether it sounds real is for people to judge.
 
+mod animals;
 mod brown_noise;
 mod chimes;
 #[path = "../common/mod.rs"]
@@ -14,6 +15,7 @@ mod rain;
 mod stream;
 mod strings;
 mod surf;
+mod thunder;
 mod wind;
 
 use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};

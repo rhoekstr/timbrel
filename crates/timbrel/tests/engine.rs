@@ -333,7 +333,7 @@ fn names_that_mean_nothing_are_refused() {
     assert_eq!(refusal(set(0, "intensity")), "tone has no intensity");
     // It repeats already, and two rounds that are out of step could cancel each other.
     assert_eq!(refusal(set(0, "loop")), "tone has no loop");
-    assert_eq!(refusal(start(1, ("thunder", &[]), 1.0)), "there is no sound called \"thunder\"");
+    assert_eq!(refusal(start(1, ("kazoo", &[]), 1.0)), "there is no sound called \"kazoo\"");
     assert_eq!(refusal(start(1, ("noise", &[("pan", 0.0)]), 1.0)), "noise has no pan");
     let long = "a name that goes on for much longer than any sound has";
     assert_eq!(refusal(start(1, (long, &[]), 1.0)).len(), 26 + 32 + 1);

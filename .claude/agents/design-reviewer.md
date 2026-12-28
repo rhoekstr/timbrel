@@ -42,7 +42,7 @@ You review how the Timbrel console looks and feels to use. You look at the real 
 - **Order:** the eye goes first to Play, then the screens, then the dials.
 - **Consistency:** the same action has the same control, size, wording and lighting everywhere.
 - **Touch and reading:** targets are at least 44 pixels on a phone, words are at least 12 pixels, and text contrast is at least 4.5 to 1.
-- **Room to grow:** it still works with sixteen sounds, one for each layer. Try it by adding copies in the browser.
+- **Room to grow:** it still works with 32 sounds, one for each layer. Try it by adding copies in the browser.
 
 ## Report
 

@@ -1,6 +1,6 @@
 //! Makes sound from code instead of playing recordings.
 //!
-//! An [`Engine`] has 16 layers unless you ask for another number, and each plays one sound. Every
+//! An [`Engine`] has 32 layers unless you ask for another number, and each plays one sound. Every
 //! sound has a level, a place from left to right and near to far, and a share of one echo. It can
 //! go on without ever repeating, or loop. Sounds that play notes share one key and one scale.
 //!
@@ -38,7 +38,7 @@
 //! [dependencies.timbrel]
 //! git = "https://github.com/rhoekstr/timbrel"
 //! default-features = false
-//! features = ["nature"]
+//! features = ["weather"]
 //! ```
 //!
 //! | Feature | What it brings |
@@ -46,7 +46,8 @@
 //! | `echo` | The echo, which is 127 kilobytes of memory. Without it, `echo` and `SetSpace` are still accepted but nothing echoes, and distant sounds are only softer and duller |
 //! | `scenes` | `Engine::open_scene` |
 //! | `noises` | The sounds `tone`, `noise`, `brown_noise` and `fan` |
-//! | `nature` | `rain`, `crickets`, `wind`, `surf`, `stream` and `fire` |
+//! | `weather` | `rain`, `thunder`, `wind`, `surf`, `stream` and `fire` |
+//! | `animals` | `crickets`, `birds`, `frogs`, `owls`, `loons` and `cicadas` |
 //! | `music` | `drone`, `chimes` and `strings` |
 //!
 //! The type of the engine says how much it has room for. This one has 4 layers and keeps 6 sounds
@@ -101,7 +102,7 @@ pub const SAMPLE_RATE: u32 = 48_000;
 pub const BLOCK_FRAMES: usize = 128;
 
 /// How many layers can sound at once, unless the type of the [`Engine`] says otherwise.
-pub const USUAL_LAYERS: usize = 16;
+pub const USUAL_LAYERS: usize = 32;
 
 /// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;
