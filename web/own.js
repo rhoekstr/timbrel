@@ -2,7 +2,7 @@
 import { SOUNDS, level, percent } from "./sounds.js";
 
 /** The last layer, far from those that new sounds of Timbrel will take. */
-const OWN_LAYER = 15;
+const OWN_LAYER = 31;
 
 /** What the box holds at first. docs/SOUNDS.md explains it line by line. */
 export const FIRST_SOUND = `{

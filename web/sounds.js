@@ -19,6 +19,7 @@ const oneOf = (names) => ({
 const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const SCALES = ["Major", "Minor", "Hirajoshi", "Slendro"];
 const TUNES = ["Porch", "Rowboat", "Stars", "Walk"];
+const OWLS = ["Great horned", "Barred", "Saw-whet"];
 
 /**
  * Where a sound is in the mix, and whether it repeats. Every sound has these, except any it
@@ -216,6 +217,66 @@ export const SOUNDS = [
       { name: "touch", label: "Touch", ends: ["Even", "Lively"], value: 0.4, show: percent },
       { name: "timing", label: "Timing", ends: ["Exact", "Loose"], value: 0.5, show: percent },
       level(0.7),
+    ],
+  },
+  {
+    name: "thunder",
+    label: "Thunder",
+    switchStyle: "blade",
+    settings: [
+      { name: "pace", label: "Pace", ends: ["Now and then", "Often"], value: 0.4, show: percent },
+      { name: "nearness", label: "Nearness", ends: ["Far off", "Overhead"], value: 0.4, show: percent },
+      level(0.8),
+    ],
+  },
+  {
+    name: "birds",
+    label: "Birds",
+    switchStyle: "cuckoo",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "12"], value: 5, show: String, ...wholeNumbers(1, 12) },
+      { name: "pace", label: "Pace", ends: ["Now and then", "Dawn"], value: 0.5, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "frogs",
+    label: "Frogs",
+    switchStyle: "clicker",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "16"], value: 7, show: String, ...wholeNumbers(1, 16) },
+      { name: "size", label: "Size", ends: ["Peepers", "Bullfrogs"], value: 0.35, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "owls",
+    label: "Owls",
+    switchStyle: "eyes",
+    settings: [
+      { name: "kind", label: "Kind", value: 0, ...oneOf(OWLS) },
+      { name: "pace", label: "Pace", ends: ["Now and then", "Often"], value: 0.4, show: percent },
+      level(0.5),
+    ],
+  },
+  {
+    name: "loons",
+    label: "Loons",
+    switchStyle: "choke",
+    settings: [
+      { name: "pace", label: "Pace", ends: ["Now and then", "Often"], value: 0.4, show: percent },
+      { name: "laughter", label: "Laughter", ends: ["Wails", "Laughs"], value: 0.3, show: percent },
+      level(0.5),
+    ],
+  },
+  {
+    name: "cicadas",
+    label: "Cicadas",
+    switchStyle: "zipper",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "12"], value: 5, show: String, ...wholeNumbers(1, 12) },
+      { name: "heat", label: "Heat", ends: ["Mild", "Blazing"], value: 0.6, show: percent },
+      level(0.5),
     ],
   },
 ];

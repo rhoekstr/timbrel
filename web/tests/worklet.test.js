@@ -49,7 +49,7 @@ test("problems reach the page, once each", () => {
   play(processor, 128);
   play(processor, 128);
   assert.deepEqual(processor.problems, [
-    "layer must be from 0 to 15",
+    "layer must be from 0 to 31",
     "that layer is busy with another sound, so stop it first",
   ]);
 });

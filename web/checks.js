@@ -18,7 +18,7 @@ export function* renderGolden(bytes, golden, blocks) {
 }
 
 /** The test pieces in tests/golden, which the build puts beside the page. */
-export const GOLDENS = ["camp", "mix", "night", "notes", "plumbing", "porch", "rain", "shore", "tunes"];
+export const GOLDENS = ["camp", "dawn", "mix", "night", "notes", "plumbing", "porch", "rain", "shore", "tunes"];
 
 /** Whether this browser gives the golden fingerprint, using the shortest one on file. */
 export async function matchesGolden(bytes, golden) {
@@ -33,7 +33,7 @@ export async function matchesGolden(bytes, golden) {
 const BLOCKS_BETWEEN_PAUSES = 500;
 
 /**
- * Times every block of a minute of sixteen sets of strings, the heaviest sound so far, in
+ * Times every block of a minute of 32 sets of strings, the heaviest sound so far, in
  * milliseconds. A block has 2.67. They loop, so half the time each one plays two rounds.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block

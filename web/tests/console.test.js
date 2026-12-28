@@ -69,7 +69,7 @@ from timbrel import Engine
 
 engine = Engine(seed=7)
 engine.add_sound(Path("old_fridge.json").read_bytes())
-engine.start(15, "old_fridge", hum=60, rattle=0.4, level=0.5)
+engine.start(31, "old_fridge", hum=60, rattle=0.4, level=0.5)
 sound = engine.render(seconds=10)
 sound.save("timbrel.wav")`,
   );

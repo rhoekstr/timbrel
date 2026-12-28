@@ -8,7 +8,7 @@ import { Engine } from "../engine.js";
 const [small, full] = ["../../target/timbrel-small.wasm", "../dist/timbrel.wasm"].map((path) =>
   readFileSync(new URL(path, import.meta.url)),
 );
-const NATURE = ["rain", "crickets", "wind", "surf", "stream", "fire"];
+const WEATHER = ["rain", "thunder", "wind", "surf", "stream", "fire"];
 
 test("it plays the very same samples as the full engine", () => {
   const engines = [new Engine(small, 7), new Engine(full, 7)];
@@ -18,7 +18,7 @@ test("it plays the very same samples as the full engine", () => {
   for (let turn = 0; turn < 6; turn++) {
     const at = turn * 192_000;
     for (let layer = 0; layer < 4; layer++) {
-      send({ at, do: "start", layer, sound: NATURE[(turn + layer) % 6], level: 0.4 });
+      send({ at, do: "start", layer, sound: WEATHER[(turn + layer) % 6], level: 0.4 });
       send({ at: at + 9, do: "set", layer, setting: "pan", value: layer / 2 - 0.75 });
       send({ at: at + 1_000, do: "set_level", layer, level: 0.6 });
       send({ at: at + 100_000, do: "stop", layer });

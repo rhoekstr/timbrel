@@ -245,8 +245,9 @@ function addBox(sound, index) {
   module.setAttribute("aria-labelledby", title.id);
   showDials(module, sound);
 
-  // More small knobs than two rows hold.
-  module.classList.toggle("tall", module.querySelector(".mix").children.length > 4);
+  // More small knobs than two rows hold beside that many faders.
+  const [faders, knobs] = [".dials", ".mix"].map((dials) => module.querySelector(dials).children.length);
+  module.classList.toggle("tall", faders > 2 && knobs > 4);
   const power = module.querySelector("input");
   power.setAttribute("aria-label", label);
   power.classList.add(switchStyle);

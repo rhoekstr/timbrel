@@ -6,11 +6,13 @@
  *   flipper      starts and stops the whole desk
  *   switch       turns one sound on or off: a lever, a rocker, a latch, a chain, a breaker,
  *                a vane, a float, a spigot, a burner, a rotor, a stomp button,
- *                a bell, a tuning peg or a jack
+ *                a bell, a tuning peg, a knife switch, a cuckoo's door, a tin clicker,
+ *                an owl's eyes, a choke, a zipper or a jack
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
- *                and scale of the whole mix. It also picks the tune and tempo of the strings
+ *                and scale of the whole mix. It also picks the tune and tempo of the strings,
+ *                and the kind of owl
  *   slide        changes what a screen shows, never the sound
  *   push button  does one thing, once
  *   key          plays one note
@@ -1187,6 +1189,257 @@ details.panel {
   transform: rotate(90deg);
 }
 
+/* A knife switch, from the wall of a mad laboratory. On, its blade is down between the clips. */
+.blade {
+  width: 3.2rem;
+  height: 4.25rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    radial-gradient(circle at 0.45rem 0.45rem, #d8d4c8 0.13rem, #0000 0.16rem),
+    radial-gradient(circle at calc(100% - 0.45rem) 0.45rem, #d8d4c8 0.13rem, #0000 0.16rem),
+    linear-gradient(90deg, #7a4a12, #ffd97a 45%, #a86a1e) 50% 0.55rem / 1.3rem 0.75rem no-repeat,
+    linear-gradient(90deg, #7a4a12, #ffd97a 45%, #a86a1e) 50% calc(100% - 0.35rem) / 1.3rem 0.75rem no-repeat,
+    linear-gradient(150deg, #57524a, #26211c 75%);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff40;
+}
+
+/* The blade is copper, up to a red grip. It hangs from the clip at the bottom, and shortens as it leans out. */
+.blade::before {
+  bottom: 0.55rem;
+  left: calc(50% - 0.3rem);
+  width: 0.6rem;
+  height: 3.6rem;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: linear-gradient(#ff7a4a, #a8281a 1.15rem, var(--edge) 0 1.25rem, #0000 0), linear-gradient(90deg, #8a4a22, #ffc08a 40%, #a85a2a);
+  box-shadow: 0.15rem 0.15rem 0.2rem #00000090;
+  transform: rotate(38deg) scaleY(0.8);
+  transform-origin: 50% 100%;
+  transition: transform 140ms ease-in;
+}
+
+.blade:checked::before {
+  transform: none;
+}
+
+/* A cuckoo clock's little door. On, it is open and the bird is out. */
+.cuckoo {
+  width: 3.4rem;
+  height: 4rem;
+  background:
+    linear-gradient(#0000 1.4rem, #2a160a 0) 50% 0 / 2.9rem 100% no-repeat,
+    linear-gradient(#a4552a, #6b2f14);
+  clip-path: polygon(50% 0, 100% 34%, 92% 38%, 92% 100%, 8% 100%, 8% 38%, 0 34%);
+}
+
+/* The bird, in the dark behind the door */
+.cuckoo::before {
+  bottom: 0.4rem;
+  left: calc(50% - 0.8rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  background:
+    radial-gradient(circle at 0.95rem 0.5rem, #0d0a08 0.1rem, #0000 0.13rem),
+    linear-gradient(200deg, #0000 40%, #ffb43c 0 60%, #0000 0) 1.2rem 0.45rem / 0.5rem 0.4rem no-repeat,
+    radial-gradient(circle at 0.8rem 0.6rem, #7fd3e8 0.5rem, #0000 0.53rem),
+    radial-gradient(ellipse at 0.7rem 1.3rem, #ff7a4a 0.45rem, #3aa0c4 0.5rem 0.72rem, #0000 0.75rem);
+}
+
+.cuckoo::after {
+  bottom: 0.25rem;
+  left: calc(50% - 1.05rem);
+  box-sizing: border-box;
+  width: 2.1rem;
+  height: 2.15rem;
+  border: 1px solid var(--edge);
+  background:
+    radial-gradient(circle at 80% 52%, #ffd97a 0.13rem, var(--edge) 0.15rem 0.2rem, #0000 0.22rem),
+    repeating-linear-gradient(90deg, #0000 0 0.45rem, #00000050 0.48rem 0.53rem),
+    linear-gradient(#5a9a48, #2f6a2c);
+  transform-origin: 0 50%;
+  transition: transform 180ms ease-out;
+}
+
+.cuckoo:checked::after {
+  transform: scaleX(0.17) skewY(-8deg);
+}
+
+/* A clicker: a tin frog whose back you press in. On, it stays dented and its eyes are lit. */
+.clicker {
+  width: 3.5rem;
+  height: 3.6rem;
+}
+
+.clicker::before {
+  inset: 0.65rem 0.1rem 0;
+  box-sizing: border-box;
+  border: 2px solid var(--edge);
+  border-radius: 48% 48% 42% 42%;
+  background:
+    linear-gradient(#0000 82%, #d4b23c 0 87%, #0000 0),
+    radial-gradient(ellipse at 40% 18%, #d6f58a, #7fc23a 45%, #3f7a22);
+  box-shadow: 0 0.3rem 0.35rem #00000090;
+}
+
+/* Its eyes, and the round spot to press */
+.clicker::after {
+  inset: 0;
+  background:
+    radial-gradient(circle at 0.95rem 0.7rem, #0d0a08 0.16rem, #f4ead2 0.18rem 0.36rem, var(--edge) 0.4rem 0.47rem, #0000 0.5rem),
+    radial-gradient(circle at calc(100% - 0.95rem) 0.7rem, #0d0a08 0.16rem, #f4ead2 0.18rem 0.36rem, var(--edge) 0.4rem 0.47rem, #0000 0.5rem),
+    radial-gradient(circle at 46% 2rem, #ecffb8, #8fd14f 0.5rem, #57902e 0.66rem, #2c5a18 0.7rem 0.75rem, #0000 0.78rem);
+}
+
+.clicker:checked::before {
+  background:
+    linear-gradient(#0000 82%, #d4b23c 0 87%, #0000 0),
+    radial-gradient(ellipse at 40% 18%, #b9e06a, #6fae30 45%, #376c1e);
+  box-shadow: 0 0.1rem 0.15rem #00000090;
+}
+
+.clicker:checked::after {
+  background:
+    radial-gradient(circle at 0.95rem 0.7rem, #0d0a08 0.16rem, #ffd23c 0.18rem 0.36rem, var(--edge) 0.4rem 0.47rem, #0000 0.5rem),
+    radial-gradient(circle at calc(100% - 0.95rem) 0.7rem, #0d0a08 0.16rem, #ffd23c 0.18rem 0.36rem, var(--edge) 0.4rem 0.47rem, #0000 0.5rem),
+    radial-gradient(circle at 54% 2.15rem, #4c8a28, #2f6018 0.45rem, #1d3f0f 0.64rem, #b9e06a 0.7rem 0.74rem, #0000 0.78rem);
+}
+
+/* The two eyes of an owl on a plate of brown enamel. On, they are open. */
+.eyes {
+  width: 3.7rem;
+  height: 3rem;
+  border: 2px solid var(--edge);
+  border-radius: 1rem 1rem 1.4rem 1.4rem;
+  background:
+    linear-gradient(135deg, #0000 45%, #ffb43c 0) calc(50% - 0.2rem) 1.95rem / 0.4rem 0.6rem no-repeat,
+    linear-gradient(225deg, #0000 45%, #d98a1c 0) calc(50% + 0.2rem) 1.95rem / 0.4rem 0.6rem no-repeat,
+    linear-gradient(#8a5a34, #4c2c16);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff40;
+}
+
+.eyes::before,
+.eyes::after {
+  top: 0.45rem;
+  box-sizing: border-box;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background:
+    linear-gradient(#a8744a, #7a4a28 88%, var(--edge) 0) 0 0 / 100% 1.3rem no-repeat,
+    radial-gradient(circle, #0d0a08 0.32rem, #ffd23c 0.36rem 0.5rem, #ff9a2c 0.62rem);
+  box-shadow: 0 0 0 0.12rem #d8b48a;
+  transition: background-position 160ms ease-out;
+}
+
+.eyes::before {
+  left: 0.22rem;
+}
+
+.eyes::after {
+  right: 0.22rem;
+}
+
+.eyes:checked::before,
+.eyes:checked::after {
+  background-position: 0 -1.3rem, 0 0;
+}
+
+/* A choke: the pull knob from the dash of an old boat. On, it is pulled out, and closer. */
+.choke {
+  width: 3.4rem;
+  height: 3.8rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.4rem;
+  background:
+    radial-gradient(circle at 50% 1.15rem, #060504 0.28rem, #55514a 0.3rem, #e9e6dc 0.48rem 0.6rem, #55514a 0.68rem, #0000 0.72rem),
+    repeating-linear-gradient(90deg, #ffffff18 0 1px, #0000 1px 3px),
+    linear-gradient(150deg, #b9b4a8, #6f6b62);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff60;
+}
+
+/* The rod, seen from a little above */
+.choke::before {
+  top: 1.05rem;
+  left: calc(50% - 0.16rem);
+  width: 0.32rem;
+  height: 0;
+  background: linear-gradient(90deg, #6f6b62, #fff 40%, #8d897e);
+  transition: height 160ms ease-out;
+}
+
+.choke::after {
+  top: 0.4rem;
+  left: calc(50% - 0.75rem);
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, #fff, #4a6fd0 22%, #1c2f7a 75%);
+  box-shadow: 0 0.12rem 0.15rem #000000b0;
+  transition: transform 160ms ease-out;
+}
+
+.choke:checked::before {
+  height: 1.3rem;
+}
+
+.choke:checked::after {
+  box-shadow: 0 0.45rem 0.4rem #00000090;
+  transform: translateY(1.3rem) scale(1.18);
+}
+
+/* A zipper on a leather jacket. On, it is open, down to a flash of red lining. */
+.zipper {
+  width: 3.2rem;
+  height: 4.25rem;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: 0.4rem;
+  background:
+    repeating-linear-gradient(#d8d4c8 0 0.12rem, #3a362f 0.13rem 0.22rem) 50% 0 / 0.5rem 100% no-repeat,
+    linear-gradient(90deg, #0000 calc(50% - 0.55rem), #0d0a08 0 calc(50% + 0.55rem), #0000 0),
+    radial-gradient(ellipse at 25% 10%, #55504a, #1f1b18 70%);
+  box-shadow: 0 0.3rem 0.4rem #00000090, inset 0 0.1rem #ffffff30;
+}
+
+/* The lining, between two rows of teeth */
+.zipper::before {
+  top: -0.2rem;
+  left: calc(50% - 0.95rem);
+  width: 1.9rem;
+  height: 3rem;
+  background: repeating-linear-gradient(#d8d4c8 0 0.12rem, #3a362f 0.13rem 0.22rem);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  scale: 1 0;
+  transform-origin: 50% 0;
+  transition: scale 200ms ease-out;
+}
+
+.zipper::after {
+  top: 0.15rem;
+  left: calc(50% - 0.4rem);
+  width: 0.8rem;
+  height: 1.5rem;
+  background:
+    linear-gradient(90deg, #8d897e, #fff 40%, #8d897e) 50% 0 / 0.8rem 0.55rem no-repeat,
+    radial-gradient(circle at 50% 1.25rem, #0d0a08 0.1rem, #0000 0.12rem),
+    linear-gradient(90deg, #a86a1e, #ffe08a 40%, #a86a1e) 50% 100% / 0.45rem 0.95rem no-repeat;
+  filter: drop-shadow(0 0.1rem 0.1rem #000);
+  transition: transform 200ms ease-out;
+}
+
+.zipper:checked::before {
+  background:
+    linear-gradient(#e8432f, #a8281a) 50% 0 / 100% 100%;
+  scale: 1;
+}
+
+.zipper:checked::after {
+  transform: translateY(2.4rem);
+}
+
 /* A jack: a patch cable that hangs loose. On, it is plugged in. */
 .jack {
   width: 3.4rem;
@@ -1734,8 +1987,8 @@ textarea::selection {
 }
 
 /*
- * A box with more than four small knobs has three rows of them. That makes it so tall that
- * its stickers fit under the switch.
+ * A box with more than four small knobs beside three faders or more has three rows of them.
+ * That makes it so tall that its stickers fit under the switch.
  */
 @media (64rem <= width) {
   .tall .controls {
@@ -1791,6 +2044,12 @@ textarea::selection {
     padding: 0.6rem 0 0;
     border: 0;
     border-top: var(--line);
+  }
+}
+
+@container (width < 27rem) {
+  .settings .mix:has(> :nth-child(5)) {
+    grid-template-rows: auto auto;
   }
 }
 

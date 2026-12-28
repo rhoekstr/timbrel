@@ -431,7 +431,7 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   t.mock.timers.enable({ apis: ["setTimeout"] });
   await press("#play");
   await press("#stop");
-  assert.deepEqual(told, [...SOUNDS.keys(), 15].map((layer) => ({ do: "stop", layer })));
+  assert.deepEqual(told, [...SOUNDS.keys(), 31].map((layer) => ({ do: "stop", layer })));
   told = [];
   await pass(t, 1_499);
   assert.deepEqual(told, []);
@@ -486,16 +486,16 @@ test("a sound of your own is used once it is right, and the old one fades first"
   await use();
   assert.deepEqual([problem.textContent, isLit("#own-state"), title()], ["", true, ["Buzz", "Rattle", "Volume"]]);
   assert.match(python(), /buzz=60, rattle=0\.4, level=0\.5\)/);
-  assert.deepEqual(told, [{ do: "stop", layer: 15 }, { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
+  assert.deepEqual(told, [{ do: "stop", layer: 31 }, { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
   told = [];
   // Its switch waits for the fade too.
   flip(last, false);
   flip(last, true);
   // The engine starts to count later than the page, so it needs more than the 1.5 seconds.
   await pass(t, 1_600);
-  assert.deepEqual(told, [{ do: "stop", layer: 15 }]);
+  assert.deepEqual(told, [{ do: "stop", layer: 31 }]);
   await pass(t, 100);
-  assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: 15, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
+  assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: 31, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
 
   // Someone who has typed something is asked first.
   const answers = [false, true];
@@ -530,11 +530,11 @@ test("a sound of your own is used once it is right, and the old one fades first"
   high.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));
   low.dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
   await new Promise(setImmediate);
-  const note = { do: "play_note", layer: 15, force: 0.7, seconds: 0.5 };
+  const note = { do: "play_note", layer: 31, force: 0.7, seconds: 0.5 };
   assert.deepEqual(told, [{ ...note, hertz: 440 }, { ...note, hertz: 261.63 }]);
   await press("#play");
   assert.equal(page.querySelector("#match").textContent, "Changed since you pressed Play");
-  assert.match(python(), /\nengine\.play_note\(15, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
+  assert.match(python(), /\nengine\.play_note\(31, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
   type(buzz.replace("old_fridge", "my_surf"));
   await use();
   assert.ok(keys.hidden);
