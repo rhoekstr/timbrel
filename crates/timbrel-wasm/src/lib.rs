@@ -92,6 +92,12 @@ extern "C" fn layers() -> usize {
     LAYERS
 }
 
+/// How many more commands can wait for a later frame.
+#[unsafe(no_mangle)]
+extern "C" fn room() -> usize {
+    with_module(|module| module.engine.room())
+}
+
 /// Where to put text before calling what needs it, and where to find the answer.
 #[unsafe(no_mangle)]
 extern "C" fn letters() -> *mut u8 {

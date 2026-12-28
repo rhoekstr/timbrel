@@ -39,7 +39,7 @@ An engine [built without scenes](../README.md#make-it-smaller) cannot open these
 | --- | --- | --- |
 | `format` | Always `"timbrel-scene/0.1"` | Required |
 | `seed` | A whole number from 0 to 9007199254740991. Another seed gives other raindrops | Required |
-| `sounds` | A list of up to 32 sounds, or as many as the engine has layers. It can be empty | Required |
+| `sounds` | A list of up to 40 sounds, or as many as the engine has layers. It can be empty | Required |
 | `mix` | Settings of the whole mix | |
 | `about` | Any text, for people. Timbrel ignores it | |
 | `app` | Anything at all, for the program that wrote the file: a sleep timer, or sounds that are switched off. Timbrel ignores it | |
@@ -102,7 +102,7 @@ Any sound can also have these:
 | `distance` | 0, close, to 1, far away. Rain has its own, above | 0 |
 | `echo` | 0 to 1 | 0 |
 | `loop` | How many seconds until it starts over, from 1 to 600. Under 1, it never does. A tone has none, and neither has a sound that takes notes | 0 |
-| `layer` | A whole number from 0 to 31, or to one less than the engine has layers. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
+| `layer` | A whole number from 0 to 39, or to one less than the engine has layers. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
 
 **A scene has no notes.** It can name a sound that [takes them](SOUNDS.md#instruments), which then waits in silence until your program sends some.
 

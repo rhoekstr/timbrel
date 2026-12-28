@@ -4,7 +4,7 @@ use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pybacked::{PyBackedBytes, PyBackedStr};
 use pyo3::types::{PyBytes, PyDict, PyType};
-use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, CommandError, MAX_FILE_BYTES, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, MAX_FILE_BYTES, SAMPLE_RATE};
 use timbrel_notes::{Player, Song, SongError};
 
 /// Left and right, four bytes each.
@@ -227,20 +227,15 @@ impl Engine {
     /// notes to ring out. `contents` is what the file holds, as text. docs/SONGS.md in the
     /// repository describes these files.
     ///
-    /// Each part plays on a layer of its own, from `layer` on. They have to be silent, and the
-    /// song stops them when it is over. Raises `ValueError` if anything in the file is wrong, or
-    /// if one of its sounds is not there. A sound that takes no notes is only found when its first
-    /// note comes, and then `render` raises it.
+    /// Each part plays on a layer of its own, from `layer` on. They are the song's until it ends,
+    /// and then it stops them. Raises `ValueError`, and plays nothing, if anything in the file is
+    /// wrong, if one of those layers is busy, or if a sound is not there or takes no notes.
     #[pyo3(signature = (contents, *, layer = 0))]
-    fn play_song(&mut self, contents: &str, layer: usize) -> PyResult<f64> {
+    fn play_song(&mut self, contents: &str, layer: i64) -> PyResult<f64> {
         let song: Song = contents.parse().map_err(|error: SongError| value_error(error))?;
-        let start = self.engine.position();
-        let mut player = Player::new(&song, layer, start);
-        if let Err(error) = player.send(&mut self.engine) {
-            player.stop(&mut self.engine);
-            return Err(value_error(error));
-        }
-        let frames = player.end() - start;
+        let player =
+            Player::start(&song, layer_index(layer), &mut self.engine).map_err(value_error)?;
+        let frames = player.end() - self.engine.position();
         self.songs.push(player);
         Ok(frames as f64 / f64::from(SAMPLE_RATE))
     }
@@ -264,19 +259,20 @@ impl Engine {
             .ok_or_else(|| PyMemoryError::new_err("that is too much sound to hold at once"))?;
         PyBytes::new_with(py, size, |bytes| {
             // Other Python threads can run while this one renders.
-            py.detach(|| self.render_into(bytes)).map_err(value_error)
+            py.detach(|| self.render_into(bytes));
+            Ok(())
         })
     }
 }
 
 impl Engine {
-    fn render_into(&mut self, bytes: &mut [u8]) -> Result<(), CommandError> {
+    fn render_into(&mut self, bytes: &mut [u8]) {
         let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
         let (frames, _) = bytes.as_chunks_mut::<BYTES_PER_FRAME>();
         let (blocks, _) = frames.as_chunks_mut::<BLOCK_FRAMES>();
         for block in blocks {
             for song in &mut self.songs {
-                song.send(&mut self.engine)?;
+                song.send(&mut self.engine);
             }
             self.songs.retain(|song| !song.is_done());
             self.engine.render(&mut left, &mut right);
@@ -285,7 +281,6 @@ impl Engine {
                 frame[4..].copy_from_slice(&right.to_le_bytes());
             }
         }
-        Ok(())
     }
 }
 

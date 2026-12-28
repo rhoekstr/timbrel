@@ -72,7 +72,7 @@ The engine needs Chrome or Edge 91, Firefox 89 or Safari 16.4. The console looks
 
 ## Make it smaller
 
-`./scripts/build-small.sh` builds a web engine with four layers and the six sounds of weather and water, and nothing else. Change the names and numbers in it to suit your page. The result is `target/timbrel-small.wasm`. On your page, call it `timbrel.wasm` and put it beside `timbrel.js`, `worklet.js` and `engine.js` from `web/`. The console needs the full one. In Rust, the same choices are features in `Cargo.toml` and the type of the engine, such as `Engine::<4, 6>`. The help of the crate lists them: `cargo doc --open --package timbrel`.
+`./scripts/build-small.sh` builds a web engine with four layers and the six sounds of weather and water, and nothing else. Change the names and numbers in it to suit your page. The result is `target/timbrel-small.wasm`. On your page, call it `timbrel.wasm` and put it beside `timbrel.js`, `worklet.js`, `song.js` and `engine.js` from `web/`. The console needs the full one. In Rust, the same choices are features in `Cargo.toml` and the type of the engine, such as `Engine::<4, 6>`. The help of the crate lists them: `cargo doc --open --package timbrel`.
 
 What is left gives the same samples as in the full engine, except that nothing echoes if you leave out the echo. A test compares them on every push.
 
@@ -84,7 +84,7 @@ What is left gives the same samples as in the full engine, except that nothing e
 | `crates/timbrel/src` | Reads those files and plays them |
 | `crates/timbrel-notes` | Reads songs, and sends the engine their notes. The engine does not know it |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
-| `crates/timbrel-wasm`, `web` | Does the same for a web page, and holds the console |
+| `crates/timbrel-wasm`, `crates/timbrel-notes-wasm`, `web` | Does the same for a web page, and holds the console |
 | `scenes` | Example scene files |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 

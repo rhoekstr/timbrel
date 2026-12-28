@@ -16,10 +16,10 @@
 //! }"#.parse()?;
 //!
 //! let mut engine = Box::new(const { Engine::new(7) });
-//! let mut player = Player::new(&song, 0, engine.position());
+//! let mut player = Player::start(&song, 0, &mut engine)?;
 //! let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
 //! while !player.is_done() {
-//!     player.send(&mut engine)?;
+//!     player.send(&mut engine);
 //!     engine.render(&mut left, &mut right);
 //!     // Hand the samples to the speaker here.
 //! }

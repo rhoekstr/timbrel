@@ -187,6 +187,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "timbrel-notes-wasm"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "timbrel",
+ "timbrel-notes",
+]
+
+[[package]]
 name = "timbrel-py"
 version = "0.0.1"
 dependencies = [

@@ -19,10 +19,12 @@ import {
   placeSettings,
   pythonFor,
   sceneFor,
+  songCommand,
   soundCommands,
   startCommands,
   stateFromLink,
 } from "./sounds.js";
+import { addSongBox } from "./songbox.js";
 import { fetchBytes, startTimbrel } from "./timbrel.js";
 
 /** How long the engine takes to fade out its sounds, in milliseconds. */
@@ -38,6 +40,8 @@ const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find(
 const state = stateFromLink(location.hash, storedSound());
 /** The sound whose file is on the page. Its box is the last one. */
 const own = state.sounds.at(-1);
+/** Settles once a song that was switched off has faded out. */
+let songEnding = Promise.resolve();
 /** Settles once every older version of it has faded out. There is none if nothing has to. */
 let ownEnding;
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
@@ -118,6 +122,7 @@ async function fadeOut(opening) {
   const timbrel = await opening.catch(() => undefined);
   if (!timbrel) return;
   for (const { layer } of state.sounds) timbrel.send({ do: "stop", layer });
+  timbrel.send({ do: "stop_songs" });
   await wait(FADE_TIME);
   timbrel.send(masterCommand("volume", 0));
   // Counted from here. If a busy page runs late, the echo still gets its whole fade.
@@ -275,6 +280,23 @@ async function startSound(sound) {
   if (sound.on) await whilePlaying(({ send }) => soundCommands(sound).forEach((command) => send(command)));
 }
 
+/** Starts or ends the song, if the rest is playing. */
+async function switchSong() {
+  showPython();
+  const { song } = state;
+  const [here, { commands }] = [playing, song];
+  if (!song.on) {
+    whilePlaying(({ send }) => send({ do: "stop_songs" }));
+    songEnding = wait(FADE_TIME + ECHO_FADE_TIME);
+    return;
+  }
+  // The engine refuses a song whose layers still fade.
+  await songEnding;
+  // By now, Play may have started it, or someone may have switched it off or to another.
+  if (playing !== here || !song.on || song.commands !== commands) return;
+  whilePlaying(({ send }) => send(songCommand(song)));
+}
+
 /** A dial that keeps `values` up to date, and calls `onTurn` with each new value. */
 function buildDial({ name, label, ends, show, isTuned, step = 0.01, toValue, toDial }, values, onTurn) {
   const dial = find("#dial").content.cloneNode(true);
@@ -360,7 +382,11 @@ function save(text, name) {
 function saveScene() {
   showProblem("");
   save(sceneFor(state), "timbrel-scene.json");
-  find("#copied").textContent = own.on ? "Scene saved. It needs the file of your own sound too." : "Scene saved";
+  find("#copied").textContent = [
+    "Scene saved.",
+    ...(own.on ? ["It needs the file of your own sound too."] : []),
+    ...(state.song.on ? ["It has no place for the song."] : []),
+  ].join(" ");
 }
 
 /** The name of a file, short enough to show, without marks that turn the text around it. */
@@ -434,6 +460,7 @@ function showResults(rows) {
 
 const ownBox = state.sounds.map(addBox).at(-1);
 addEditor(ownBox, { inUse: () => own.kind, use: (text) => useSound(text, ownBox), save });
+addSongBox(state.song, { onSwitch: switchSong, save });
 find("#master").append(
   ...MASTER.map((setting) =>
     buildDial(setting, state.master, (value) => {
@@ -452,7 +479,8 @@ seedInput.addEventListener("change", () => {
 });
 find("#copy-code").addEventListener("click", () => copy(python, "Code copied"));
 find("#copy-link").addEventListener("click", () => {
-  const done = own.on ? "Link copied, without your own sound" : "Link copied";
+  const missing = [...(own.on ? ["your own sound"] : []), ...(state.song.on ? ["the song"] : [])];
+  const done = missing.length > 0 ? `Link copied, without ${missing.join(" or ")}` : "Link copied";
   copy(new URL(linkFor(state), location.href).href, done);
 });
 find("#save-scene").addEventListener("click", saveScene);

@@ -1,6 +1,6 @@
 //! Makes sound from code instead of playing recordings.
 //!
-//! An [`Engine`] has 32 layers unless you ask for another number, and each plays one sound. Every
+//! An [`Engine`] has 40 layers unless you ask for another number, and each plays one sound. Every
 //! sound has a level, a place from left to right and near to far, and a share of one echo. It can
 //! go on without ever repeating, or loop. The drone, the chimes and the strings share one key and
 //! one scale. An instrument plays the notes that you send it with [`Command::PlayNote`].
@@ -104,7 +104,7 @@ pub const SAMPLE_RATE: u32 = 48_000;
 pub const BLOCK_FRAMES: usize = 128;
 
 /// How many layers can sound at once, unless the type of the [`Engine`] says otherwise.
-pub const USUAL_LAYERS: usize = 32;
+pub const USUAL_LAYERS: usize = 40;
 
 /// How many commands can wait for a later frame.
 pub const MAX_PENDING_COMMANDS: usize = 64;

@@ -9,7 +9,7 @@
  *                a bell, a tuning peg, a knife switch, a cuckoo's door, a tin clicker,
  *                an owl's eyes, a choke, a zipper, a piano's pedal, a fork, a drawbar,
  *                a pickup selector, a string, a bow, a flute's key, a reed, a bell rope,
- *                a mallet, a rubber pad, a drum's beater or a jack
+ *                a mallet, a rubber pad, a drum's beater, a jack or a record
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
@@ -1889,6 +1889,39 @@ details.panel {
   transform: translateY(-1.35rem);
 }
 
+/* A record on its platter. On, the needle is down on it. */
+.record {
+  width: 4.4rem;
+  height: 4.25rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    radial-gradient(circle at 1.95rem 50%, #f4ead2 0.12rem, #d4232d 0.15rem 0.6rem, #17120f 0.63rem 0.95rem, #3b342d 1rem 1.05rem, #17120f 1.1rem 1.35rem, #3b342d 1.4rem 1.45rem, #17120f 1.5rem 1.75rem, #8d897e 1.78rem 1.84rem, #0000 1.87rem),
+    linear-gradient(120deg, #35b8a0, #17685c);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The arm, on its pivot in the corner */
+.record::after {
+  top: 0.35rem;
+  right: 0.3rem;
+  width: 0.7rem;
+  height: 3.3rem;
+  background:
+    radial-gradient(circle at 50% 0.35rem, #55514a 0.14rem, #f4f5ec 0.17rem 0.32rem, #55514a 0.34rem),
+    linear-gradient(90deg, #55514a, #fff 45%, #6f6b62) 50% 0.4rem / 0.2rem 2.4rem no-repeat,
+    linear-gradient(90deg, #55514a, #f4ead2 45%, #55514a) 50% 100% / 0.42rem 0.65rem no-repeat;
+  background-size: 0.7rem 0.7rem, 0.2rem 2.4rem, 0.42rem 0.65rem;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0.1rem 0.12rem 0.08rem #000000a0);
+  transform-origin: 50% 0.35rem;
+  transition: transform 160ms ease-in-out;
+}
+
+.record:checked::after {
+  transform: rotate(27deg);
+}
+
 /* A slide: a ribbed tab in a slot. */
 .slide {
   display: flex;
@@ -2001,6 +2034,31 @@ details.panel {
 
 .own {
   flex-basis: 100%;
+}
+
+/* The song, which has a sheet to type on where others have dials. */
+.song {
+  --row: 35;
+
+  flex-basis: 100%;
+}
+
+@media (64rem <= width) {
+  .song .controls {
+    grid-template-columns: auto minmax(0, 26rem) minmax(0, 1fr);
+    max-height: none;
+  }
+}
+
+.pick {
+  display: grid;
+  gap: 0.75rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.pick a {
+  white-space: nowrap;
 }
 
 .own .dials {
@@ -2837,7 +2895,7 @@ footer a {
     margin-inline: -0.9rem;
   }
 
-  .module:not(.on) :is(.settings, .keys, .editor > :not(p:first-child)) {
+  .module:not(.on) :is(.settings, .keys, .start, .editor > :not(p:first-child)) {
     display: none;
   }
 

@@ -118,9 +118,14 @@ export class Engine {
     if (length > 0) throw new RangeError(String.fromCharCode(...this.#letters.subarray(0, length)));
   }
 
-  /** How many layers it has: 32, unless it was built with another number. */
+  /** How many layers it has: 40, unless it was built with another number. */
   get layers() {
     return this.#wasm.layers();
+  }
+
+  /** How many more commands can wait for a later frame. */
+  get room() {
+    return this.#wasm.room();
   }
 
   /** Renders the next block into `left` and `right`. */

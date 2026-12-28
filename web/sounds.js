@@ -466,6 +466,8 @@ export function firstState(own) {
       // Which key was the last, and how it is played. Only an instrument uses it.
       note: { key: 0, ...firstValues(TOUCH), ...kind.touch },
     })),
+    // Its `text` is a song file, and `commands` what `readSong` makes of it.
+    song: { on: false, text: "", commands: [] },
   };
 }
 
@@ -485,7 +487,7 @@ export function soundCommands(sound) {
 }
 
 /** The commands that make the whole mix on a new engine, without any that would change nothing. */
-export function startCommands({ master, sounds }) {
+export function startCommands({ master, sounds, song }) {
   const playing = sounds.filter(({ on }) => on);
   return [
     ...playing.filter(({ kind }) => kind.file).map(({ kind }) => ({ do: "add_sound", file: kind.file })),
@@ -495,8 +497,12 @@ export function startCommands({ master, sounds }) {
       const placed = moves.map((move) => changeCommand(sound.layer, ...move));
       return [startCommand(sound), ...placed, ...firstNote(sound)];
     }),
+    ...(song.on ? [songCommand(song)] : []),
   ];
 }
+
+/** The command that starts a song. */
+export const songCommand = ({ commands }) => ({ do: "play_song", commands });
 
 /** The command that moves one setting of a playing sound. */
 export function changeCommand(layer, setting, value) {
@@ -527,6 +533,9 @@ function pythonLine({ do: action, layer, setting, value, sound, ...words }) {
   if (action === "add_sound") {
     return `engine.add_sound(Path("${fileName(JSON.parse(words.file).name)}").read_bytes())`;
   }
+  if (action === "play_song") {
+    return `engine.play_song(Path("song.json").read_text(encoding="utf-8"), layer=${words.commands[0].layer})`;
+  }
   if (action === "set") return `engine.set(${layer}, "${setting}", ${value})`;
   if (layer === undefined) return `engine.${action}(${Object.values(words)})`;
   const named = Object.entries(words).map(([word, amount]) => `${word}=${amount}`);
@@ -542,7 +551,7 @@ export function pythonFor(state) {
     "",
     `engine = Engine(seed=${state.seed})`,
     ...lines,
-    ...(state.sounds.some(({ on }) => on) ? [] : ["# Switch a sound on to see its code."]),
+    ...([...state.sounds, state.song].some(({ on }) => on) ? [] : ["# Switch a sound on to see its code."]),
     "sound = engine.render(seconds=10)",
     'sound.save("timbrel.wav")',
   ].join("\n");
@@ -550,7 +559,7 @@ export function pythonFor(state) {
 
 /**
  * The part of a web address after the #, which browsers never send to a server. It leaves out a
- * sound that you wrote, because whoever opens the link would not have its file.
+ * sound that you wrote, and any song, because whoever opens the link would not have the file.
  */
 export function linkFor({ seed, master, sounds }) {
   const words = new URLSearchParams({ seed });

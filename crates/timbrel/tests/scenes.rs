@@ -149,8 +149,8 @@ fn each_mistake_is_named_with_its_line() {
             "line 8: level must be from 0 to 1",
         ),
         (rain_and("\"tempo\": 900"), "line 1: rain has no tempo"),
-        (rain_and("\"layer\": 32"), "line 1: layer must be a whole number from 0 to 31"),
-        (rain_and("\"layer\": -1"), "line 1: layer must be a whole number from 0 to 31"),
+        (rain_and("\"layer\": 40"), "line 1: layer must be a whole number from 0 to 39"),
+        (rain_and("\"layer\": -1"), "line 1: layer must be a whole number from 0 to 39"),
         (rain_and("\"echo\": null"), "line 1: echo must be a number"),
         (
             scene(r#"{ "sound": "tone", "hertz": 220, "level": 1, "loop": 9 }"#),
@@ -164,8 +164,8 @@ fn each_mistake_is_named_with_its_line() {
             "line 2: layer 1 already has a sound",
         ),
         (
-            scene(&vec![format!("{{ {RAIN} }}"); 33].join(",\n")),
-            "line 33: a scene has at most 32 sounds",
+            scene(&vec![format!("{{ {RAIN} }}"); 41].join(",\n")),
+            "line 41: a scene has at most 40 sounds",
         ),
         (PORCH.replace("\"key\": 7", "\"key\": 12"), "line 5: key must be from 0 to 11"),
         (PORCH.replace("\"key\"", "\"tempo\""), "line 5: nothing here is called \"tempo\""),

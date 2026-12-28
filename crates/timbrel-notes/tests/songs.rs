@@ -1,6 +1,6 @@
 //! Plays songs on a real engine.
 
-use timbrel::{BLOCK_FRAMES, CommandError, Engine, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};
 use timbrel_notes::{Player, Song};
 
 const ROUND: &str = include_str!("../songs/frere_jacques.json");
@@ -17,11 +17,11 @@ fn song(notes: &str) -> Song {
 /// Everything that is heard of a song, on the left.
 fn listen(song: &Song) -> Vec<f32> {
     let mut engine = Box::new(const { Engine::new(7) });
-    let mut player = Player::new(song, 0, 0);
+    let mut player = Player::start(song, 0, &mut engine).unwrap();
     let mut heard = Vec::new();
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     while engine.position() < player.end() {
-        player.send(&mut engine).unwrap();
+        player.send(&mut engine);
         engine.render(&mut left, &mut right);
         heard.extend(left);
     }
@@ -73,10 +73,10 @@ fn loudness_lasts_until_it_changes() {
 #[test]
 fn a_new_tempo_moves_what_comes_after() {
     let mut song = song(r#"{ "pitch": "A4" }, { "beats": 3 }, { "pitch": "A4" }"#);
-    let end = Player::new(&song, 0, 0).end();
+    let end = Player::new(&song, 0, 0).unwrap().end();
     // Four beats, and the last three of them twice as fast
     song.tempo_changes = vec![timbrel_notes::TempoChange { at: 2.0, tempo: 120.0 }];
-    assert_eq!(Player::new(&song, 0, 0).end(), end - 3 * u64::from(SAMPLE_RATE) / 2);
+    assert_eq!(Player::new(&song, 0, 0).unwrap().end(), end - 3 * u64::from(SAMPLE_RATE) / 2);
 }
 
 /// More than the engine takes at once
@@ -90,7 +90,7 @@ fn a_crowd_of_notes_all_get_through() {
 #[test]
 fn a_song_can_end_early() {
     let mut engine = Box::new(const { Engine::new(7) });
-    let mut player = Player::new(&ROUND.parse().unwrap(), 0, 0);
+    let mut player = Player::start(&ROUND.parse().unwrap(), 0, &mut engine).unwrap();
     let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
     for block in 0..3_000 {
         if block == 1_000 {
@@ -98,20 +98,64 @@ fn a_song_can_end_early() {
             player.stop(&mut engine);
             assert!(player.is_done());
         }
-        player.send(&mut engine).unwrap();
+        player.send(&mut engine);
         engine.render(&mut left, &mut right);
     }
     assert!(left.iter().all(|sample| sample.abs() < 0.001), "{left:?}");
 }
 
+/// The loudest sample of one second.
+fn peak_of_a_second(engine: &mut Engine) -> f32 {
+    let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
+    let blocks = 0..SAMPLE_RATE as usize / BLOCK_FRAMES;
+    blocks.fold(0.0, |peak, _| {
+        engine.render(&mut left, &mut right);
+        left.iter().fold(peak, |peak, sample| peak.max(sample.abs()))
+    })
+}
+
 #[test]
-fn what_the_engine_refuses_is_said_and_left_out() {
+fn a_song_that_cannot_be_played_changes_nothing() {
     let mut engine = Box::new(const { Engine::new(7) });
-    let mut song = song(r#"{ "pitch": "A4" }"#);
-    song.parts[0].sound = "kazoo".into();
-    let mut player = Player::new(&song, 0, 0);
-    assert!(matches!(player.send(&mut engine), Err(CommandError::NoSuchSound(_))));
-    assert_eq!(player.send(&mut engine), Ok(()));
+    let rain = Command::Start { layer: 1, sound: "rain", settings: &[], level: 0.5 };
+    engine.schedule(0, rain).unwrap();
+    peak_of_a_second(&mut engine);
+    let good = song(r#"{ "pitch": "A4" }"#);
+    let changed = |change: fn(&mut Song)| {
+        let mut song = good.clone();
+        change(&mut song);
+        song
+    };
+    for (song, layer, expected) in [
+        (good.clone(), 1, "part 1: layer 1 is busy"),
+        (good.clone(), 40, "part 1: layer must be from 0 to 39"),
+        (good.clone(), usize::MAX, "there is no layer"),
+        (changed(|song| song.parts.push(song.parts[0].clone())), 0, "part 2: layer 1 is busy"),
+        (changed(|song| song.parts[0].sound = "kazoo".into()), 0, "part 1: "),
+        (changed(|song| song.parts[0].sound = "rain".into()), 0, "part 1: rain takes no notes"),
+        (changed(|song| song.parts[0].level = 2.0), 0, "level"),
+        (changed(|song| song.tempo = 0.0), 0, "tempo"),
+        (changed(|song| song.parts.clear()), 0, "no parts"),
+    ] {
+        let error = Player::start(&song, layer, &mut engine).unwrap_err().to_string();
+        assert!(error.contains(expected), "{error}");
+    }
+    assert!(peak_of_a_second(&mut engine) > 0.01, "the rain goes on");
+    assert_eq!(engine.refused_starts(), 0);
+}
+
+#[test]
+fn a_second_song_waits_for_a_free_layer() {
+    let mut engine = Box::new(const { Engine::new(7) });
+    let song = song(r#"{ "pitch": "A4", "beats": 5 }"#);
+    let mut player = Player::start(&song, 0, &mut engine).unwrap();
+    peak_of_a_second(&mut engine);
+    assert!(Player::start(&song, 0, &mut engine).is_err());
+    player.stop(&mut engine);
+    peak_of_a_second(&mut engine);
+    assert!(Player::start(&song, 0, &mut engine).is_err(), "it still fades out");
+    peak_of_a_second(&mut engine);
+    assert!(Player::start(&song, 0, &mut engine).is_ok());
 }
 
 #[test]
@@ -131,6 +175,10 @@ fn a_wrong_file_says_where() {
         (part(r#"{ "loudness": "loud" }"#), "line 2"),
         (part("").replace("0.1", "0.2"), "timbrel-song/0.2"),
         (part("").replace("60", "0"), "tempo"),
+        (
+            part("").replace("60", r#"60, "tempo_changes": [{ "at": 4, "tempo": 5 }]"#),
+            "tempo change 1",
+        ),
         (String::from("["), "line 1"),
     ] {
         let error = text.parse::<Song>().unwrap_err().to_string();

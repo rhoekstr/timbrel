@@ -68,7 +68,7 @@ pub struct Note {
     /// between them. A rest has none.
     #[serde(default)]
     pub pitch: String,
-    /// How long it is.
+    /// How long it is. The engine holds no note for longer than ten minutes.
     #[serde(default = "one_beat")]
     pub beats: f64,
     /// How many beats into the song it starts. Without this, it follows the note before it.
@@ -77,7 +77,7 @@ pub struct Note {
     /// How loud this note and those after it are.
     #[serde(default)]
     pub loudness: Option<Loudness>,
-    /// Whether it is held until the next one starts. Others leave a small gap.
+    /// Whether it is held for all of its beats. Others leave a small gap before the next.
     #[serde(default)]
     pub slur: bool,
     /// What is sung to it. No sound can sing yet.
@@ -138,9 +138,9 @@ fn one_beat() -> f64 {
     1.0
 }
 
-/// Why a file is not a song.
+/// Why a file is not a song, or why a song cannot be played.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SongError(String);
+pub struct SongError(pub(crate) String);
 
 impl fmt::Display for SongError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -156,23 +156,31 @@ impl FromStr for Song {
     fn from_str(text: &str) -> Result<Self, SongError> {
         let song: Self =
             serde_json::from_str(text).map_err(|error| SongError(error.to_string()))?;
-        song.check().map_err(SongError)?;
+        song.check()?;
         Ok(song)
     }
 }
 
 impl Song {
     /// What the shape of the file cannot say.
-    fn check(&self) -> Result<(), String> {
+    pub(crate) fn check(&self) -> Result<(), SongError> {
+        self.find_fault().map_err(SongError)
+    }
+
+    fn find_fault(&self) -> Result<(), String> {
         if self.format != FORMAT {
             return Err(format!("the format is {:?}, and not {FORMAT:?}", self.format));
         }
+        if self.parts.is_empty() {
+            return Err("there are no parts to play".into());
+        }
         check_tempo(self.tempo)?;
         let mut last = 0.0;
-        for change in &self.tempo_changes {
-            check_tempo(change.tempo)?;
+        for (index, change) in self.tempo_changes.iter().enumerate() {
+            let in_change = |fault| format!("tempo change {}: {fault}", index + 1);
+            check_tempo(change.tempo).map_err(in_change)?;
             if !(last..=LONGEST_IN_BEATS).contains(&change.at) {
-                return Err(format!("the tempo change at {} is out of order", change.at));
+                return Err(in_change(format!("beat {} is out of order", change.at)));
             }
             last = change.at;
         }

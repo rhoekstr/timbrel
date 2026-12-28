@@ -118,7 +118,8 @@ Object.assign(globalThis, {
 });
 await import("../console.js");
 
-const modules = page.querySelector("#modules").children;
+/** All but the last, which is for songs. */
+const modules = page.querySelector("#modules").children.slice(0, -1);
 const switches = modules.map((module) => module.querySelector("input"));
 const python = () => page.querySelector("#python").children.map((line) => line.textContent).join("");
 const isLit = (selector) => page.querySelector(selector).classList.contains("lit");
@@ -179,7 +180,7 @@ test("no sticker is ever used twice, and each sound has six of its own", () => {
   const sheet = readFileSync(new URL("../stickers.svg", import.meta.url), "utf8");
   const rows = sheet.split(/<g id="(\w+)"/).slice(1);
   const names = rows.filter((_, index) => index % 2 === 0);
-  assert.deepEqual(names, ["header", "python", "footer", ...SOUNDS.map(({ name }) => name), "own"]);
+  assert.deepEqual(names, ["header", "python", "footer", ...SOUNDS.map(({ name }) => name), "own", "song"]);
   const drawings = rows.map((row) => row.match(/^      <g.*<\/g>$/gm) ?? []);
   KINDS.forEach((_, layer) => assert.equal(drawings[2 * (3 + layer) + 1].length, 6));
   const all = drawings.flat().map((drawing) => drawing.replace(/^ *<g[^>]*>/, ""));
@@ -452,7 +453,7 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   t.mock.timers.enable({ apis: ["setTimeout"] });
   await press("#play");
   await press("#stop");
-  assert.deepEqual(told, [...SOUNDS.keys(), 31].map((layer) => ({ do: "stop", layer })));
+  assert.deepEqual(told, [...[...SOUNDS.keys(), 31].map((layer) => ({ do: "stop", layer })), { do: "stop_songs" }]);
   told = [];
   await pass(t, 1_499);
   assert.deepEqual(told, []);
@@ -460,6 +461,58 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   assert.deepEqual(told, [{ do: "set_volume", volume: 0 }]);
   await pass(t, 200);
   assert.equal(told.at(-1), "close");
+});
+
+test("a song plays from its box, and waits until the one before has faded", async (t) => {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  globalThis.fetch = async (url) => {
+    const name = String(url).replace(/^.*\/(?=\w+\.wasm)/, "");
+    return { ok: true, arrayBuffer: async () => readFileSync(new URL(`../dist/${name}`, import.meta.url)) };
+  };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const [power, text] = [page.querySelector("#song-on"), page.querySelector("#song-text")];
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn++) await new Promise(setImmediate);
+  };
+  const change = async (part, values) => {
+    Object.assign(part, values).dispatchEvent(new Event("change"));
+    await settle();
+  };
+  globalThis.confirm = () => true;
+  await change(page.querySelector("#song-start"), { value: "ode_to_joy" });
+  assert.match(text.value, /Ode to Joy/);
+  assert.doesNotMatch(python(), /play_song/);
+
+  const joy = text.value;
+  for (const [wrong, expected] of [
+    [joy.replace("E4", "H4"), /note 1 of part 1/],
+    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(5)}`), /room for 8 parts/],
+  ]) {
+    text.value = wrong;
+    await change(power, { checked: true });
+    assert.match(page.querySelector("#song-problem").textContent, expected);
+    assert.equal(power.checked, false);
+  }
+
+  text.value = joy;
+  await press("#play");
+  await settle();
+  told = [];
+  await change(power, { checked: true });
+  assert.match(python(), /\nengine\.play_song\(Path\("song\.json"\)\.read_text\(encoding="utf-8"\), layer=32\)\n/);
+  assert.deepEqual(told.map((command) => command.do), ["play_song"]);
+  assert.deepEqual(told[0].commands[0], { at: 0, do: "start", layer: 32, sound: "violin", level: 0.7 });
+  assert.ok(isLit("#song-state"));
+  told = [];
+  await change(power, { checked: false });
+  await change(power, { checked: true });
+  assert.deepEqual(told, [{ do: "stop_songs" }]);
+  await pass(t, 1_700);
+  assert.deepEqual(told.map((command) => command.do), ["stop_songs", "play_song"]);
+  await change(power, { checked: false });
+  await press("#stop");
+  await pass(t, 2_000);
 });
 
 test("a sound of your own is used once it is right, and the old one fades first", async (t) => {

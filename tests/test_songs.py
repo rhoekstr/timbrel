@@ -7,7 +7,7 @@ import pytest
 from timbrel import Engine
 
 ROUND = Path("crates/timbrel-notes/songs/frere_jacques.json").read_text(encoding="utf-8")
-FINGERPRINT = "161801640687b340158b78a464dd9149932049e399331af1c48c64da4d087d1d"
+FINGERPRINT = Path("tests/frere_jacques.sha256").read_text().strip()
 
 KAZOO = """{
   "format": "timbrel-song/0.1", "tempo": 60,
@@ -45,9 +45,10 @@ def test_a_song_can_be_stopped() -> None:
         (KAZOO, 0, "kazoo"),
         (KAZOO.replace("kazoo", "piano").replace("C4", "H4"), 0, "note 1 of part 1"),
         (KAZOO.replace("kazoo", "rain"), 0, "rain"),
-        (ROUND, 30, "layer"),
+        (ROUND, 38, "layer"),
+        (KAZOO.replace("kazoo", "piano"), -1, "layer"),
     ],
-    ids=["no such sound", "no such pitch", "takes no notes", "too few layers"],
+    ids=["no such sound", "no such pitch", "takes no notes", "too few layers", "no such layer"],
 )
 def test_a_song_that_cannot_be_played_says_why(song: str, layer: int, message: str) -> None:
     with pytest.raises(ValueError, match=message):

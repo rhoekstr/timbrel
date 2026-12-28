@@ -143,6 +143,31 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.library.add(file, Origin::Added, self.slots_in_use()).map(|_| ())
     }
 
+    /// Whether a layer is silent, so that any sound can start there. One that fades out is not
+    /// free yet.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such layer.
+    pub fn is_free(&self, layer: usize) -> Result<bool, CommandError> {
+        Ok(self.slot_on(Self::check_layer(layer)?, u64::MAX).is_none())
+    }
+
+    /// Whether [`Command::PlayNote`] can play the sound with this name.
+    ///
+    /// # Errors
+    ///
+    /// If no sound has that name, or there is no room to read its file.
+    pub fn takes_notes(&mut self, sound: &str) -> Result<bool, CommandError> {
+        let slot = self.sound_called(sound, 0)?;
+        Ok(self.library.program(slot).head.note.is_some())
+    }
+
+    /// How many more commands can wait for a later frame.
+    pub fn room(&self) -> usize {
+        MAX_PENDING_COMMANDS - self.pending_count
+    }
+
     /// Queues a command for the frame `at`, counted from the first one rendered.
     ///
     /// A frame that has already been rendered means "now", so 0 always does.

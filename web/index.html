@@ -127,6 +127,42 @@
       </div>
 
       <div class="modules" id="modules"></div>
+
+      <!-- songbox.js moves it to the end of the boxes. -->
+      <section class="panel module song" id="song" aria-labelledby="song-title">
+        <div class="controls">
+          <div class="strip">
+            <h2 id="song-title">Song</h2>
+            <label class="switch">
+              <span class="lamp" aria-hidden="true"></span>
+              <span aria-hidden="true">On</span>
+              <input type="checkbox" role="switch" class="record" id="song-on" aria-label="Song" />
+              <span aria-hidden="true">Off</span>
+            </label>
+          </div>
+          <div class="pick">
+            <p>A song is a file of notes, and names an instrument for each part. Switch it on and press Play. <a href="https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md">How to write a song</a></p>
+            <label class="start">Start from
+              <select id="song-start">
+                <option value="frere_jacques">Frère Jacques, for three</option>
+                <option value="ode_to_joy">Ode to Joy</option>
+                <option value="the_saints">When the Saints</option>
+              </select>
+            </label>
+          </div>
+          <div class="stickers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="editor">
+          <textarea id="song-text" aria-label="The song file" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          <p id="song-problem" class="problem" role="alert"></p>
+          <div class="buttons">
+            <button type="button" id="song-open">Open song</button>
+            <button type="button" id="song-save">Save song</button>
+            <p class="lamp" id="song-state" role="status"></p>
+            <input type="file" id="song-file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </section>
     </main>
 
     <template id="module">

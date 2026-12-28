@@ -1,8 +1,13 @@
 // Runs on the browser's audio thread.
 import { BLOCK_FRAMES, Engine } from "./engine.js";
+import { PlayingSong } from "./song.js";
 
 class TimbrelProcessor extends AudioWorkletProcessor {
   #engine;
+  /** How many frames have been rendered. */
+  #position = 0;
+  /** Those that are playing. */
+  #songs = [];
   #refusedStarts = 0;
   #brokenLayers = 0;
 
@@ -15,6 +20,16 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   }
 
   #send(command) {
+    if (command.do === "play_song") {
+      this.#songs.push(new PlayingSong(command.commands, this.#position));
+      return;
+    }
+    if (command.do === "stop_songs") {
+      const stops = this.#songs.flatMap((song) => song.stop());
+      this.#songs = [];
+      stops.forEach((stop) => this.#send(stop));
+      return;
+    }
     try {
       this.#engine.send(command);
     } catch (error) {
@@ -25,7 +40,12 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   process(_inputs, [[left, right]]) {
     // Browsers ask for 128 frames today, and may ask for a multiple of it one day.
     for (let start = 0; start < left.length; start += BLOCK_FRAMES) {
+      for (const song of this.#songs) {
+        for (const command of song.due(this.#engine, this.#position)) this.#send(command);
+      }
+      this.#songs = this.#songs.filter((song) => !song.isDone);
       this.#engine.render();
+      this.#position += BLOCK_FRAMES;
       left.set(this.#engine.left, start);
       right.set(this.#engine.right, start);
     }

@@ -1,9 +1,11 @@
 // Runs the worklet outside a browser, with stand-ins for the parts a browser provides.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Engine } from "../engine.js";
+import { readSong } from "../notes.js";
 import { FIRST_SOUND } from "../own.js";
 import { startTimbrel } from "../timbrel.js";
 
@@ -49,7 +51,7 @@ test("problems reach the page, once each", () => {
   play(processor, 128);
   play(processor, 128);
   assert.deepEqual(processor.problems, [
-    "layer must be from 0 to 31",
+    "layer must be from 0 to 39",
     "that layer is busy with another sound, so stop it first",
   ]);
 });
@@ -107,4 +109,31 @@ test("a scene plays on the audio thread, and a wrong one is refused before it ge
     assert.ok(play(output.processor, 1_280)[0].some((sample) => sample !== 0), "a sound of your own");
   }
   await assert.rejects(startTimbrel({ sounds: ["{}"] }), /^RangeError: line 1: /);
+});
+
+test("a song gives the same samples as in Python, and can be stopped", async (t) => {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => readFileSync(new URL(`../dist/${String(url).split("/").at(-1)}`, import.meta.url)) });
+  const file = readFileSync(new URL("../dist/songs/frere_jacques.json", import.meta.url), "utf8");
+  await assert.rejects(readSong(file.replace("C4", "H4")), /note 1 of part 1/);
+  const commands = await readSong(file);
+
+  const processor = new Processor({ processorOptions: { bytes, seed: 7, commands: [{ do: "play_song", commands }] } });
+  // Until its last layer has faded, a second and a half after it is stopped.
+  const blocks = Math.ceil((commands.at(-1).at + 72_000) / 128);
+  const hash = createHash("sha256");
+  for (let block = 0; block < blocks; block++) {
+    const [left, right] = play(processor, 128);
+    hash.update(Float32Array.from({ length: 256 }, (_, index) => (index % 2 ? right : left)[index >> 1]));
+  }
+  const expected = readFileSync(new URL("../../tests/frere_jacques.sha256", import.meta.url), "utf8").trim();
+  assert.equal(hash.digest("hex"), expected);
+
+  processor.port.onmessage({ data: { do: "play_song", commands } });
+  play(processor, 48_000);
+  processor.port.onmessage({ data: { do: "stop_songs" } });
+  play(processor, 128 * 600);
+  assert.deepEqual(new Set(play(processor, 48_000).flatMap((speaker) => [...speaker].map(Math.abs))), new Set([0]));
+  assert.deepEqual(processor.problems, []);
 });

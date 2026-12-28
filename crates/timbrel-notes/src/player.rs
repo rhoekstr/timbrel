@@ -1,8 +1,10 @@
 //! Turns a song into commands, and sends them in time.
 
+use std::fmt::Display;
+
 use timbrel::{BLOCK_FRAMES, Command, CommandError, Engine, SAMPLE_RATE};
 
-use crate::song::{Loudness, Part, Song};
+use crate::song::{Loudness, Part, Song, SongError};
 
 /// How much of its time a note is held, if no slur ties it to the next.
 const HELD: f64 = 0.9;
@@ -42,12 +44,52 @@ enum Action {
 }
 
 impl Player {
-    /// Gets a song ready to start at frame `at`. Its first part plays on `first_layer`, and each
-    /// other on the next.
+    /// Starts a song on an engine. Its first part plays on `first_layer`, and each other on the
+    /// next. They are the song's until it ends, and then it stops them.
     ///
-    /// Those layers have to be silent. The song stops them when it is over.
-    pub fn new(song: &Song, first_layer: usize, at: u64) -> Self {
-        let clock = Clock { song, start: at };
+    /// # Errors
+    ///
+    /// If the song cannot be played: one of its layers is busy or not there, a sound is unknown
+    /// or takes no notes, or a number is out of range. Nothing sounds then.
+    pub fn start<const LAYERS: usize, const SOUNDS: usize>(
+        song: &Song,
+        first_layer: usize,
+        engine: &mut Engine<LAYERS, SOUNDS>,
+    ) -> Result<Self, SongError> {
+        let mut player = Self::new(song, first_layer, engine.position())?;
+        // `new` made sure that no layer is past the last number.
+        for (index, part) in song.parts.iter().enumerate() {
+            let layer = first_layer + index;
+            let in_part = |error: &dyn Display| SongError(format!("part {}: {error}", index + 1));
+            if !engine.is_free(layer).map_err(|error| in_part(&error))? {
+                return Err(in_part(&format_args!("layer {layer} is busy")));
+            }
+            if !engine.takes_notes(&part.sound).map_err(|error| in_part(&error))? {
+                return Err(in_part(&format_args!("{} takes no notes", part.sound)));
+            }
+        }
+        // The levels and settings are all that is left to refuse, and they are for right now.
+        if let Err(error) = player.try_to_send(engine) {
+            player.stop(engine);
+            return Err(SongError(error.to_string()));
+        }
+        Ok(player)
+    }
+
+    /// Gets a song ready for an engine that is somewhere else, such as on another thread. Send it
+    /// the [`commands`](Self::commands), each before the block that it is for. The song starts at
+    /// frame `at`.
+    ///
+    /// # Errors
+    ///
+    /// If something in the song itself is wrong.
+    pub fn new(song: &Song, first_layer: usize, at: u64) -> Result<Self, SongError> {
+        // Anyone can change a song after it was read.
+        song.check()?;
+        if first_layer.checked_add(song.parts.len()).is_none() {
+            return Err(SongError(format!("there is no layer {first_layer}")));
+        }
+        let clock = Clock::new(song, at);
         let mut steps: Vec<_> = (first_layer..)
             .zip(&song.parts)
             .flat_map(|(layer, part)| {
@@ -60,31 +102,39 @@ impl Player {
             .collect();
         // Those at the same time stay in order, so that each part starts before it plays.
         steps.sort_by_key(|step| step.at);
-        Self { steps, sent: 0 }
+        Ok(Self { steps, sent: 0 })
     }
 
-    /// Sends the engine all that happens in its next block. If more happens there than it can take
-    /// at once, the rest comes a block later.
+    /// Sends the engine all that happens in its next block. If more happens there than it has
+    /// room for, the rest comes a block later.
     ///
-    /// # Errors
-    ///
-    /// If the engine refuses a command, such as one for a sound that it does not have. That one is
-    /// left out, and the song can go on.
+    /// If the song has lost a layer, because something else stopped it and plays there now, what
+    /// the engine refuses is left out.
     pub fn send<const LAYERS: usize, const SOUNDS: usize>(
+        &mut self,
+        engine: &mut Engine<LAYERS, SOUNDS>,
+    ) {
+        while self.try_to_send(engine).is_err() {}
+    }
+
+    /// Stops at the first command that the engine refuses, and leaves that one out.
+    fn try_to_send<const LAYERS: usize, const SOUNDS: usize>(
         &mut self,
         engine: &mut Engine<LAYERS, SOUNDS>,
     ) -> Result<(), CommandError> {
         let end = engine.position() + BLOCK_FRAMES as u64;
-        while let Some(step) = self.steps.get(self.sent).filter(|step| step.at < end) {
-            match engine.schedule(step.at, step.command()) {
-                Err(CommandError::TooManyPending) => break,
-                result => {
-                    self.sent += 1;
-                    result?;
-                }
-            }
+        while let Some(step) = self.steps.get(self.sent).filter(|step| step.at < end)
+            && engine.room() > 0
+        {
+            self.sent += 1;
+            engine.schedule(step.at, step.command())?;
         }
         Ok(())
+    }
+
+    /// All that it sends, each with the frame that it is for.
+    pub fn commands(&self) -> impl Iterator<Item = (u64, Command<'_>)> {
+        self.steps.iter().map(|step| (step.at, step.command()))
     }
 
     /// Ends the song early. Its layers fade out, and nothing more is sent.
@@ -129,7 +179,7 @@ impl Step {
 }
 
 /// Everything that one part does, and when.
-fn steps_of(part: &Part, clock: &Clock<'_>) -> Vec<(u64, Action)> {
+fn steps_of(part: &Part, clock: &Clock) -> Vec<(u64, Action)> {
     let start = Action::Start { sound: part.sound.clone(), level: part.level };
     let settings = part
         .settings
@@ -161,21 +211,29 @@ fn steps_of(part: &Part, clock: &Clock<'_>) -> Vec<(u64, Action)> {
 }
 
 /// Knows when each beat of a song comes.
-struct Clock<'a> {
-    song: &'a Song,
+struct Clock {
     /// The frame at which the song starts.
     start: u64,
+    /// For each tempo: the beat and the second from which it holds, and the length of a beat.
+    tempos: Vec<(f64, f64, f64)>,
 }
 
-impl Clock<'_> {
+impl Clock {
+    fn new(song: &Song, start: u64) -> Self {
+        let mut tempos = vec![(0.0, 0.0, 60.0 / song.tempo)];
+        for change in &song.tempo_changes {
+            let (beat, seconds, length) = tempos[tempos.len() - 1];
+            tempos.push((change.at, seconds + (change.at - beat) * length, 60.0 / change.tempo));
+        }
+        Self { start, tempos }
+    }
+
     /// How long into the song a beat comes.
     fn seconds_at(&self, beat: f64) -> f64 {
-        let (mut seconds, mut from, mut tempo) = (0.0, 0.0, self.song.tempo);
-        for change in self.song.tempo_changes.iter().take_while(|change| change.at < beat) {
-            seconds += (change.at - from) * 60.0 / tempo;
-            (from, tempo) = (change.at, change.tempo);
-        }
-        seconds + (beat - from) * 60.0 / tempo
+        let later = self.tempos.partition_point(|&(from, ..)| from <= beat);
+        // The first is from beat 0 on, and no beat comes before that.
+        let (from, seconds, length) = self.tempos[later - 1];
+        seconds + (beat - from) * length
     }
 
     fn frame_at(&self, beat: f64) -> u64 {

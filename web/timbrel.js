@@ -11,7 +11,8 @@ import { Engine, SAMPLE_RATE } from "./engine.js";
  * Timbrel. A wrong one throws too. Each file can be its text or its bytes.
  *
  * `commands` apply from the very first frame. `send` passes one more to the engine
- * later. See `Engine.send` for what a command can hold. The file of an `add_sound` can be its
+ * later. See `Engine.send` for what a command can hold. Two more are for songs: `play_song`, with
+ * the `commands` that `readSong` in notes.js gives, and `stop_songs`. The file of an `add_sound` can be its
  * text too. `resume` wakes the sound after a phone call or a locked screen, also from a tap.
  * `close` ends it at once, so send each layer a `stop` and let it fade first. `output` is the
  * audio node, for a meter.
