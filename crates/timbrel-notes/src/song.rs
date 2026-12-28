@@ -1,0 +1,205 @@
+//! What a song file holds.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::str::FromStr;
+
+use serde::Deserialize;
+
+use crate::pitch::hertz;
+
+/// A later version will have another name.
+const FORMAT: &str = "timbrel-song/0.1";
+
+const LONGEST_IN_BEATS: f64 = 100_000.0;
+
+/// Beats in a minute.
+const TEMPOS: std::ops::RangeInclusive<f64> = 10.0..=1_000.0;
+
+/// A piece of music, as a song file describes it. `text.parse()` reads one.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Song {
+    /// Which version of the format this is: `timbrel-song/0.1`.
+    pub format: String,
+    /// What the piece is called.
+    #[serde(default)]
+    pub title: String,
+    /// Beats in a minute, from 10 to 1,000.
+    pub tempo: f64,
+    /// Where the tempo changes, in order.
+    #[serde(default)]
+    pub tempo_changes: Vec<TempoChange>,
+    /// Those that play together. Each gets a layer of the engine.
+    pub parts: Vec<Part>,
+}
+
+/// From one beat on, another tempo.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TempoChange {
+    /// How many beats into the song.
+    pub at: f64,
+    /// Beats in a minute, from 10 to 1,000.
+    pub tempo: f64,
+}
+
+/// What one instrument plays.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Part {
+    /// The name of a sound that takes notes, such as `piano`.
+    pub sound: String,
+    /// Any settings of that sound, and `pan`, `distance` and `echo`.
+    #[serde(default)]
+    pub settings: BTreeMap<String, f32>,
+    /// How loud it is, from 0 to 1.
+    #[serde(default = "usual_level")]
+    pub level: f32,
+    /// One after the other.
+    pub notes: Vec<Note>,
+}
+
+/// A note, a chord or a rest.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Note {
+    /// Such as `C4`, `F#3` or `Bb5`, or a number of hertz. A chord has several, with spaces
+    /// between them. A rest has none.
+    #[serde(default)]
+    pub pitch: String,
+    /// How long it is.
+    #[serde(default = "one_beat")]
+    pub beats: f64,
+    /// How many beats into the song it starts. Without this, it follows the note before it.
+    #[serde(default)]
+    pub at: Option<f64>,
+    /// How loud this note and those after it are.
+    #[serde(default)]
+    pub loudness: Option<Loudness>,
+    /// Whether it is held until the next one starts. Others leave a small gap.
+    #[serde(default)]
+    pub slur: bool,
+    /// What is sung to it. No sound can sing yet.
+    #[serde(default)]
+    pub word: String,
+}
+
+/// How loud to play, as sheet music writes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Loudness {
+    /// As soft as can be.
+    Ppp,
+    /// Very soft.
+    Pp,
+    /// Soft.
+    P,
+    /// Rather soft.
+    Mp,
+    /// Rather loud. Every part starts with this.
+    Mf,
+    /// Loud.
+    F,
+    /// Very loud.
+    Ff,
+    /// As loud as can be.
+    Fff,
+}
+
+impl Loudness {
+    /// How hard a note is played, from 0 to 1.
+    pub(crate) fn force(self) -> f32 {
+        match self {
+            Self::Ppp => 0.15,
+            Self::Pp => 0.25,
+            Self::P => 0.38,
+            Self::Mp => 0.5,
+            Self::Mf => 0.62,
+            Self::F => 0.75,
+            Self::Ff => 0.88,
+            Self::Fff => 1.0,
+        }
+    }
+}
+
+impl Note {
+    /// The pitches of a chord, one of a single note, and none of a rest.
+    pub(crate) fn hertz(&self) -> impl Iterator<Item = Result<f32, String>> {
+        self.pitch.split_whitespace().map(hertz)
+    }
+}
+
+fn usual_level() -> f32 {
+    0.8
+}
+
+fn one_beat() -> f64 {
+    1.0
+}
+
+/// Why a file is not a song.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SongError(String);
+
+impl fmt::Display for SongError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for SongError {}
+
+impl FromStr for Song {
+    type Err = SongError;
+
+    fn from_str(text: &str) -> Result<Self, SongError> {
+        let song: Self =
+            serde_json::from_str(text).map_err(|error| SongError(error.to_string()))?;
+        song.check().map_err(SongError)?;
+        Ok(song)
+    }
+}
+
+impl Song {
+    /// What the shape of the file cannot say.
+    fn check(&self) -> Result<(), String> {
+        if self.format != FORMAT {
+            return Err(format!("the format is {:?}, and not {FORMAT:?}", self.format));
+        }
+        check_tempo(self.tempo)?;
+        let mut last = 0.0;
+        for change in &self.tempo_changes {
+            check_tempo(change.tempo)?;
+            if !(last..=LONGEST_IN_BEATS).contains(&change.at) {
+                return Err(format!("the tempo change at {} is out of order", change.at));
+            }
+            last = change.at;
+        }
+        for (part, notes) in self.parts.iter().map(|part| &part.notes).enumerate() {
+            let mut end = 0.0;
+            for (index, note) in notes.iter().enumerate() {
+                let start = note.at.unwrap_or(end);
+                end = start + note.beats;
+                let is_in_time = start >= 0.0 && note.beats > 0.0 && end <= LONGEST_IN_BEATS;
+                let fault = if is_in_time {
+                    note.hertz().find_map(Result::err)
+                } else {
+                    Some(format!("{} beats from beat {start} do not fit", note.beats))
+                };
+                if let Some(fault) = fault {
+                    return Err(format!("note {} of part {}: {fault}", index + 1, part + 1));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn check_tempo(tempo: f64) -> Result<(), String> {
+    if TEMPOS.contains(&tempo) {
+        Ok(())
+    } else {
+        Err(format!("a tempo of {tempo} is out of range. It goes from 10 to 1,000"))
+    }
+}

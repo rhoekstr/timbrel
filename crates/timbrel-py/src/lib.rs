@@ -4,18 +4,28 @@ use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pybacked::{PyBackedBytes, PyBackedStr};
 use pyo3::types::{PyBytes, PyDict, PyType};
-use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, MAX_FILE_BYTES, SAMPLE_RATE};
+use timbrel::{BLOCK_FRAMES, BUILT_IN_SOUNDS, Command, CommandError, MAX_FILE_BYTES, SAMPLE_RATE};
+use timbrel_notes::{Player, Song, SongError};
 
 /// Left and right, four bytes each.
 const BYTES_PER_FRAME: usize = 8;
 
 #[pyclass(subclass, module = "timbrel._engine")]
-struct Engine(Box<timbrel::Engine>);
+struct Engine {
+    engine: Box<timbrel::Engine>,
+    /// The songs that it is playing.
+    songs: Vec<Player>,
+}
+
+/// Every one of these is about what the caller gave.
+fn value_error(error: impl std::error::Error) -> PyErr {
+    PyValueError::new_err(error.to_string())
+}
 
 impl Engine {
     fn schedule(&mut self, at: i64, command: Command<'_>) -> PyResult<()> {
         let at = u64::try_from(at).map_err(|_| PyValueError::new_err("at must be zero or more"))?;
-        self.0.schedule(at, command).map_err(|error| PyValueError::new_err(error.to_string()))
+        self.engine.schedule(at, command).map_err(value_error)
     }
 }
 
@@ -47,7 +57,7 @@ impl Engine {
         // Made by the compiler, because the stack may be too small for it.
         let mut engine = Box::new(const { timbrel::Engine::new(0) });
         engine.start_over(seed);
-        Self(engine)
+        Self { engine, songs: Vec::new() }
     }
 
     /// An engine that plays a scene from the start. `contents` is what a scene file holds, as
@@ -65,21 +75,21 @@ impl Engine {
         for sound in sounds {
             engine.cast::<Self>()?.borrow_mut().add_sound(sound)?;
         }
-        let opened = engine.cast::<Self>()?.borrow_mut().0.open_scene(contents.bytes());
-        opened.map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let opened = engine.cast::<Self>()?.borrow_mut().engine.open_scene(contents.bytes());
+        opened.map_err(value_error)?;
         Ok(engine)
     }
 
     /// How many frames have been rendered.
     #[getter]
     fn position(&self) -> u64 {
-        self.0.position()
+        self.engine.position()
     }
 
     /// How many starts were ignored because their layer was busy with another sound.
     #[getter]
     fn refused_starts(&self) -> u32 {
-        self.0.refused_starts()
+        self.engine.refused_starts()
     }
 
     /// How many layers were silenced because they made something that is not a number. Only a
@@ -87,7 +97,7 @@ impl Engine {
     /// but 0 is a bug.
     #[getter]
     fn broken_layers(&self) -> u32 {
-        self.0.broken_layers()
+        self.engine.broken_layers()
     }
 
     /// Fade in a sound over 1.5 seconds, or 5 milliseconds if it takes notes. `sound` is the name of one that comes with Timbrel, or
@@ -122,7 +132,7 @@ impl Engine {
     /// It takes the place of any sound with the same name, though a layer that is playing that
     /// one carries on with it. docs/SOUNDS.md in the repository describes these files.
     fn add_sound(&mut self, contents: Contents) -> PyResult<()> {
-        self.0.add_sound(contents.bytes()).map_err(|error| PyValueError::new_err(error.to_string()))
+        self.engine.add_sound(contents.bytes()).map_err(value_error)
     }
 
     /// Move one setting of the sound that a layer plays to a new value, over a quarter of a
@@ -213,6 +223,35 @@ impl Engine {
         self.schedule(at, Command::Stop { layer: layer_index(layer) })
     }
 
+    /// Play a song file from now on, and return how many seconds it lasts, with a few for the last
+    /// notes to ring out. `contents` is what the file holds, as text. docs/SONGS.md in the
+    /// repository describes these files.
+    ///
+    /// Each part plays on a layer of its own, from `layer` on. They have to be silent, and the
+    /// song stops them when it is over. Raises `ValueError` if anything in the file is wrong, or
+    /// if one of its sounds is not there. A sound that takes no notes is only found when its first
+    /// note comes, and then `render` raises it.
+    #[pyo3(signature = (contents, *, layer = 0))]
+    fn play_song(&mut self, contents: &str, layer: usize) -> PyResult<f64> {
+        let song: Song = contents.parse().map_err(|error: SongError| value_error(error))?;
+        let start = self.engine.position();
+        let mut player = Player::new(&song, layer, start);
+        if let Err(error) = player.send(&mut self.engine) {
+            player.stop(&mut self.engine);
+            return Err(value_error(error));
+        }
+        let frames = player.end() - start;
+        self.songs.push(player);
+        Ok(frames as f64 / f64::from(SAMPLE_RATE))
+    }
+
+    /// End every song that is playing. Their layers fade out over 1.5 seconds.
+    fn stop_songs(&mut self) {
+        for mut player in self.songs.drain(..) {
+            player.stop(&mut self.engine);
+        }
+    }
+
     /// Render whole blocks as little-endian 32-bit floats, left then right.
     fn render_blocks<'py>(
         &mut self,
@@ -225,22 +264,28 @@ impl Engine {
             .ok_or_else(|| PyMemoryError::new_err("that is too much sound to hold at once"))?;
         PyBytes::new_with(py, size, |bytes| {
             // Other Python threads can run while this one renders.
-            py.detach(|| render_into(&mut self.0, bytes));
-            Ok(())
+            py.detach(|| self.render_into(bytes)).map_err(value_error)
         })
     }
 }
 
-fn render_into(engine: &mut timbrel::Engine, bytes: &mut [u8]) {
-    let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
-    let (frames, _) = bytes.as_chunks_mut::<BYTES_PER_FRAME>();
-    let (blocks, _) = frames.as_chunks_mut::<BLOCK_FRAMES>();
-    for block in blocks {
-        engine.render(&mut left, &mut right);
-        for ((frame, left), right) in block.iter_mut().zip(left).zip(right) {
-            frame[..4].copy_from_slice(&left.to_le_bytes());
-            frame[4..].copy_from_slice(&right.to_le_bytes());
+impl Engine {
+    fn render_into(&mut self, bytes: &mut [u8]) -> Result<(), CommandError> {
+        let (mut left, mut right) = ([0.0; BLOCK_FRAMES], [0.0; BLOCK_FRAMES]);
+        let (frames, _) = bytes.as_chunks_mut::<BYTES_PER_FRAME>();
+        let (blocks, _) = frames.as_chunks_mut::<BLOCK_FRAMES>();
+        for block in blocks {
+            for song in &mut self.songs {
+                song.send(&mut self.engine)?;
+            }
+            self.songs.retain(|song| !song.is_done());
+            self.engine.render(&mut left, &mut right);
+            for ((frame, left), right) in block.iter_mut().zip(left).zip(right) {
+                frame[..4].copy_from_slice(&left.to_le_bytes());
+                frame[4..].copy_from_slice(&right.to_le_bytes());
+            }
         }
+        Ok(())
     }
 }
 

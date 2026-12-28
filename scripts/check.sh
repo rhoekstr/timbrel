@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 cargo fmt --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked --package timbrel-wasm --target wasm32-unknown-unknown -- -D warnings
-cargo test --locked --package timbrel
+cargo test --locked --package timbrel --package timbrel-notes
 # Each part of the engine has to build without the others. The tests need all of them.
 for parts in "" echo scenes noises weather animals music instruments; do
   cargo clippy --locked --package timbrel --no-default-features --features "$parts" -- -D warnings

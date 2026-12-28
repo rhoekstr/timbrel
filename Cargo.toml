@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/timbrel", "crates/timbrel-wasm", "crates/timbrel-py"]
+members = ["crates/timbrel", "crates/timbrel-notes", "crates/timbrel-wasm", "crates/timbrel-py"]
 
 [workspace.package]
 version = "0.0.1"
@@ -12,6 +12,7 @@ authors = ["Robert Hoekstra <rhoekstr@gmail.com>"]
 
 [workspace.dependencies]
 timbrel = { path = "crates/timbrel", default-features = false }
+timbrel-notes = { path = "crates/timbrel-notes" }
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"

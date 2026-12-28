@@ -2,7 +2,7 @@
 
 A Rust library that makes sound from code instead of playing recordings.
 
-[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
+[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [Songs](docs/SONGS.md) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
 
 **Early days.** Seventeen sounds and twelve instruments are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, thunder, a fan, birds, frogs, owls, loons, cicadas, a drone, chimes and plucked strings. The instruments play the notes you send them: a piano, an electric piano, an organ, a guitar, a bass, a violin, a flute, a clarinet, a bell, a marimba, a pad and drums. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
 
@@ -46,7 +46,17 @@ for index, hertz in enumerate([261.63, 329.63, 392.0, 523.25]):
 engine.render(seconds=5).save("piano.wav")
 ```
 
-A scene file holds the same settings, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is this very mix:
+A [song file](docs/SONGS.md) holds notes in beats, and the instruments that play them:
+
+```python
+from pathlib import Path
+
+engine = Engine(seed=7)
+song = Path("crates/timbrel-notes/songs/frere_jacques.json").read_text(encoding="utf-8")
+engine.render(engine.play_song(song)).save("round.wav")
+```
+
+A scene file holds the settings of a mix, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is the mix from the start:
 
 ```python
 Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
@@ -72,6 +82,7 @@ What is left gives the same samples as in the full engine, except that nothing e
 | --- | --- |
 | `crates/timbrel/sounds` | How each sound is made. Start here to change one |
 | `crates/timbrel/src` | Reads those files and plays them |
+| `crates/timbrel-notes` | Reads songs, and sends the engine their notes. The engine does not know it |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
 | `crates/timbrel-wasm`, `web` | Does the same for a web page, and holds the console |
 | `scenes` | Example scene files |

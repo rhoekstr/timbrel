@@ -1,0 +1,19 @@
+[package]
+name = "timbrel-notes"
+description = "Songs for Timbrel: files of notes, and what plays them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+timbrel.workspace = true
+
+[dev-dependencies]
+timbrel = { workspace = true, features = ["default"] }
+
+[lints]
+workspace = true

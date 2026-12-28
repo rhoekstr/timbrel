@@ -247,7 +247,7 @@ An app sends notes, and Timbrel plays them on an instrument. A whole song is pla
 | 2.1 Notes reach a sound: a command, and a `note` list in the file | A tune sent as notes plays the same in Rust, Python and the browser, and so many notes at once cannot hold up the sound. Done: see [instruments](SOUNDS.md#instruments) |
 | 2.2 Twelve instruments: piano, electric piano, organ, guitar, bass, violin, flute, clarinet, bell, marimba, pad and drums | Each is a file, and has a box on the console with keys to play. Done |
 | **Listen 4** | **Robert says keep, change or drop for each** |
-| 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere |
+| 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere. Done in Rust and Python: see [songs](SONGS.md). The console has none yet |
 | 2.4 Expression: leaning into a phrase, slowing at the end, and the connected timing from phase 1b | It can be turned off and up. What the score asks for comes first |
 | 2.5 MusicXML 4.0, read and written | Notes, ties, slurs, loudness and articulations survive a round trip. Anything that is left out is listed, never dropped in silence |
 | **Listen 5** | **Ten people hear a piece played flat and played with expression. Most prefer the second** |
@@ -268,7 +268,7 @@ Recordings, live control, pictures and data, one voice, several voices, in the P
 
 ## Packages
 
-The engine has none. Python uses PyO3, built with maturin, and NumPy stays optional. Test-only tools are allowed but listed, and none reach a release.
+The engine has none. `timbrel-notes` reads JSON with Serde. Python uses PyO3, built with maturin, and NumPy stays optional. Test-only tools are allowed but listed, and none reach a release.
 
 ## Still Robert's to decide
 

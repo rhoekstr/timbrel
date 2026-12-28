@@ -24,11 +24,12 @@ class Engine(_engine.Engine):
     command applies on, counted from the first one rendered. Leave it out to
     mean the next frame.
 
-    ``start`` plays a sound by its name, with any of the settings that it has. These come
-    with Timbrel: "tone", "noise", "rain", "crickets", "brown_noise", "wind", "surf",
-    "stream", "fire", "fan", "drone", "chimes" and "strings". Each is a file, which
-    ``timbrel.BUILT_IN_SOUNDS`` has by name. ``add_sound`` reads files of your own.
-    docs/SOUNDS.md in the repository describes them.
+    ``start`` plays a sound by its name, such as "rain", with any of the settings that it
+    has. ``timbrel.BUILT_IN_SOUNDS`` has the file of each that comes with Timbrel, by name.
+    ``add_sound`` reads files of your own. docs/SOUNDS.md in the repository describes them.
+
+    ``play_note`` plays one note on a sound that takes them, such as "piano", and
+    ``play_song`` a whole song file. docs/SONGS.md describes those.
 
     While a sound plays, ``set`` moves its settings, ``set_level`` its loudness, and
     ``stop`` fades it out.
