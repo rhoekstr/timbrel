@@ -835,3 +835,48 @@ The full engine is 141 KB to download, 4 more than before. The small one stays a
 | Let a held instrument take over a busy voice too | A note that is still held would stop under the finger. A chord of more than six on one violin is rare |
 
 Not checked: how any of them sounds, Safari, Firefox and a real phone.
+
+## Songs, December 28, 2026
+
+A song file, read by a crate of its own, plays from Rust, Python and the browser, and the console has a box for it. An engine has 40 layers instead of 32. One reviewer looked at the crate first, and then three at everything: hardening and speed, code and documentation, and the look of the page. No older fingerprint changed. `frere_jacques` is new, and is the same in Python and the browser.
+
+| Found | Fixed |
+| --- | --- |
+| A song with a mistake in one part silenced other sounds, or left its layers busy | All of it is checked before any of it starts |
+| In a browser, the other parts of such a song played on, and its lamp said "In use" | There too, all or nothing. The box tries a song on a spare engine first |
+| With 64 commands waiting, a song was silent and said nothing | What is for now needs no room |
+| Two songs could share a layer | A busy layer is refused |
+| An error while a block was made lost the sound around it | Only the start of a song can fail |
+| The tempo was looked up again from the start for every note | It is found at once |
+| A file of 120 MB broke the reader until the page was loaded again | A song has at most 100,000 notes, and its file 16 MB |
+| A chord of 30,000 notes held up one block for 11.7 milliseconds | At most 64 go in a block, and that chord's slowest takes 3.8 |
+| Stopping a song of 100,000 notes took 40 milliseconds | 0.7 |
+| A song that was read slowly could switch off the one after it | Only the last turn of the switch counts |
+| Mistakes in a level or a setting did not say which part, and a wrong layer gave a number of 20 digits | They say so |
+| On a phone, a mistake switched the box off, which hid the mistake | The box stays open while there is one |
+| The list of songs could name one that was not on the sheet | It only offers songs to start from |
+| The record player was wider than any other switch, and its lamp touched it | It is a fifth smaller |
+| Two stickers were too small to read | Fewer and larger words |
+| The guide to songs left out the range of pitches, how many sharps a note can have, and where loudness carries over | It has them |
+
+### Speed
+
+| Notes in the song | To read it in a browser | To hand it to the audio thread |
+| --- | --- | --- |
+| 1,000 | 2 ms | 0.6 ms |
+| 20,000 | 14 ms | 12 ms |
+| 100,000 | 67 ms | 42 ms |
+
+The round takes 24 microseconds a block on average, and its first block 363. Eight parts of four-note chords at 600 beats a minute take 66 and 466.
+
+The full engine is 144 KB to download, 3 more than before, and takes 1,024 KB of memory. What reads songs is another 72 KB, and only a page with songs loads it.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Hand over a very long song in pieces | It happens once, as the song starts, and only matters for songs far longer than most |
+| Keep the rule for what goes in each block in one place | The audio thread cannot use the crate. A test compares the samples of both |
+| Show more of the stickers on small screens | The text comes first there, as in every box |
+
+Not checked: how the songs sound, Safari, Firefox and a real phone.
