@@ -26,7 +26,7 @@ pub enum Command<'a> {
     /// If the layer is already playing this sound, even while fading out, it carries on. Its
     /// level glides to the new one over 1.5 seconds, and the settings that are given here over a
     /// quarter of a second. Everything else, such as its pan and echo, stays as it is. If it is
-    /// playing another sound, the start is ignored and counted in
+    /// playing another sound, or if there is no room, the start is ignored and counted in
     /// [`Engine::refused_starts`](crate::Engine::refused_starts).
     ///
     /// On a silent layer, a sound starts in the middle, close and without echo. To place it, send
@@ -260,7 +260,7 @@ pub enum CommandError {
         highest: f32,
     },
     /// Too many different sounds are playing, waiting or added to read another. Or the engine has
-    /// too few layers to loop one that is this long.
+    /// too few layers to ever loop this one.
     NoRoom,
     /// Too many commands are already waiting.
     TooManyPending,

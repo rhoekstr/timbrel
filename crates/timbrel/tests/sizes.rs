@@ -83,6 +83,28 @@ fn a_scene_has_to_fit_a_small_engine() {
     assert_eq!(refusal(&mut engine, rain), "line 1: there is not enough room for this sound");
 }
 
+/// While one round of the stream fades into the next, the strings do not fit beside it.
+#[test]
+fn a_start_without_room_says_so() {
+    let mut engine = Engine::<2, 4>::with_seed(7);
+    engine.schedule(0, start(0, "stream")).unwrap();
+    engine.schedule(0, Command::Set { layer: 0, setting: "loop", value: 4.0 }).unwrap();
+    for _ in 0..1_510 {
+        render(&mut engine);
+    }
+    assert_eq!(engine.schedule(0, start(1, "strings")), Err(CommandError::NoRoom));
+    assert_eq!(engine.check_instrument(1, "piano", &[], 1.0), Err(CommandError::NoRoom));
+    // One for later cannot know yet.
+    engine.schedule(engine.position() + 1, start(1, "strings")).unwrap();
+    render(&mut engine);
+    assert_eq!(engine.refused_starts(), 1);
+    // Two seconds later, there is room.
+    for _ in 0..750 {
+        render(&mut engine);
+    }
+    engine.schedule(0, start(1, "strings")).unwrap();
+}
+
 /// Rain is too long to loop on a single layer, and it says so rather than never starting again.
 #[test]
 fn what_can_never_loop_is_refused() {
@@ -156,32 +178,33 @@ fn a_crowded_engine_never_disturbs_what_plays() {
     }
 }
 
-/// Every layer has room for any sound, but not for two rounds of the two largest.
+/// Every layer has room for one round of any sound. The strings and the stream together leave too
+/// little for a second.
 #[test]
-fn a_loop_waits_for_room_and_takes_none_from_the_others() {
+fn a_loop_waits_for_room() {
     let mut engine = Engine::<2, 4>::with_seed(7);
     let mut alone = Engine::<2, 4>::with_seed(7);
-    let set_loop = Command::Set { layer: 0, setting: "loop", value: 1.0 };
+    let silent_strings = Command::Start { layer: 1, sound: "strings", settings: &[], level: 0.0 };
+    engine.schedule(0, silent_strings).unwrap();
     for engine in [&mut engine, &mut alone] {
         engine.schedule(0, start(0, "stream")).unwrap();
-        engine.schedule(0, set_loop).unwrap();
+        engine.schedule(0, Command::Set { layer: 0, setting: "loop", value: 2.0 }).unwrap();
     }
-    // With both there, neither can start its second round.
-    engine.schedule(0, start(1, "strings")).unwrap();
-    engine.schedule(0, Command::SetLevel { layer: 1, level: 0.0 }).unwrap();
-    let differs = (0..375).filter(|_| render(&mut engine) != render(&mut alone)).count();
-    assert_eq!(differs, 0, "the first round is the same");
-    let differs = (0..375).filter(|_| render(&mut engine) != render(&mut alone)).count();
-    assert!(differs > 300, "only the one that is alone has started again");
+    let mut same =
+        |blocks| (0..blocks).filter(|_| render(&mut engine) == render(&mut alone)).count();
+    assert_eq!(same(750), 750, "the first round is the same");
+    assert!(same(750) < 50, "only the one that is alone starts again");
 
-    // Once there is room, it does, and nothing was refused or broken.
+    // It starts as soon as the strings are gone, which is as if a new round had begun there.
     engine.schedule(0, Command::Stop { layer: 1 }).unwrap();
-    for _ in 0..3_000 {
-        let heard = render(&mut engine);
-        assert!(heard.as_flattened().iter().all(|sample| sample.abs() < 1.0));
+    let mut rounds = [(); 3].map(|()| Vec::new());
+    for _ in 0..563 {
+        render(&mut engine);
     }
-    engine.schedule(0, start(1, "piano")).unwrap();
-    render(&mut engine);
+    for round in &mut rounds {
+        round.extend((0..750).map(|_| render(&mut engine)));
+    }
+    assert!(rounds[0] != rounds[1] && rounds[1] == rounds[2], "it loops from the second on");
     assert_eq!((engine.refused_starts(), engine.broken_layers()), (0, 0));
 }
 

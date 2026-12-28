@@ -908,3 +908,25 @@ A song of 100,000 notes takes as long to read with expression as without. What r
 | A part that comes in late counts the silence as the start of its first phrase | Only the first few notes are a little softer. Marking the phrase puts it right |
 
 Not checked: whether anyone prefers it to playing as written. That is what the listening test with ten people is for.
+
+## 64 layers, December 28, 2026
+
+What playing sounds remember lies in one place now, and each takes only what it needs. So 64 layers fit where 40 did. Two reviewers: hardening and speed, and code and documentation. No fingerprint changed.
+
+| Found | Fixed |
+| --- | --- |
+| A sound without settings wrote past what it had, which was harmless as long as each had room for the largest | It writes only the settings that it has |
+| A start with no room beside many loops was only counted, so a song could have lost a part | One for now is refused with the reason, and a song does not start at all |
+| An engine with one layer could never loop rain, and did not say so | It refuses the loop |
+| The help blamed a busy layer for every start that was ignored | It names both reasons |
+| A test said that a loop goes on once there is room, and never checked it | It does |
+| Three places still said 40 layers, and one 32 | 64 |
+
+The first reviewer played about 1.6 million blocks of random commands on engines with 1 to 4 layers, next to one with 64. All samples were the same, and what the sounds remember never overlapped or leaked. Blocks take as long as before. When 32 sounds end one after the other in a single block, moving the rest together costs less than 30 microseconds.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| With 49 or more streams that all loop at once, the last ones never get the room for a second round | They play on without a gap. Nobody needs 49 streams |
+| Keep room free for layers that are silent | Then four loops of rain could wait for each other in an engine that is nearly empty |

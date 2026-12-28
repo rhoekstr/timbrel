@@ -155,7 +155,7 @@ export class Engine {
     return this.#wasm.broken_layers();
   }
 
-  /** How many starts were ignored because their layer was busy with another sound. */
+  /** How many starts were ignored because their layer was busy with another sound, or there was no room. */
   get refusedStarts() {
     return this.#wasm.refused_starts();
   }

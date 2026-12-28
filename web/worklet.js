@@ -56,7 +56,7 @@ class TimbrelProcessor extends AudioWorkletProcessor {
   #reportProblems() {
     const { refusedStarts, brokenLayers } = this.#engine;
     if (refusedStarts !== this.#refusedStarts) {
-      this.port.postMessage("that layer is busy with another sound, so stop it first");
+      this.port.postMessage("a sound could not start, because its layer is busy with another. Stop that one first, or some loops if there are very many");
     }
     if (brokenLayers !== this.#brokenLayers) {
       this.port.postMessage("a sound made something that is not a number, so it was silenced");

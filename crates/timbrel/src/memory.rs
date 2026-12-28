@@ -8,8 +8,8 @@ use core::mem::take;
 use crate::layer::Layer;
 use crate::program::MAX_WORDS;
 
-/// How many words there are for each layer. Any sound fits. While one round of a loop fades into the
-/// next it needs twice as many, which the largest take from what others leave.
+/// How many words there are for each layer. One round of any sound fits on every layer. While it
+/// fades into the next round, a loop needs a second share, from what the others leave.
 const WORDS_PER_LAYER: usize = 1_600;
 
 /// Where the words of one playing sound are.
@@ -42,6 +42,11 @@ impl<const LAYERS: usize> Memory<LAYERS> {
     pub(crate) const fn new() -> Self {
         const { assert!(MAX_WORDS <= WORDS_PER_LAYER) };
         Self { words: [[0; _]; _], used: 0, has_gaps: false }
+    }
+
+    /// Whether a share of so many words is free now.
+    pub(crate) const fn has_room(&self, word_count: u16) -> bool {
+        self.used + word_count as usize <= WORDS_PER_LAYER * LAYERS
     }
 
     /// Forgets everything.

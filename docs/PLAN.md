@@ -135,7 +135,7 @@ Rain came first, so that Robert could judge one sound before the others copied i
 
 **The engine knows no sound by name.** Robert decided this on December 27: the package should be made of sound files entirely, set up just as someone outside would provide them. So the engine has a small language of formulas, and every sound that comes with Timbrel is written in it. No sound has a building block made only for it. `add_sound` takes a file from anyone, and the built-in ones go through the same door. A file is checked in full before it plays, down to how long it could take, so a wrong one cannot stop the sound.
 
-Formulas take longer to work out than plain Rust would, and Robert accepted that. Making them quicker is worth trying in each review, and not essential: 32 layers of the heaviest sound take about a third of the time there is, on the web.
+Formulas take longer to work out than plain Rust would, and Robert accepted that. Making them quicker is worth trying in each review, and not essential: 32 layers of the heaviest sound take about a quarter of the time there is, on the web.
 
 **To settle before the format reaches 1.0:** whether an app can ask for as much of a scene as this version understands, with a list of what was skipped. Today one mistake refuses the whole file, which is what catches a slip in spelling. An app that shares scenes will want this, and should help decide what it does.
 
@@ -155,7 +155,7 @@ Formulas take longer to work out than plain Rust would, and Robert accepted that
 
 ## Phase 1c: more of nature
 
-Robert asked on December 28 for more sounds of nature and more instruments, before the songs of phase 2. The first six are thunder, birds, frogs, owls, loons and cicadas. Each is a file like the others, and the engine learned nothing new for them. An engine has 40 layers, so that they can all play at once and leave room for a song.
+Robert asked on December 28 for more sounds of nature and more instruments, before the songs of phase 2. The first six are thunder, birds, frogs, owls, loons and cicadas. Each is a file like the others, and the engine learned nothing new for them. They can all play at once and leave room for a song.
 
 They were measured against recordings in the public domain: the thunder, robins, dawn chorus, chorus frogs and loons of the [sound library of Yellowstone](https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm), by the U.S. National Park Service, a storm in the Rocky Mountains from the same service, and [a cicada](https://commons.wikimedia.org/wiki/File:Cicada-20200619.wav) under CC0. No owl was measured: the pitches and rhythms come from general descriptions of each kind.
 

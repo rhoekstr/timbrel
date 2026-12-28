@@ -86,7 +86,8 @@ impl Engine {
         self.engine.position()
     }
 
-    /// How many starts were ignored because their layer was busy with another sound.
+    /// How many starts were ignored because their layer was busy with another sound, or there was
+    /// no room.
     #[getter]
     fn refused_starts(&self) -> u32 {
         self.engine.refused_starts()

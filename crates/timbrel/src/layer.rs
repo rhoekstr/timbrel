@@ -27,7 +27,8 @@ pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
 /// How long a change of level, or of the volume of the whole mix, takes.
 pub(crate) const LEVEL_FRAMES: u32 = SAMPLE_RATE / 20;
 
-/// In seconds.
+/// In seconds. With less than this, a sound never repeats.
+pub(crate) const SHORTEST_LOOP: f32 = 1.0;
 pub(crate) const LONGEST_LOOP: f32 = 600.0;
 
 /// How long the end of a loop takes to blend into its start, unless half the loop is shorter.
@@ -235,7 +236,7 @@ impl Layer {
 
     fn set_loop(&mut self, seconds: f32) {
         self.repeat.round_frames =
-            if seconds < 1.0 { 0 } else { (seconds * SAMPLE_RATE as f32) as u32 };
+            if seconds < SHORTEST_LOOP { 0 } else { (seconds * SAMPLE_RATE as f32) as u32 };
     }
 
     /// Whether more has to be worked out for the next frames.

@@ -164,8 +164,8 @@ fn each_mistake_is_named_with_its_line() {
             "line 2: layer 1 already has a sound",
         ),
         (
-            scene(&vec![format!("{{ {RAIN} }}"); 41].join(",\n")),
-            "line 41: a scene has at most 40 sounds",
+            scene(&vec![format!("{{ {RAIN} }}"); 65].join(",\n")),
+            "line 65: a scene has at most 64 sounds",
         ),
         (PORCH.replace("\"key\": 7", "\"key\": 12"), "line 5: key must be from 0 to 11"),
         (PORCH.replace("\"key\"", "\"tempo\""), "line 5: nothing here is called \"tempo\""),

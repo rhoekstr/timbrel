@@ -41,7 +41,8 @@ class Engine(_engine.Engine):
     too loud is turned down before it can break up.
 
     Starting a different kind of sound on a busy layer is ignored and counted in
-    ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first.
+    ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first. If nearly
+    every layer loops a long sound, there can also be no room for another start.
 
     ``open`` plays a scene file, and ``from_scene`` the bytes of one. docs/FORMAT.md in the
     repository describes them.

@@ -52,7 +52,7 @@ test("problems reach the page, once each", () => {
   play(processor, 128);
   assert.deepEqual(processor.problems, [
     "layer must be from 0 to 63",
-    "that layer is busy with another sound, so stop it first",
+    "a sound could not start, because its layer is busy with another. Stop that one first, or some loops if there are very many",
   ]);
 });
 

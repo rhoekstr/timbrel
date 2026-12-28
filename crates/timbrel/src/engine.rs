@@ -8,7 +8,7 @@ use crate::echo::Echo;
 use crate::file::FileError;
 use crate::glide::Glide;
 use crate::harmony::Harmony;
-use crate::layer::{LEVEL_FRAMES, Layer, Stage, add};
+use crate::layer::{LEVEL_FRAMES, Layer, SHORTEST_LOOP, Stage, add};
 use crate::library::{BUILT_IN_SOUNDS, Library, Origin, Slots};
 use crate::limiter::Limiter;
 use crate::memory::Memory;
@@ -28,7 +28,7 @@ struct Pending {
 /// `LAYERS` is how many sounds can play at once. `SOUNDS` is how many can be ready, up to 32. They
 /// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
 /// sounds do not fit at all, but room for as many as an app uses is enough for any of ours. The
-/// layers share theirs too. Any sound fits, but the longest can only loop with two layers or more.
+/// layers share theirs too. Any sound fits, but rain, the strings and the stream can only loop if there are two or more.
 ///
 /// All of its memory is inside it from the start: about 760 kilobytes, of which each layer takes
 /// 8 and each sound 3. While a program makes one, two or three copies can be on the stack, even
@@ -97,9 +97,10 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.position
     }
 
-    /// How many `Start` commands were ignored, because their layer was busy with a different sound.
-    /// Stop the layer and let it fade out first. In an engine with few layers, it can also be that
-    /// long sounds took the room of a layer to loop.
+    /// How many `Start` commands were ignored. Nearly always, their layer was busy with a different
+    /// sound: stop it and let it fade out first. In an engine full of loops, one for
+    /// a later frame can also find no room when it gets there, because a loop needs twice as much
+    /// while one round fades into the next. One for now returns an error instead.
     pub fn refused_starts(&self) -> u32 {
         self.refused
     }
@@ -172,6 +173,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         if head.note.is_none() {
             return Err(CommandError::TakesNoNotes(head.name));
         }
+        self.check_room(slot)?;
         settings
             .iter()
             .try_for_each(|(name, value)| self.find_change(slot, name, *value).map(|_| ()))
@@ -195,6 +197,11 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         let Some(action) = self.look_up(at, &command)? else { return Ok(()) };
         if at <= self.position {
             self.apply_due_actions(self.position);
+            if let Action::Start { layer, slot, .. } = action
+                && self.layers[layer].is_none()
+            {
+                self.check_room(slot)?;
+            }
             self.apply(action, self.position);
             return Ok(());
         }
@@ -246,6 +253,12 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         }))
     }
 
+    /// Makes sure that a sound could start now, on a layer that is silent.
+    fn check_room(&self, slot: usize) -> Result<(), CommandError> {
+        let has_room = self.memory.has_room(self.library.program(slot).word_count);
+        if has_room { Ok(()) } else { Err(CommandError::NoRoom) }
+    }
+
     /// Finds what a setting of a sound changes.
     pub(crate) fn find_change(
         &self,
@@ -255,7 +268,8 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
     ) -> Result<Change, CommandError> {
         let sound = self.library.program(slot).head;
         let change = find_change(sound, name, value)?;
-        let loops = matches!(change, Change::Placing(Placing::Loop, seconds) if seconds >= 1.0);
+        let loops =
+            matches!(change, Change::Placing(Placing::Loop, seconds) if seconds >= SHORTEST_LOOP);
         if loops && !Memory::<LAYERS>::has_room_to_loop(sound.word_count) {
             return Err(CommandError::NoRoom);
         }

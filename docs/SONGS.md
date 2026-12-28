@@ -56,7 +56,7 @@ The [console](https://timbrel.awrylabs.com/) has a box for songs at the end, wit
 | `level` | How loud it is, from 0 to 1 | 0.8 |
 | `settings` | Any settings of the sound, and `pan`, `distance` and `echo`, such as `{ "brightness": 0.8, "pan": -0.4 }` | Each has its usual value |
 
-Every part plays on a layer of its own, and an engine has 40. The first part takes the layer that you name, or 0, and each other the next. If one of them is busy, the song does not start. Until it ends they belong to it, so start nothing else there. After `engine.stop_songs()`, give them 1.5 seconds to fade.
+Every part plays on a layer of its own, and an engine has 64. The first part takes the layer that you name, or 0, and each other the next. If one of them is busy, the song does not start. Until it ends they belong to it, so start nothing else there. After `engine.stop_songs()`, give them 1.5 seconds to fade.
 
 Add a sound of your own with `engine.add_sound` before you play the song.
 
