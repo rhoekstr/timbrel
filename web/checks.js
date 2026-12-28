@@ -4,6 +4,7 @@ import { BLOCK_FRAMES, Engine, SAMPLE_RATE } from "./engine.js";
 /** Plays the golden commands. Yields each block as bytes, stored the way Python stores them. */
 export function* renderGolden(bytes, golden, blocks) {
   const engine = new Engine(bytes, golden.seed);
+  for (const sound of golden.sounds ?? []) engine.addSound(new TextEncoder().encode(JSON.stringify(sound)));
   for (const command of golden.commands) engine.send(command);
   for (let block = 0; block < blocks; block++) {
     engine.render();
@@ -17,7 +18,7 @@ export function* renderGolden(bytes, golden, blocks) {
 }
 
 /** The test pieces in tests/golden, which the build puts beside the page. */
-export const GOLDENS = ["camp", "mix", "night", "plumbing", "porch", "rain", "shore", "tunes"];
+export const GOLDENS = ["camp", "mix", "night", "notes", "plumbing", "porch", "rain", "shore", "tunes"];
 
 /** Whether this browser gives the golden fingerprint, using the shortest one on file. */
 export async function matchesGolden(bytes, golden) {

@@ -161,6 +161,11 @@ extern "C" fn set_level(at: f64, layer: usize, level: f32) -> usize {
 }
 
 #[unsafe(no_mangle)]
+extern "C" fn play_note(at: f64, layer: usize, hertz: f32, force: f32, seconds: f32) -> usize {
+    schedule(at, Command::PlayNote { layer, hertz, force, seconds })
+}
+
+#[unsafe(no_mangle)]
 extern "C" fn stop(at: f64, layer: usize) -> usize {
     schedule(at, Command::Stop { layer })
 }

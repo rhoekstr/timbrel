@@ -11,6 +11,7 @@ const COMMANDS = {
   start: ["layer"],
   set: ["layer"],
   set_level: ["layer", "level"],
+  play_note: ["layer", "hertz", "force", "seconds"],
   stop: ["layer"],
   set_volume: ["volume"],
   set_space: ["space"],

@@ -133,12 +133,15 @@ test("docs/FORMAT.md has every sound with its settings, and its example opens", 
 test("every sound in the guide works, and the one it explains is the one on the console", () => {
   const guide = readFileSync(new URL("../../docs/SOUNDS.md", import.meta.url), "utf8");
   const files = [...guide.matchAll(/```json\n([^]*?)```/g)].map(([, file]) => file).filter((file) => file.includes('"format"'));
-  assert.equal(files.length, 3);
+  assert.equal(files.length, 4);
   for (const file of files) {
     const engine = new Engine(bytes, 7);
     engine.send({ do: "add_sound", file: encode(file) });
-    engine.send({ do: "start", layer: 0, sound: JSON.parse(file).name, level: 1 });
+    const { name, note } = JSON.parse(file);
+    engine.send({ do: "start", layer: 0, sound: name, level: 1 });
+    if (note) engine.send({ do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1 });
     assert.ok(listen(engine).some((byte) => byte !== 0));
   }
   assert.equal(files[1], FIRST_SOUND);
+  assert.equal(files[3], readFileSync(new URL("../../docs/sounds/small_organ.json", import.meta.url), "utf8"));
 });

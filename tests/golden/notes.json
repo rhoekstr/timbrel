@@ -1,0 +1,129 @@
+{
+  "about": "A tune and its chords, sent as notes to two instruments that come from files.",
+  "seed": 7,
+  "sounds": [
+    {
+      "format": "timbrel-sound/0.1",
+      "name": "small_organ",
+      "about": "The pipes of a small organ. It plays the notes that it is sent.",
+      "note": {
+        "with": [
+          "hertz",
+          "force",
+          "seconds"
+        ],
+        "do": [
+          "start pipe(pitch = hertz, loud = force, held = seconds * samples)"
+        ]
+      },
+      "play": [
+        "out = pair(0, 0)",
+        "out += pipe"
+      ],
+      "voices": {
+        "pipe": {
+          "room": 16,
+          "with": [
+            "pitch",
+            "loud",
+            "held"
+          ],
+          "start": [
+            "wind = 0",
+            "life = held + 0.3 * samples"
+          ],
+          "update": [
+            "wind += 0.1 * (if(held > 0, loud, 0) - wind)",
+            "held += -samples / updates"
+          ],
+          "play": [
+            "air = phase(pitch / samples)",
+            "wave = sine(air) + 0.4 * sine(air, 2) + 0.2 * sine(air, 3)",
+            "out = 0.1 * glide(wind) * wave * place(0.5)"
+          ]
+        }
+      }
+    },
+    {
+      "format": "timbrel-sound/0.1",
+      "name": "thumb_piano",
+      "about": "Eight metal tongues that take turns, so that each note rings on under the next.",
+      "start": [
+        "start all tongue",
+        "next = 0"
+      ],
+      "note": {
+        "with": [
+          "hertz",
+          "force"
+        ],
+        "do": [
+          "strike tongue[next](hertz = hertz, force = force * between(0.85, 1))",
+          "next = (next + 1) % 8"
+        ]
+      },
+      "play": [
+        "out = pair(0, 0)",
+        "out += tongue"
+      ],
+      "voices": {
+        "tongue": {
+          "room": 8,
+          "with": [
+            "hertz",
+            "force"
+          ],
+          "rings": 2,
+          "struck": [
+            "set_ring(0, hertz, 0.5, 0.3 * force)",
+            "set_ring(1, 5.4 * hertz, 0.05, 0.1 * force * force)",
+            "life = 5 * samples"
+          ],
+          "play": [
+            "out = rings(touch(0.002)) * place(0.35 + 0.04 * index)"
+          ]
+        }
+      }
+    }
+  ],
+  "commands": [
+    { "at": 0, "do": "start", "layer": 0, "sound": "small_organ", "level": 0.6 },
+    { "at": 0, "do": "start", "layer": 1, "sound": "thumb_piano", "level": 0.8 },
+    { "at": 0, "do": "set", "layer": 1, "setting": "echo", "value": 0.4 },
+    { "at": 0, "do": "set", "layer": 1, "setting": "pan", "value": -0.3 },
+    { "at": 0, "do": "play_note", "layer": 1, "hertz": 523.26, "force": 0.35, "seconds": 0 },
+    { "at": 0, "do": "play_note", "layer": 0, "hertz": 130.81, "force": 0.5, "seconds": 0.9 },
+    { "at": 301, "do": "play_note", "layer": 0, "hertz": 164.82, "force": 0.5, "seconds": 0.9 },
+    { "at": 602, "do": "play_note", "layer": 0, "hertz": 196.0, "force": 0.5, "seconds": 0.9 },
+    { "at": 12007, "do": "play_note", "layer": 1, "hertz": 659.27, "force": 0.55, "seconds": 0 },
+    { "at": 24014, "do": "play_note", "layer": 1, "hertz": 784.0, "force": 0.75, "seconds": 0 },
+    { "at": 36021, "do": "play_note", "layer": 1, "hertz": 1046.52, "force": 0.95, "seconds": 0 },
+    { "at": 48028, "do": "play_note", "layer": 1, "hertz": 987.78, "force": 0.51, "seconds": 0 },
+    { "at": 48028, "do": "play_note", "layer": 0, "hertz": 174.62, "force": 0.5, "seconds": 0.9 },
+    { "at": 48329, "do": "play_note", "layer": 0, "hertz": 220.0, "force": 0.5, "seconds": 0.9 },
+    { "at": 48630, "do": "play_note", "layer": 0, "hertz": 261.63, "force": 0.5, "seconds": 0.9 },
+    { "at": 60035, "do": "play_note", "layer": 1, "hertz": 784.0, "force": 0.71, "seconds": 0 },
+    { "at": 72042, "do": "play_note", "layer": 1, "hertz": 880.01, "force": 0.91, "seconds": 0 },
+    { "at": 84049, "do": "play_note", "layer": 1, "hertz": 698.47, "force": 0.47, "seconds": 0 },
+    { "at": 96056, "do": "play_note", "layer": 1, "hertz": 784.0, "force": 0.67, "seconds": 0 },
+    { "at": 96056, "do": "play_note", "layer": 0, "hertz": 196.0, "force": 0.5, "seconds": 0.9 },
+    { "at": 96357, "do": "play_note", "layer": 0, "hertz": 246.95, "force": 0.5, "seconds": 0.9 },
+    { "at": 96658, "do": "play_note", "layer": 0, "hertz": 293.67, "force": 0.5, "seconds": 0.9 },
+    { "at": 108063, "do": "play_note", "layer": 1, "hertz": 659.27, "force": 0.87, "seconds": 0 },
+    { "at": 120070, "do": "play_note", "layer": 1, "hertz": 698.47, "force": 0.43, "seconds": 0 },
+    { "at": 132077, "do": "play_note", "layer": 1, "hertz": 587.34, "force": 0.63, "seconds": 0 },
+    { "at": 144084, "do": "play_note", "layer": 1, "hertz": 659.27, "force": 0.83, "seconds": 0 },
+    { "at": 144084, "do": "play_note", "layer": 0, "hertz": 130.81, "force": 0.5, "seconds": 0.9 },
+    { "at": 144385, "do": "play_note", "layer": 0, "hertz": 196.0, "force": 0.5, "seconds": 0.9 },
+    { "at": 144686, "do": "play_note", "layer": 0, "hertz": 329.63, "force": 0.5, "seconds": 0.9 },
+    { "at": 156091, "do": "play_note", "layer": 1, "hertz": 523.26, "force": 0.39, "seconds": 0 },
+    { "at": 168098, "do": "play_note", "layer": 1, "hertz": 493.89, "force": 0.59, "seconds": 0 },
+    { "at": 180105, "do": "play_note", "layer": 1, "hertz": 523.26, "force": 0.79, "seconds": 0 },
+    { "at": 192113, "do": "play_note", "layer": 0, "hertz": 8, "force": 1, "seconds": 0.01 },
+    { "at": 192113, "do": "play_note", "layer": 0, "hertz": 20000, "force": 1, "seconds": 0.01 },
+    { "at": 230000, "do": "stop", "layer": 1 }
+  ],
+  "blocks_to_sha256": {
+    "3000": "7c5a82760b2921fe6ac743ae68c8d57d85f19a7864aca0668bc4cb3c321e271a"
+  }
+}

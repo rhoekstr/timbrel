@@ -186,6 +186,27 @@ impl Engine {
         self.schedule(at, Command::SetScale { scale })
     }
 
+    /// Play one note on a sound that takes them, which its file says with a list called "note".
+    /// `hertz` is its pitch, from 8 to 20,000, where the A that orchestras tune to is 440.
+    /// `force` is how hard it is played, from 0 to 1, and `seconds` how long it is held, up to
+    /// 600. What is struck may ring on, or be over sooner. The key and the scale change nothing
+    /// here.
+    ///
+    /// Start the sound first, at the same `at` or before. This does nothing to a silent layer,
+    /// and raises `ValueError` if the sound takes no notes. Up to 64 commands can wait for a later
+    /// `at`, so send a long tune in parts, and render in between.
+    #[pyo3(signature = (layer, hertz, *, force = 0.7, seconds = 0.5, at = 0))]
+    fn play_note(
+        &mut self,
+        layer: i64,
+        hertz: f32,
+        force: f32,
+        seconds: f32,
+        at: i64,
+    ) -> PyResult<()> {
+        self.schedule(at, Command::PlayNote { layer: layer_index(layer), hertz, force, seconds })
+    }
+
     /// Fade a layer out over 1.5 seconds. Its echo dies away by itself.
     #[pyo3(signature = (layer, *, at = 0))]
     fn stop(&mut self, layer: i64, at: i64) -> PyResult<()> {

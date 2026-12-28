@@ -23,6 +23,8 @@ BLOCKS_AT_ONCE = 37_500  # 100 seconds, to keep memory small.
 def fingerprint(golden: dict[str, Any], blocks: int) -> str:
     """Play the golden commands and hash every sample."""
     engine = Engine(golden["seed"])
+    for sound in golden.get("sounds", []):
+        engine.add_sound(json.dumps(sound))
     for command in golden["commands"]:
         settings = {name: value for name, value in command.items() if name != "do"}
         getattr(engine, command["do"])(**settings)
