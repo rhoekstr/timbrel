@@ -46,7 +46,8 @@ class Audio:
     def save(self, path: str | os.PathLike[str]) -> None:
         """Write a WAV file with the exact samples, nothing rounded.
 
-        The samples are 32-bit floats, which Python's own ``wave`` module cannot read.
+        The samples are 32-bit floats, which Python's own ``wave`` module reads
+        only from Python 3.15 on.
         Raises ``ValueError`` past the 4 GB a WAV file can hold, about three hours.
         """
         size = len(self.samples)

@@ -1,4 +1,4 @@
-"""Checks a mix in numbers, for whoever cannot hear it."""
+"""Checks a mix in numbers, for whoever cannot hear it. It needs NumPy: `pip install numpy`."""
 
 import math
 

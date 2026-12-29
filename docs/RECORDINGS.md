@@ -18,7 +18,7 @@ print(fitted.before, "->", fitted.after, fitted.settings)
 Path("creek.json").write_text(fitted.sound)
 ```
 
-This takes a minute or two and happens on your computer. To hear the result, give the file to `add_sound`, or paste it into the box called Your own on the [console](https://timbrel.awrylabs.com/).
+This takes a few minutes and happens on your computer. To hear the result, give the text of the file to an engine with `engine.add_sound(fitted.sound)`. It is still called `stream`, and that engine plays it instead of the built-in one. Or paste it into the box called Your own on the [console](https://timbrel.awrylabs.com/).
 
 An instrument learns from notes instead, each in a file of its own:
 

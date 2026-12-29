@@ -291,7 +291,7 @@ Robert asked for this on December 28, for when phase 3 works.
 
 | Step | Done when |
 | --- | --- |
-| Ten more nature sounds | Each has a box on the console, and is compared with public domain or CC0 recordings where there are any. Built, but not yet heard by Robert: waterfall, tin roof, geyser, mud pots, drips, leaves, wolves, geese, ravens and bees. Three of them [learned from the recordings](RECORDINGS.md), and the others were set by hand to be like them |
+| Ten more nature sounds | Each has a box on the console, and is compared with public domain or CC0 recordings where there are any. Built, and being made again because they do not sound real enough yet: waterfall, tin roof, geyser, mud pots, drips, leaves, wolves, geese, ravens and bees. Three of them [learned from the recordings](RECORDINGS.md), and the others were set by hand to be like them |
 | Ten more instruments, first those that the songs below need, such as brass, more strings and marching drums | The same, with notes that are in tune from one end of its range to the other. Done, but for Robert's ears: double bass, cello, trumpet, trombone, French horn, tuba, oboe, saxophone, timpani and marching drums. He likes the double bass |
 | More songs: classical, orchestral, marching band, and big band or swing | Each comes with Timbrel and names its source. The music and the edition are both in the public domain. Where the famous tunes are not, older ones are arranged in that style |
 | **Listen 7** | **Robert says keep, change or drop for each** |

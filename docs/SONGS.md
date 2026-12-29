@@ -161,4 +161,4 @@ timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expressio
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.
 
-For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`, or throw a `RangeError` that says what is wrong. It needs `musicxml.wasm`, which is 194 KB to download, and only when you call one of them.
+For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`, or throw a `RangeError` that says what is wrong. It needs `musicxml.wasm`, which is 195 KB to download, and only when you call one of them.

@@ -26,10 +26,17 @@ def test_the_python_in_the_readme_runs(tmp_path: Path, monkeypatch: pytest.Monke
     for folder in ["scenes", "crates/timbrel-notes/songs"]:
         shutil.copytree(folder, tmp_path / folder)
     monkeypatch.chdir(tmp_path)
-    # Each goes on from the one before.
-    names: dict[str, object] = {}
     for code in re.findall(r"```python\n(.*?)```", README, re.DOTALL):
-        exec(code, names)
+        exec(code, {})
+
+
+def test_the_links_in_the_readme_work_outside_the_repository() -> None:
+    links = re.findall(r"\]\(([^)#]+)", README)
+    assert [link for link in links if not link.startswith("https://")] == []
+    here = "https://github.com/rhoekstr/timbrel/blob/main/"
+    files = [link.removeprefix(here) for link in links if link.startswith(here)]
+    assert files
+    assert [file for file in files if not Path(file).exists()] == []
 
 
 def test_the_tables_have_every_sound_and_setting() -> None:

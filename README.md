@@ -8,6 +8,8 @@ pip install "git+https://github.com/rhoekstr/timbrel"
 
 This needs Python 3.11 or later and [Rust](https://rustup.rs), and takes about half a minute. It is not on PyPI yet.
 
+In Rust, run `cargo add --git https://github.com/rhoekstr/timbrel timbrel`. The help of the crate begins with [an example](https://github.com/rhoekstr/timbrel/blob/main/crates/timbrel/src/lib.rs).
+
 ```python
 from timbrel import SAMPLE_RATE, Engine
 
@@ -25,53 +27,57 @@ engine.render(seconds=30).save("night.wav")
 
 | To | Start from |
 | --- | --- |
-| Mix sounds, and fade them in and out | [`mix_nature_sounds.py`](examples/mix_nature_sounds.py) |
-| Play music | [`play_a_song.py`](examples/play_a_song.py), and [the song file](docs/SONGS.md), which can also come from sheet music |
-| Make a sound that is not there | [`make_a_new_sound.py`](examples/make_a_new_sound.py), and [the sound file](docs/SOUNDS.md) |
-| Bring a sound closer to a recording | [From recordings to sounds](docs/RECORDINGS.md) |
-| Check the result in numbers, if you cannot hear it | [`check_the_result.py`](examples/check_the_result.py) |
+| Mix sounds, and fade them in and out | [`mix_nature_sounds.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/mix_nature_sounds.py) |
+| Play music | [`play_a_song.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/play_a_song.py), and [the song file](https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md), which can also come from sheet music |
+| Make a sound that is not there | [`make_a_new_sound.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/make_a_new_sound.py), and [the sound file](https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md) |
+| Bring a sound closer to a recording | [From recordings to sounds](https://github.com/rhoekstr/timbrel/blob/main/docs/RECORDINGS.md) |
+| Check the result in numbers, if you cannot hear it | [`check_the_result.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/check_the_result.py), which needs `pip install numpy` |
 
-[Try it in your browser](https://timbrel.awrylabs.com/), with a dial for every setting and the Python to match · [Every sound and its settings](docs/BUILT_IN.md) · [Scene files](docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
+[What has changed](https://github.com/rhoekstr/timbrel/blob/main/CHANGELOG.md) · [Try the console in your browser](https://timbrel.awrylabs.com/), a page with a dial for every setting and the Python to match · [Every sound and its settings](https://github.com/rhoekstr/timbrel/blob/main/docs/BUILT_IN.md) · [Scene files](https://github.com/rhoekstr/timbrel/blob/main/docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](https://github.com/rhoekstr/timbrel/blob/main/docs/LISTENING.md) · [The plan](https://github.com/rhoekstr/timbrel/blob/main/docs/PLAN.md)
 
-**Early days.** Twenty-nine sounds and twenty-two instruments are ready. The newest ten sounds and nine instruments still have to pass by ear.
+**Early days.** There are twenty-nine sounds and twenty-two instruments. Ten sounds of nature are being made again, because they do not sound real enough yet: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees. Nine of the instruments still have to pass by ear.
 
 **Before version 1.0.0, any release can break what you built on the one before.** Those are alphas and betas: commands, files and the sounds themselves change whenever that makes them better, without a warning or a way to keep the old ones. Pin the exact version that you use. From 1.0.0 on, changes will be handled with care.
 
 ## What can surprise you
 
-- **Levels are not evened out.** At the same level, white noise is about 26 decibels louder than rain. [The list](docs/BUILT_IN.md) says how loud each sound is.
+- **Levels are not evened out.** At the same level, white noise is about 26 decibels louder than rain. [The list](https://github.com/rhoekstr/timbrel/blob/main/docs/BUILT_IN.md) says how loud each sound is.
 - **`at` counts frames, not seconds:** 48,000 to a second, from the first one that the engine rendered. `render` goes on where the last call ended.
 - **`set` does nothing to a silent layer,** so `start` the sound first.
 - **Another sound on a busy layer does not start.** `engine.refused_starts` counts those. Take a free layer, or `stop` that one and wait 1.5 seconds, or less after `set_fade`.
 - **Thunder and animals choose their own moments.** For a sound at a moment that you choose, write one that takes notes, as the instruments do.
-- **A WAV file holds 32-bit floats,** which Python's own `wave` module cannot read. `render(...).numpy()` gives the samples, with a left and a right one in each row.
-- **It cannot sing or speak,** and it plays no recordings.
+- **A WAV file holds 32-bit floats,** which Python's own `wave` module reads only from Python 3.15 on. `render(...).numpy()` gives the samples, with a left and a right one in each row, if NumPy is installed. Timbrel does not install it.
+- **It cannot sing or speak.**
 
 ## Why
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
-- **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
+- **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
 - **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 152 KB to download, or 97 for the twelve sounds of weather and water.
-- **Private by design.** No server, no tracking, no recordings.
+- **Private by design.** No server and no tracking.
 
 ## Files
 
-A [song file](docs/SONGS.md) holds notes in beats, and the instruments that play them:
+These two open files from the [repository](https://github.com/rhoekstr/timbrel), so run them in a copy of it. A [song file](https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md) holds notes in beats, and the instruments that play them:
 
 ```python
 from pathlib import Path
+
+from timbrel import Engine
 
 engine = Engine(seed=7)
 song = Path("crates/timbrel-notes/songs/frere_jacques.json").read_text(encoding="utf-8")
 engine.render(engine.play_song(song)).save("round.wav")
 ```
 
-[Sheet music](docs/SONGS.md#sheet-music) from a notation program becomes a song too, if you save it as MusicXML.
+[Sheet music](https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md#sheet-music) from a notation program becomes a song too, if you save it as MusicXML.
 
-A scene file holds the settings of a mix, and [the format](docs/FORMAT.md) is short:
+A scene file holds the settings of a mix, and [the format](https://github.com/rhoekstr/timbrel/blob/main/docs/FORMAT.md) is short:
 
 ```python
+from timbrel import Engine
+
 Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
 ```
 
@@ -80,6 +86,8 @@ Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
 You need [Rust](https://rustup.rs), Node 22 and Python 3.11 or later. On Windows, use Git Bash.
 
 ```sh
+git clone https://github.com/rhoekstr/timbrel
+cd timbrel
 ./scripts/check.sh
 ```
 
@@ -107,7 +115,7 @@ button.onclick = async () => {
 };
 ```
 
-Songs need [a few files more](docs/SONGS.md#in-a-web-page).
+Songs need [a few files more](https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md#in-a-web-page).
 
 ## Make it smaller
 
@@ -130,4 +138,4 @@ What is left gives the same samples as in the full engine, except that nothing e
 
 Run `./scripts/check.sh` again after a change.
 
-Made by [Awry Labs](https://awrylabs.com). Licensed under [Apache 2.0](LICENSE).
+Made by [Awry Labs](https://awrylabs.com). Licensed under [Apache 2.0](https://github.com/rhoekstr/timbrel/blob/main/LICENSE).
