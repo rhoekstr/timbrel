@@ -937,7 +937,7 @@ A small change to the footer, so only the design reviewer looked at it, in four 
 
 ## Sheet music, December 28, 2026
 
-Timbrel reads sheet music as songs, and writes it, in Python and on the console. Three reviewers: hardening and speed, code and documentation, and the look of the page. Forty-eight real scores, free of copyright and written by MuseScore, were read with this and with a small reader made only to compare. The notes and their lengths are the same, also after writing them out and reading them again. All files that were written pass the official rules of MusicXML 4.0.
+Timbrel reads sheet music as songs, and writes it, in Python and on the console. Three reviewers: hardening and speed, code and documentation, and the look of the page. Forty-eight real scores, free of copyright and written by MuseScore, were read with this and with a small reader made only to compare. In the 34 without repeats, the notes and their lengths are the same, but for one place where the small reader was wrong. In the 14 with repeats, no note is missing. All stay the same after writing them out and reading them again. All files that were written pass the official rules of MusicXML 4.0.
 
 | Found | Fixed |
 | --- | --- |
@@ -949,7 +949,8 @@ Timbrel reads sheet music as songs, and writes it, in Python and on the console.
 | Signs that repeat a measure, swing, pedals and changes of instrument in the middle, plucked strings, second words on a chord, and words on a rest went missing without a word | They are listed |
 | Singers became pianos, and the list did not say who plays what | They become clarinets, and the list says so |
 | Drums were written as notes with a pitch | They are written as drums |
-| A length could change in its last digit when a song was saved and read | It stays the same to the last bit |
+| A length could change in its last digit when a song was saved and read | It stays the same to the last bit. This adds 22 KB to what reads songs in a web page, which is now 100 KB to download |
+| The first fix for the memory left out the repeats of a part that ends before the others | It plays them, and a test makes sure |
 | A mark for a tempo far past the end refused the whole file | It changes nothing, so it is ignored |
 | On the console, the list of what is left out was black on black, went away as the song began, and could not be scrolled with a keyboard | It can be read, stays, and takes the keyboard |
 
@@ -973,7 +974,7 @@ Two small models with nothing but a draft of this and the documents it links to 
 
 | Found | Fixed |
 | --- | --- |
-| Nothing said how to fade a sound out, or that a song lasts six seconds longer than its notes | Two of the examples do both |
+| Nothing said how to fade a sound out, or that a song lasts 7.5 seconds longer than its notes | Two of the examples do both |
 | The example of a check only worked for 30 seconds of sound | It works for any length |
 | Nothing said that samples come in two columns, or that a voice is left out when all of its kind are busy | The example and the guide to sound files do |
 | Two things in a sound file cannot share a name, which the guide did not say | It does |

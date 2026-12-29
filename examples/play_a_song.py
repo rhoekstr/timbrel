@@ -45,6 +45,6 @@ engine = Engine(seed=7)
 seconds = engine.play_song(json.dumps(SONG), layer=0)
 engine.start(10, "birds", count=3, pace=0.3, level=0.25)
 
-# The last six of those seconds are for the last notes to ring out.
-engine.stop(10, at=int((seconds - 6) * SAMPLE_RATE))
+# The last note ends 7.5 seconds before that, which leaves time for a piano to ring out.
+engine.stop(10, at=int((seconds - 7.5) * SAMPLE_RATE))
 engine.render(seconds).save("song.wav")
