@@ -1025,3 +1025,20 @@ Robert found that the song menu forgot what was picked, and that switches took t
 | Two descriptions in Python still promised 1.5 seconds | They name `set_fade` |
 
 A fade of 0 takes 5 milliseconds, so it does not click. The largest step there was smaller than those of the rain itself. A new sound is heard within a tenth of a second of its switch, and another song after a quarter.
+
+## Instruments from notes, December 29, 2026
+
+`fit` learns from single notes as well now. One reviewer tried odd input, every real note, the example in the guide and the speed.
+
+| Found | Fixed |
+| --- | --- |
+| Low plucked strings and high notes of a flute were heard an octave or more off | The pitch is found in finer steps, without hiss, and checked for an octave. All 30 real notes come out right |
+| A note after more than four seconds of silence was refused as silent | The silence before a note does not count |
+| An instrument that begins slowly was apart from itself, because the end was missing | It plays half a second more, and that is cut off again |
+| The guide said that no instrument is more than 0.5 from itself. A pad is 1.6 | It says 1.6 |
+| Noise had a pitch, and very short notes, a force of 0 or a start that is no number ended in odd errors | Each is refused, with the reason |
+| Drums pick a drum by pitch, so the one that is found can mean another drum | The guide says to give it |
+
+Rendering takes about three quarters of the time. Two processes make a search 1.5 times faster, and four 2.9 times.
+
+Left alone: a loud click before a note counts as its beginning. The guide says to cut it away. Not checked: how a fitted instrument sounds.

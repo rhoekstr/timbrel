@@ -8,8 +8,9 @@
 >>> print(fitted.before, fitted.after)
 >>> Path("creek.json").write_text(fitted.sound)
 
-It compares how sounds behave, never sample by sample, because no two seconds of rain are the
-same. So it suits what goes on and on, such as rain, wind or a fire, and not a single note.
+A ``Recording`` is a stretch of something that goes on and on, such as rain, wind or a fire. It
+is compared by how it behaves, never sample by sample, because no two seconds of rain are the
+same. A ``Note`` is one note of an instrument.
 
 It needs NumPy, and soundfile to open files. It runs on this computer only, and keeps nothing of
 a recording. docs/RECORDINGS.md in the repository says more.
@@ -20,37 +21,18 @@ from __future__ import annotations
 import itertools
 import json
 import math
-import os
 import re
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from concurrent.futures import Executor
-from dataclasses import dataclass, field
-from typing import Any, Self
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
-import numpy.typing as npt
 
-from timbrel._engine import SAMPLE_RATE
 from timbrel.engine import Engine
+from timbrel.recordings import Note, Recording, Trial, Vector, loudness
 
-Samples = npt.NDArray[np.floating[Any]]
-Vector = npt.NDArray[np.float64]
-
-# In seconds. Swells take a while to show, and a long stretch takes a lot of memory.
-_SHORTEST = 5
-_LONGEST = 60
-
-_WINDOW = 1024
-_HOP = 512
-_BANDS = 20
-_LOWEST_HERTZ = 80
-_HIGHEST_HERTZ = 14_000
-# What is softer than this, in decibels below the usual level, is as good as silent.
-_FLOOR = -40.0
-# One in so many moments is louder than each of these. The last ones hear drops and crackles.
-_SHARES = (5, 25, 50, 75, 95, 99.5)
-# How many decibels a wrong link between two bands counts for, if it is wrong by 1.
-_LINK_WEIGHT = 10.0
+__all__ = ["Fitted", "Note", "Recording", "SoundFile", "fit"]
 
 # How far a number may move: to a quarter, or to four times as much.
 _FARTHEST = math.log(4)
@@ -59,47 +41,6 @@ _COST_OF_CHANGE = 0.5
 _FIRST_STEP = 0.15
 
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])")
-
-
-@dataclass(frozen=True)
-class Recording:
-    """A stretch of 5 to 60 seconds, and settings of the sound that may come close to it."""
-
-    # One row for each frame, 48,000 to a second, with one column or two.
-    samples: Samples
-    settings: Mapping[str, float] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        """Refuse what cannot be compared."""
-        if self.samples.ndim != 2 or self.samples.shape[1] not in (1, 2):
-            raise ValueError("a recording needs one row for each frame, with one or two columns")
-        if not _SHORTEST <= len(self.samples) / SAMPLE_RATE <= _LONGEST:
-            raise ValueError(f"a recording needs {_SHORTEST} to {_LONGEST} seconds")
-        if not np.isfinite(self.samples).all() or not np.any(self.samples):
-            raise ValueError("a recording is silent, or has samples that are not numbers")
-
-    @classmethod
-    def open(
-        cls,
-        path: str | os.PathLike[str],
-        *,
-        start: float = 0,
-        seconds: float = 15,
-        settings: Mapping[str, float] | None = None,
-    ) -> Self:
-        """Read a stretch of an audio file, such as a WAV, FLAC or MP3."""
-        import soundfile
-
-        if start < 0 or not _SHORTEST <= seconds <= _LONGEST:
-            raise ValueError(f"start must be 0 or more, and seconds from {_SHORTEST} to {_LONGEST}")
-        with soundfile.SoundFile(path) as file:
-            if file.samplerate < 2 * _HIGHEST_HERTZ:
-                raise ValueError(
-                    f"at {file.samplerate} samples a second, a file has no high pitches to compare"
-                )
-            file.seek(min(int(start * file.samplerate), file.frames))
-            samples = file.read(int(seconds * file.samplerate), always_2d=True)
-            return cls(_resampled(samples, file.samplerate), settings or {})
 
 
 @dataclass(frozen=True)
@@ -113,83 +54,11 @@ class Fitted:
     after: float
 
 
-def _resampled(samples: Samples, rate: int) -> Samples:
-    """The same sound at 48,000 frames a second."""
-    if rate == SAMPLE_RATE or not len(samples):
-        return samples
-    frames = len(samples) * SAMPLE_RATE // rate
-    spectrum = np.fft.rfft(samples, axis=0)[: frames // 2 + 1]
-    return np.asarray(np.fft.irfft(spectrum, frames, axis=0) * (frames / len(samples)))
-
-
-def describe(samples: Samples) -> Vector:
-    """Say how a sound behaves, in numbers that do not depend on how loud it is.
-
-    For each of 20 bands of pitch: how loud it is most of the time, in its lulls and in its
-    peaks, how much it swells over seconds, and how closely it moves with its neighbors.
-    """
-    power = np.zeros((0, _BANDS))
-    for ear in np.atleast_2d(samples.T):
-        frames = np.lib.stride_tricks.sliding_window_view(ear, _WINDOW)[::_HOP]
-        spectrum = np.abs(np.fft.rfft(frames * np.hanning(_WINDOW), axis=1)) ** 2
-        banded = spectrum @ _bands()
-        power = banded if not len(power) else power + banded
-    levels = 10 * np.log10(power + 1e-12)
-    usual = np.median(levels, axis=0).max()
-    levels = np.maximum(levels - usual, _FLOOR)
-
-    shares = np.percentile(levels, _SHARES, axis=0)
-    half_second = SAMPLE_RATE // 2 // _HOP
-    whole = len(levels) // half_second * half_second
-    slow = levels[:whole].reshape(-1, half_second, _BANDS).mean(axis=1).std(axis=0)
-    steady = levels - levels.mean(axis=0)
-    steady /= steady.std(axis=0) + 0.1
-    links = [
-        _LINK_WEIGHT * (steady[:, apart:] * steady[:, :-apart]).mean(axis=0) for apart in (1, 4)
-    ]
-    return np.concatenate([shares.ravel(), slow, *links])
-
-
-def _bands() -> Vector:
-    """How much of each frequency goes into each band."""
-    edges = np.geomspace(_LOWEST_HERTZ, _HIGHEST_HERTZ, _BANDS + 1)
-    hertz = np.asarray(np.fft.rfftfreq(_WINDOW, 1 / SAMPLE_RATE), dtype=np.float64)
-    inside = (hertz[:, None] >= edges[:-1]) & (hertz[:, None] < edges[1:])
-    # The lowest bands are narrower than the steps between frequencies.
-    nearest = np.abs(hertz[:, None] - np.sqrt(edges[:-1] * edges[1:])).argmin(axis=0)
-    inside[nearest, np.arange(_BANDS)] = True
-    return np.asarray(inside / inside.sum(axis=0) * _audible(hertz)[:, None])
-
-
-def _audible(hertz: Vector) -> Vector:
-    """How well ears hear each frequency, as power: the A curve, which is 1 at 1,000 Hz.
-
-    Without it, wind that rumbles on a microphone would count as much as leaves that rustle.
-    """
-    square = np.square(hertz, dtype=np.float64)
-    middle = np.sqrt((square + 107.7**2) * (square + 737.9**2))
-    curve = 12194**2 * square**2 / ((square + 20.6**2) * middle * (square + 12194**2))
-    return np.asarray((1.2589 * curve) ** 2)
-
-
-def loudness(samples: Samples) -> float:
-    """How loud people hear it, in decibels, where 0 is as loud as can be."""
-    power = np.abs(np.fft.rfft(samples, axis=0)) ** 2
-    hertz = np.asarray(np.fft.rfftfreq(len(samples), 1 / SAMPLE_RATE), dtype=np.float64)
-    heard = 2 * float((_audible(hertz) @ power).mean()) / len(samples) ** 2
-    return 10 * math.log10(heard + 1e-12)
-
-
-def distance(one: Vector, other: Vector) -> float:
-    """How far apart two descriptions are, in decibels."""
-    return float(np.abs(one - other).mean())
-
-
 class SoundFile:
-    """The numbers in the formulas of a sound file that can be tuned."""
+    """The numbers in the formulas and tables of a sound file that can be tuned."""
 
     def __init__(self, text: str, keep: Collection[str] = ()) -> None:
-        """Read a file. The lines that set a name in ``keep`` stay as they are."""
+        """Read a file. The lines and tables that set a name in ``keep`` stay as they are."""
         self._sound: dict[str, Any] = json.loads(text)
         self._keep = keep
         self.name: str = self._sound["name"]
@@ -246,15 +115,20 @@ class SoundFile:
             return value
 
         def literal(match: re.Match[str]) -> str:
-            number = float(match[0])
+            return _plain(moved(float(match[0])))
+
+        def moved(number: float) -> float:
             # Those stand for silence, for all of something, and for sides and signs.
-            if number in (0, 1, 2):
-                return match[0]
-            return _plain(change(number))
+            return number if number in (0, 1, 2) else change(number)
+
+        def table(name: str, numbers: list[float]) -> list[float]:
+            return numbers if name in self._keep else [moved(number) for number in numbers]
 
         return {
             key: {name: within(voice) for name, voice in item.items()}
             if key == "voices"
+            else {name: table(name, numbers) for name, numbers in item.items()}
+            if key == "tables"
             else within(item)
             if key in _FORMULAS
             else item
@@ -262,7 +136,7 @@ class SoundFile:
         }
 
 
-_FORMULAS = {"start", "update", "play", "often", "do", "else"}
+_FORMULAS = {"start", "update", "play", "often", "note", "struck", "do", "else"}
 
 
 def scaled(sound: str, gain: float) -> str:
@@ -285,20 +159,6 @@ def _rounded(number: float) -> float:
     return float(f"{number:.3g}")
 
 
-def _render(
-    sound: str, name: str, settings: Mapping[str, float], seconds: float, seed: int
-) -> Samples:
-    engine = Engine(seed=seed)
-    engine.add_sound(sound)
-    engine.start(0, name, level=0.5, at=0, **settings)
-    # It fades in.
-    engine.render(2)
-    heard = engine.render(seconds).numpy()
-    if engine.broken_layers:
-        raise ValueError("it made something that is not a number")
-    return heard
-
-
 # A sound file, the name of its sound, its settings for each recording, and a seed.
 _Try = tuple[str, str, tuple[dict[str, float], ...], int]
 
@@ -307,15 +167,15 @@ _Try = tuple[str, str, tuple[dict[str, float], ...], int]
 class _Judge:
     """Says how far a sound is from the recordings."""
 
-    # What each recording is like, and how many seconds it lasts.
-    targets: tuple[tuple[Vector, float], ...]
+    # How to try a sound against each recording, and what the recording is like.
+    targets: tuple[tuple[Trial, Vector], ...]
 
     def __call__(self, attempt: _Try) -> float:
         sound, name, all_settings, seed = attempt
         try:
             distances = [
-                distance(describe(_render(sound, name, settings, seconds, seed)), target)
-                for (target, seconds), settings in zip(self.targets, all_settings, strict=True)
+                trial.distance(trial.describe(trial.render(sound, name, settings, seed)), target)
+                for (trial, target), settings in zip(self.targets, all_settings, strict=True)
             ]
         except ValueError:
             return math.inf
@@ -324,7 +184,7 @@ class _Judge:
 
 def fit(
     sound: str,
-    recordings: Sequence[Recording],
+    recordings: Sequence[Recording | Note],
     *,
     rounds: int = 60,
     seed: int = 0,
@@ -343,6 +203,8 @@ def fit(
     whether it learned the sound or only those recordings. A ``ProcessPoolExecutor`` makes it
     several times faster.
 
+    For an instrument, give a few notes from low to high, so that it suits all of them.
+
     Raises ``ValueError`` if there is no recording, or if the sound or a setting is wrong.
     """
     if not recordings:
@@ -355,13 +217,11 @@ def fit(
     for it in recordings:
         for setting in it.settings:
             file.range_of(setting)
-        if not _render(sound, file.name, it.settings, len(it.samples) / SAMPLE_RATE, seed).any():
+        if not it.trial.render(sound, file.name, it.settings, seed).any():
             raise ValueError(f"{file.name} makes no sound by itself, as those that wait for notes")
     if not file.numbers:
         raise ValueError("its formulas have no numbers to change")
-    judge = _Judge(
-        tuple((describe(it.samples), len(it.samples) / SAMPLE_RATE) for it in recordings)
-    )
+    judge = _Judge(tuple((it.trial, it.trial.describe(it.samples)) for it in recordings))
     dials = [
         (index, name, file.range_of(name), float(value))
         for index, recording in enumerate(recordings)
@@ -432,9 +292,9 @@ def fit(
     fitted, _, settings, _ = attempt(mean, seed)
     louder = np.mean(
         [
-            loudness(_render(sound, file.name, now, seconds, seed))
-            - loudness(_render(fitted, file.name, now, seconds, seed))
-            for now, (_, seconds) in zip(settings, judge.targets, strict=True)
+            loudness(trial.render(sound, file.name, now, seed))
+            - loudness(trial.render(fitted, file.name, now, seed))
+            for now, (trial, _) in zip(settings, judge.targets, strict=True)
         ]
     )
     fitted = scaled(fitted, 10 ** (float(louder) / 20))

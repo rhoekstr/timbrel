@@ -20,9 +20,21 @@ Path("creek.json").write_text(fitted.sound)
 
 This takes a minute or two and happens on your computer. To hear the result, give the file to `add_sound`, or paste it into the box called Your own on the [console](https://timbrel.awrylabs.com/).
 
+An instrument learns from notes instead, each in a file of its own:
+
+```python
+from timbrel.fitting import Note
+
+notes = [Note.open(name, held=1.5) for name in ["low.wav", "middle.wav", "high.wav"]]
+fitted = fit(BUILT_IN_SOUNDS["marimba"], notes)
+```
+
+`Note.open` finds the pitch, and leaves out the silence before the note. Cut away clicks and breaths before it yourself. A bell has no clear pitch, and an organ often sounds an octave lower as well, and drums play another drum for each pitch, so give those as `hertz`. `held` is how long it was held, and `force` how hard it was played.
+
 ## What works
 
-- **It suits sounds that go on and on,** such as rain, wind, water, fire or a machine. It cannot copy a single event, a tune or a voice, and refuses instruments that wait for notes.
+- **A recording suits what goes on and on,** such as rain, wind, water, fire or a machine. A note suits one note of an instrument. Neither can copy a tune or a voice.
+- **Give notes from low to high.** With only one, the others may come out worse than they were.
 - **Start from the closest sound.** Only numbers change. A sound without crackles never learns to crackle.
 - **Pick 10 to 20 seconds with nothing else in them,** from a file with 28,000 samples a second or more. It copies the hiss of a cheap microphone as gladly as the rain.
 - **Give several recordings if you can.** With one, it learns that one, faults and all. Keep another back, and see whether the new sound is closer to that one too.
@@ -34,7 +46,9 @@ This takes a minute or two and happens on your computer. To hear the result, giv
 
 `describe` turns a stretch of sound into numbers, for 20 bands of pitch from 80 to 14,000 Hz: how loud each is in its lulls, most of the time and in its peaks, how much it swells over seconds, and how closely it moves with its neighbors. Pitches count as much as ears hear them, by the usual A curve, so wind that rumbles on a microphone counts for little. How loud the whole is does not count.
 
-`distance` is the average difference between two such lists, about in decibels. A sound with another seed is 0.2 to 0.7 from itself, and the two halves of one recording are usually 0.5 to 1.5 apart. So there is no point in going below that.
+The distance is the average difference between two such lists, about in decibels. A sound with another seed is 0.2 to 0.7 from itself, and the two halves of one recording are usually 0.5 to 1.5 apart. So there is no point in going below that.
+
+A note is described by how loud each quarter of an octave is, counted from its own pitch, at 12 moments from 10 milliseconds to its end, and by how the first fifth of a second rises. What is soft in both hardly counts. The same instrument with another seed is 0 to 1.6 from itself, and two of ours are 2.7 or more apart. Two real takes of one note were 3 to 7 apart.
 
 `fit` tries a few dozen versions in each round, goes on from the best half, and learns how far to move each number. The further a number moves, the more it costs, so what does not help stays as it was.
 
@@ -55,7 +69,31 @@ On December 28, 2026, `fit` changed the numbers of wind and fire. The first test
 
 The numbers that ship were then learned from all of them. The first try flattened the gusts of the wind, which swing over a minute, and a test of ours noticed. So the lines that make them stay as they were, as in the table. The howl, which none of the three recordings has, was put back afterward. Rain came no closer to recordings that it had not used, and streams only a little, so both stay as they were. More of the same numbers will not help them. They need something new, such as single drops that stand out.
 
-It learned from the three recordings of wind and the three of fire in [`clips.json`](../listening/clips.json), which are also in the listening test, and from three more fires:
+**Instruments** stayed as they were. Six of them had their numbers changed at random, by about a third, and learned from three of their own notes. On notes that they had not heard, all six came most of the way back:
+
+| | Changed | After |
+| --- | --- | --- |
+| Piano | 5.8 | 0.9 |
+| Guitar | 3.1 | 0.3 |
+| Violin | 1.5 | 0.3 |
+| Flute | 2.5 | 0.4 |
+| Bell | 6.4 | 1.6 |
+| Marimba | 4.4 | 0.8 |
+
+Then they learned from three real notes each, from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), which is CC0, and were compared with a fourth:
+
+| | Before | After |
+| --- | --- | --- |
+| Marimba | 14.0 | 7.5 |
+| Clarinet | 10.6 | 7.7 |
+| Flute | 5.8 | 4.0 |
+| Piano | 7.0 | 6.7 |
+| Violin | 8.6 | 8.4 |
+| Bass, from a plucked double bass | 10.3 | 10.9 |
+
+Our piano and violin were already about as close to a real note as a soft and a loud take of that note are to each other. Our bass is another kind of instrument, and new numbers do not turn it into a double bass. That needs new formulas.
+
+Wind and fire learned from the three recordings of wind and the three of fire in [`clips.json`](../listening/clips.json), which are also in the listening test, and from three more fires:
 
 | Recording | By | License |
 | --- | --- | --- |

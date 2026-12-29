@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 from timbrel import BUILT_IN_SOUNDS, Audio, Engine
-from timbrel.fitting import Recording, SoundFile, describe, distance, fit, loudness
+from timbrel.fitting import Note, Recording, SoundFile, fit
+from timbrel.recordings import Samples, Stretch, Stroke, describe, loudness, pitch
 
 HUM = json.dumps(
     {
@@ -47,16 +48,17 @@ def test_the_same_seed_gives_the_same_file() -> None:
     assert one == other
 
 
-def test_only_numbers_in_formulas_change() -> None:
+def test_only_numbers_in_formulas_and_tables_change() -> None:
     file = SoundFile(HUM)
-    assert file.numbers == [0.3, 0.5, 0.4, 900, 1800]
-    twice = json.loads(file.with_factors(np.full(5, 2.0)))
+    assert file.numbers == [3, 4, 0.3, 0.5, 0.4, 900, 1800]
+    twice = json.loads(file.with_factors(np.full(7, 2.0)))
+    assert twice["tables"] == {"unused": [6, 8]}
     assert twice["play"] == ["out = 0.8 * force * glide(swell) * band(noise(air), 1800, 3600)"]
     assert twice["settings"] == json.loads(HUM)["settings"]
 
 
 def test_a_line_can_be_kept() -> None:
-    file = SoundFile(HUM, keep=["swell"])
+    file = SoundFile(HUM, keep=["swell", "unused"])
     assert file.numbers == [0.4, 900, 1800]
     assert json.loads(file.with_factors(np.full(3, 2.0)))["update"] == json.loads(HUM)["update"]
 
@@ -72,10 +74,14 @@ def test_every_built_in_sound_can_be_taken_apart(name: str) -> None:
 
 def test_loudness_does_not_count_when_sounds_are_compared() -> None:
     rain = played(BUILT_IN_SOUNDS["rain"]).numpy()
-    assert distance(describe(rain), describe(rain * 0.1)) == pytest.approx(0, abs=0.01)
+    assert Stretch(5).distance(describe(rain), describe(rain * 0.1)) == pytest.approx(0, abs=0.01)
     again = played(BUILT_IN_SOUNDS["rain"], seed=10).numpy()
     wind = played(BUILT_IN_SOUNDS["wind"]).numpy()
-    assert distance(describe(rain), describe(again)) < 1 < distance(describe(rain), describe(wind))
+    assert (
+        Stretch(5).distance(describe(rain), describe(again))
+        < 1
+        < Stretch(5).distance(describe(rain), describe(wind))
+    )
     assert loudness(rain * 0.1) == pytest.approx(loudness(rain) - 20, abs=0.1)
 
 
@@ -120,3 +126,72 @@ def test_files_that_cannot_be_compared_are_refused(tmp_path: Path) -> None:
     for start, seconds in [(-1, 10), (0, 1), (0, 1_000)]:
         with pytest.raises(ValueError, match="start must be"):
             Recording.open(tmp_path / "a.wav", start=start, seconds=seconds)
+
+
+def note_of(name: str, hertz: float) -> Samples:
+    return Stroke(2, hertz, 0.7, 1.2).render(BUILT_IN_SOUNDS[name], name, {}, seed=3)
+
+
+def test_an_instrument_finds_its_way_back_to_a_note() -> None:
+    file = SoundFile(BUILT_IN_SOUNDS["marimba"])
+    chance = np.random.default_rng(4)
+    changed = file.with_factors(np.exp(chance.normal(0, 0.3, len(file.numbers))))
+    notes = [Note(note_of("marimba", hertz), hertz, held=1.2) for hertz in (131, 523)]
+    fitted = fit(changed, notes, rounds=12)
+    assert fitted.after < 0.6 * fitted.before
+    # It learned the instrument, and not only those two notes.
+    trial = Stroke(2, 262, 0.7, 1.2)
+    wanted = trial.describe(note_of("marimba", 262))
+    before, after = (
+        trial.distance(trial.describe(trial.render(sound, "marimba", {}, 5)), wanted)
+        for sound in (changed, fitted.sound)
+    )
+    assert after < 0.7 * before
+
+
+@pytest.mark.parametrize("name", ["piano", "guitar", "violin", "flute", "clarinet", "marimba"])
+def test_the_pitch_of_a_note_is_found(name: str) -> None:
+    for hertz in (55, 110, 440, 1318.5):
+        assert pitch(note_of(name, hertz)) == pytest.approx(hertz, rel=0.005)
+
+
+def test_a_note_is_read_without_the_silence_before_it(tmp_path: Path) -> None:
+    import soundfile
+
+    heard = note_of("guitar", 220)
+    # Later than the seconds that are wanted.
+    late = np.concatenate([np.zeros((250_000, 2)), heard])
+    soundfile.write(tmp_path / "a.wav", late, 48_000, subtype="FLOAT")
+    note = Note.open(tmp_path / "a.wav")
+    assert note.hertz == pytest.approx(220, rel=0.005)
+    assert abs(len(note.samples) - len(heard)) < 480
+
+
+def test_notes_that_cannot_be_compared_are_refused() -> None:
+    good = note_of("guitar", 220)
+    with pytest.raises(ValueError, match="takes no notes"):
+        fit(BUILT_IN_SOUNDS["rain"], [Note(good, 220)])
+    with pytest.raises(ValueError, match=r"0\.2 to 20"):
+        Note(good[:4_000], 220)
+    with pytest.raises(ValueError, match="hertz"):
+        Note(good, 0)
+    for force in (0, 2):
+        with pytest.raises(ValueError, match="force"):
+            Note(good, 220, force=force)
+    with pytest.raises(ValueError, match="no pitch"):
+        pitch(np.random.default_rng(1).normal(size=(48_000, 1)))
+    with pytest.raises(ValueError, match=r"0\.2 seconds"):
+        pitch(good[1_000:1_100])
+
+
+def test_a_note_that_begins_slowly_is_nothing_apart_from_itself() -> None:
+    trial = Stroke(2, 220, 0.7, 1.2)
+    heard = trial.render(BUILT_IN_SOUNDS["pad"], "pad", {}, seed=3)
+    again = Note(heard, 220, held=1.2)
+    assert trial.distance(trial.describe(heard), again.trial.describe(again.samples)) < 0.01
+
+
+def test_tables_are_tuned_too() -> None:
+    bell = BUILT_IN_SOUNDS["bell"]
+    assert 4.17 in SoundFile(bell).numbers
+    assert 4.17 not in SoundFile(bell, keep=["ratios"]).numbers
