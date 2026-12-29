@@ -32,7 +32,7 @@ class Engine(_engine.Engine):
     ``play_song`` a whole song file. docs/SONGS.md describes those.
 
     While a sound plays, ``set`` moves its settings, ``set_level`` its loudness, and
-    ``stop`` fades it out.
+    ``stop`` fades it out. ``set_fade`` says how long the next fades take.
 
     ``set`` also places a sound: its "pan" from left to right, its "distance", and how
     much "echo" it gets. Its "loop" makes it start over after that many seconds. Start the
@@ -41,7 +41,8 @@ class Engine(_engine.Engine):
     too loud is turned down before it can break up.
 
     Starting a different kind of sound on a busy layer is ignored and counted in
-    ``refused_starts``. Stop the layer and give it 1.5 seconds to fade first. If nearly
+    ``refused_starts``. Stop the layer and let it fade first, which takes 1.5 seconds unless you
+    change that. If nearly
     every layer loops a long sound, there can also be no room for another start.
 
     ``open`` plays a scene file, and ``from_scene`` the bytes of one. docs/FORMAT.md in the

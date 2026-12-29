@@ -3,13 +3,16 @@
 use core::fmt;
 
 use crate::harmony::LAST_SCALE;
-use crate::layer::LONGEST_LOOP;
+use crate::layer::{LONGEST_LOOP, SHORTEST_FADE_FRAMES};
 use crate::name::Name;
 use crate::program::Head;
-use crate::{MAX_PENDING_COMMANDS, MAX_SETTINGS};
+use crate::{MAX_PENDING_COMMANDS, MAX_SETTINGS, SAMPLE_RATE};
 
 /// B, in half steps above C.
 const HIGHEST_KEY: f32 = 11.0;
+
+/// In seconds.
+const FADE_RANGE: (f32, f32) = (0.0, 60.0);
 
 /// The numbers of a note, and their ranges. The pitch goes from below the lowest C of any organ to
 /// the highest that anyone can hear.
@@ -20,11 +23,11 @@ const NOTE_RANGES: [(&str, (f32, f32)); NUMBERS_OF_A_NOTE] =
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Command<'a> {
-    /// Fades a sound in on a layer over 1.5 seconds. One that takes notes is there within 5
-    /// milliseconds.
+    /// Fades a sound in on a layer, over 1.5 seconds unless [`Command::SetFade`] says otherwise.
+    /// One that takes notes is there within 5 milliseconds.
     ///
     /// If the layer is already playing this sound, even while fading out, it carries on. Its
-    /// level glides to the new one over 1.5 seconds, and the settings that are given here over a
+    /// level glides to the new one over the same time, and the settings that are given here over a
     /// quarter of a second. Everything else, such as its pan and echo, stays as it is. If it is
     /// playing another sound, or if there is no room, the start is ignored and counted in
     /// [`Engine::refused_starts`](crate::Engine::refused_starts).
@@ -92,10 +95,17 @@ pub enum Command<'a> {
         /// sooner. That is up to the sound.
         seconds: f32,
     },
-    /// Fades a layer out over 1.5 seconds, then frees it. Its echo dies away by itself.
+    /// Fades a layer out, over 1.5 seconds unless [`Command::SetFade`] says otherwise, then frees
+    /// it. Its echo dies away by itself.
     Stop {
         /// Which layer, counting from 0.
         layer: usize,
+    },
+    /// Changes how long sounds take to fade in and out, from the next [`Command::Start`] or
+    /// [`Command::Stop`] on. Fades that are under way keep their time.
+    SetFade {
+        /// From 0 to 60. It starts at 1.5. Under 0.005 counts as that, so that nothing clicks.
+        seconds: f32,
     },
     /// Glides the volume of the whole mix to a new value over 50 ms. It starts at 1.
     SetVolume {
@@ -153,6 +163,8 @@ pub(crate) enum Action {
     Stop {
         layer: usize,
     },
+    /// In frames.
+    SetFade(u32),
     SetVolume(f32),
     SetSpace(f32),
     SetKey(f32),
@@ -309,6 +321,10 @@ pub(crate) fn check_level(level: f32) -> Result<f32, CommandError> {
 /// Looks at a command for the whole mix. Returns nothing for the others.
 pub(crate) fn check_mix(command: &Command<'_>) -> Result<Option<Action>, CommandError> {
     Ok(Some(match *command {
+        Command::SetFade { seconds } => {
+            check_range(Name::of("fade"), FADE_RANGE, seconds)?;
+            Action::SetFade(((seconds * SAMPLE_RATE as f32) as u32).max(SHORTEST_FADE_FRAMES))
+        }
         Command::SetVolume { volume } => {
             Action::SetVolume(check(volume, 1.0, CommandError::VolumeOutOfRange)?)
         }

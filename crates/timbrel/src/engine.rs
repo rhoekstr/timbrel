@@ -8,7 +8,7 @@ use crate::echo::Echo;
 use crate::file::FileError;
 use crate::glide::Glide;
 use crate::harmony::Harmony;
-use crate::layer::{LEVEL_FRAMES, Layer, SHORTEST_LOOP, Stage, add};
+use crate::layer::{LEVEL_FRAMES, Layer, SHORTEST_LOOP, Stage, USUAL_FADE_FRAMES, add};
 use crate::library::{BUILT_IN_SOUNDS, Library, Origin, Slots};
 use crate::limiter::Limiter;
 use crate::memory::Memory;
@@ -59,6 +59,8 @@ pub struct Engine<const LAYERS: usize = USUAL_LAYERS, const SOUNDS: usize = USUA
     harmony: Harmony,
     echo: Echo,
     volume: Glide,
+    /// How many frames the next sound to start or stop takes to fade.
+    fade: u32,
     limiter: Limiter,
 }
 
@@ -88,6 +90,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             harmony: Harmony { key: 0.0, scale: 0.0 },
             echo: Echo::new(0.5),
             volume: Glide::at(1.0),
+            fade: USUAL_FADE_FRAMES,
             limiter: Limiter::new(),
         }
     }
@@ -338,6 +341,7 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
         self.harmony = Harmony { key: 0.0, scale: 0.0 };
         self.echo.start_over(0.5);
         self.volume = Glide::at(1.0);
+        self.fade = USUAL_FADE_FRAMES;
         self.limiter = Limiter::new();
     }
 
@@ -424,15 +428,17 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
                 let program = self.library.program(slot);
                 match &mut self.layers[index] {
                     Some(layer) if layer.slot() == slot => {
-                        layer.resume(&mut shares, program, &settings, level);
+                        layer.resume(&mut shares, program, &settings, level, self.fade);
                     }
                     Some(_) => self.refused = self.refused.saturating_add(1),
                     empty => {
                         let random = Random::for_part(self.seed, [index as u64, now]);
                         let harmony = self.harmony;
-                        let shares = &mut shares;
                         *empty =
-                            Layer::start(shares, program, slot, &settings, level, harmony, random);
+                            Layer::start(&mut shares, program, slot, &settings, harmony, random);
+                        if let Some(layer) = empty {
+                            layer.fade_in(program, level, self.fade);
+                        }
                         self.refused = self.refused.saturating_add(u32::from(empty.is_none()));
                     }
                 }
@@ -454,9 +460,10 @@ impl<const LAYERS: usize, const SOUNDS: usize> Engine<LAYERS, SOUNDS> {
             }
             Action::Stop { layer } => {
                 if let Some(layer) = &mut self.layers[layer] {
-                    layer.stop();
+                    layer.stop(self.fade);
                 }
             }
+            Action::SetFade(frames) => self.fade = frames,
             Action::SetVolume(volume) => self.volume.go_to(volume, LEVEL_FRAMES),
             Action::SetSpace(space) => self.echo.set_space(space),
             Action::SetKey(key) => self.set_harmony(Harmony { key, ..self.harmony }),

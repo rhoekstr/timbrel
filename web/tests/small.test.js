@@ -81,6 +81,6 @@ test("its smaller stack is enough to learn any sound", () => {
 test("it stays small", () => {
   const { memory } = new WebAssembly.Instance(new WebAssembly.Module(small)).exports;
   const [download, needed] = [gzipSync(small, { level: 9 }).length, memory.buffer.byteLength];
-  assert.ok(download < 95_000, `${download} bytes compressed`);
+  assert.ok(download < 97_000, `${download} bytes compressed`);
   assert.ok(needed <= 320 * 1024, `${needed} bytes of memory`);
 });

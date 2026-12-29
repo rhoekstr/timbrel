@@ -56,6 +56,7 @@ test("bad commands say why", () => {
     assert.throws(() => engine.send({ ...set, setting, value: -2 }), reason);
   }
   assert.throws(() => engine.send({ do: "set_volume", volume: 2 }), /volume must be/);
+  assert.throws(() => engine.send({ do: "set_fade", seconds: 61 }), /fade must be from 0 to 60/);
   assert.throws(() => engine.send({ do: "set_space" }), /space must be/);
   assert.throws(() => engine.send({ do: "set_key", key: 12 }), /key must be from 0 to 11/);
   assert.throws(() => engine.send({ do: "set_scale", scale: 4 }), /scale must be from 0 to 3/);

@@ -353,7 +353,7 @@ In JavaScript that is `{ do: "play_note", layer: 0, hertz: 440, force: 0.7, seco
 - **`with`** gives names to the numbers of the note, always in this order: its pitch in hertz, its force from 0 to 1, and how long it is held in seconds. Leave out the last ones if you have no use for them, as a drum has none for the length. Only `do` knows these names.
 - **`do`** is a list like any other. It runs on the very sample that the note is meant for. Names that are new in it are forgotten when it ends. Here it starts a pipe. `held` counts down the samples that are left. Until it reaches 0, `wind` rises to the force of the note, and then it falls. `life` leaves 0.3 seconds for that, so no note clicks.
 - **Start or strike a voice for each note.** A note does not start over a `leak` or a `phase` in the `play` of the sound itself.
-- **It waits in silence.** Any other sound fades in over 1.5 seconds. One with `note` is there within 5 milliseconds. That still takes the edge off a drum that comes with the start, so send its first note 240 samples later or more.
+- **It waits in silence.** Any other sound fades in over 1.5 seconds, unless `set_fade` changes that. One with `note` is there within 5 milliseconds. That still takes the edge off a drum that comes with the start, so send its first note 240 samples later or more.
 - **It has no loop,** because each round would start without its notes.
 - **The key and the scale do nothing here,** unless your formulas use them.
 - **Mind the harmonics of high notes.** A `sine` above 24,000 hertz comes back as a lower, wrong pitch. The third harmonic does that from 8,000 up.

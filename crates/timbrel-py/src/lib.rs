@@ -102,7 +102,8 @@ impl Engine {
         self.engine.broken_layers()
     }
 
-    /// Fade in a sound over 1.5 seconds, or 5 milliseconds if it takes notes. `sound` is the name
+    /// Fade in a sound over 1.5 seconds, or what ``set_fade`` says, or 5 milliseconds if it takes
+    /// notes. `sound` is the name
     /// of one that comes with Timbrel, or of one that was added with `add_sound`.
     ///
     /// >>> engine.start(0, "rain", intensity=0.45, level=0.8)
@@ -203,6 +204,14 @@ impl Engine {
         self.schedule(at, Command::PlayNote { layer: layer_index(layer), hertz, force, seconds })
     }
 
+    /// Change how long sounds take to fade in and out, from 0 seconds to 60. It starts at 1.5.
+    /// The next ``start`` or ``stop`` is the first to use it. A sound that takes notes always
+    /// starts at once.
+    #[pyo3(signature = (seconds, *, at = 0))]
+    fn set_fade(&mut self, seconds: f32, at: i64) -> PyResult<()> {
+        self.schedule(at, Command::SetFade { seconds })
+    }
+
     /// Glide the volume of the whole mix to a new value, from 0 to 1. It starts at 1.
     #[pyo3(signature = (volume, *, at = 0))]
     fn set_volume(&mut self, volume: f32, at: i64) -> PyResult<()> {
@@ -233,7 +242,8 @@ impl Engine {
         self.schedule(at, Command::SetScale { scale })
     }
 
-    /// Fade a layer out over 1.5 seconds, as in `engine.stop(0, at=30 * SAMPLE_RATE)`. Its echo dies away by itself.
+    /// Fade a layer out over 1.5 seconds, or what ``set_fade`` says, as in
+    /// `engine.stop(0, at=30 * SAMPLE_RATE)`. Its echo dies away by itself.
     #[pyo3(signature = (layer, *, at = 0))]
     fn stop(&mut self, layer: i64, at: i64) -> PyResult<()> {
         self.schedule(at, Command::Stop { layer: layer_index(layer) })
@@ -262,7 +272,7 @@ impl Engine {
         Ok(frames as f64 / f64::from(SAMPLE_RATE))
     }
 
-    /// End every song that is playing. Their layers fade out over 1.5 seconds.
+    /// End every song that is playing. Their layers fade out as after ``stop``.
     fn stop_songs(&mut self) {
         for mut player in self.songs.drain(..) {
             player.stop(&mut self.engine);

@@ -14,12 +14,12 @@ use crate::random::Random;
 use crate::signals::Signals;
 use crate::{BLOCK_FRAMES, MAX_SETTINGS, SAMPLE_RATE};
 
-/// How long a layer takes to fade in or out.
-const FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
+/// How long a layer takes to fade in or out, until a command changes it.
+pub(crate) const USUAL_FADE_FRAMES: u32 = SAMPLE_RATE * 3 / 2;
 
-/// The same for one that waits for notes: 5 milliseconds. A note that comes with the start would
-/// otherwise be faded in too.
-const NOTES_FADE_FRAMES: u32 = SAMPLE_RATE / 200;
+/// The shortest fade: 5 milliseconds, just enough not to click. One that waits for notes always
+/// comes in this fast. A note that comes with the start would otherwise be faded in too.
+pub(crate) const SHORTEST_FADE_FRAMES: u32 = SAMPLE_RATE / 200;
 
 /// How long a change of any other setting takes.
 pub(crate) const SETTING_FRAMES: u32 = SAMPLE_RATE / 4;
@@ -40,11 +40,6 @@ pub(crate) const UPDATES_PER_SECOND: u32 = SAMPLE_RATE / UPDATE_FRAMES;
 
 /// How long a change of a setting takes, for one that moves once an update.
 pub(crate) const SETTING_UPDATES: u32 = SETTING_FRAMES / UPDATE_FRAMES;
-
-/// How long a sound takes to fade in.
-fn fade_in_frames(program: Program<'_>) -> u32 {
-    if program.note.is_some() { NOTES_FADE_FRAMES } else { FADE_FRAMES }
-}
 
 /// Counts one frame down, and says whether this is one on which the slow parts move.
 pub(crate) fn is_update_due(frames_to_update: &mut u32) -> bool {
@@ -123,20 +118,19 @@ impl Repeat {
 }
 
 impl Layer {
-    /// Starts a sound, if there is room in the memory.
+    /// Starts a sound, if there is room in the memory. It is silent until it fades in.
     pub(crate) fn start(
         shares: &mut Shares<'_>,
         program: Program<'_>,
         slot: usize,
         given: &Settings,
-        level: f32,
         harmony: Harmony,
         random: Random,
     ) -> Option<Self> {
         let settings =
             core::array::from_fn(|index| given[index].unwrap_or(program.settings[index].usual));
         let player = Player::start(shares, program, &settings, harmony, &random)?;
-        let mut layer = Self {
+        Some(Self {
             slot,
             settings,
             harmony,
@@ -146,9 +140,13 @@ impl Layer {
             place: Place::new(),
             stopping: false,
             made: Made { frames: [[0.0; 2]; BLOCK_FRAMES], from: 0, to: 0 },
-        };
-        layer.gain.go_to(level, fade_in_frames(program));
-        Some(layer)
+        })
+    }
+
+    /// Goes up to `level` in `frames`. One that waits for notes is there at once.
+    pub(crate) fn fade_in(&mut self, program: Program<'_>, level: f32, frames: u32) {
+        let frames = if program.note.is_some() { SHORTEST_FADE_FRAMES } else { frames };
+        self.gain.go_to(level, frames);
     }
 
     /// What it has of the memory. A second share is for the round before.
@@ -170,6 +168,7 @@ impl Layer {
         program: Program<'_>,
         given: &Settings,
         level: f32,
+        fade: u32,
     ) {
         for (index, value) in given.iter().enumerate() {
             if let Some(value) = value {
@@ -177,9 +176,11 @@ impl Layer {
             }
         }
         // One that was on its way out comes back as fast as a new one would.
-        let frames = if self.stopping { fade_in_frames(program) } else { FADE_FRAMES };
-        self.stopping = false;
-        self.gain.go_to(level, frames);
+        if replace(&mut self.stopping, false) {
+            self.fade_in(program, level, fade);
+        } else {
+            self.gain.go_to(level, fade);
+        }
     }
 
     pub(crate) fn set_harmony(&mut self, harmony: Harmony) {
@@ -217,10 +218,10 @@ impl Layer {
         }
     }
 
-    pub(crate) fn stop(&mut self) {
+    pub(crate) fn stop(&mut self, fade: u32) {
         if !self.stopping {
             self.stopping = true;
-            self.gain.go_to(0.0, FADE_FRAMES);
+            self.gain.go_to(0.0, fade);
         }
     }
 

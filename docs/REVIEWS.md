@@ -1010,3 +1010,18 @@ The search does what the published method, separable CMA-ES, says. Most of its t
 | Stop one part of the search from growing while its steps are large | A small safeguard that made no difference here |
 
 Not checked: how the new wind and fire sound, and recordings made with a phone.
+
+## Quick switches and menus that remember, December 28, 2026
+
+Robert found that the song menu forgot what was picked, and that switches took their time while the console played. Every fade took 1.5 seconds, and nothing could change that. Now `set_fade` can, and the console uses a tenth of a second for its switches. One reviewer looked at the code, the documentation and the races, and one at the page.
+
+| Found | Fixed |
+| --- | --- |
+| The first version left the quick fade on, so it also cut off bells that still rang at the end of a song | Only switches are quick. Stop and the end of a song take 1.5 seconds, as the Python beside them does |
+| After an edit, the menu still named the song, and picking that one again did nothing | It goes back to "Pick a song" once the text changes |
+| The menu for your own sound would have said "Rain" before anything was picked | It starts with nothing picked |
+| A wrong song file, opened while another plays, ended the music | The first one plays on, and the box says what is wrong |
+| Going through the sounds one after another asked every time whether to replace the text | It only asks if something was typed |
+| Two descriptions in Python still promised 1.5 seconds | They name `set_fade` |
+
+A fade of 0 takes 5 milliseconds, so it does not click. The largest step there was smaller than those of the rain itself. A new sound is heard within a tenth of a second of its switch, and another song after a quarter.

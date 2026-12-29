@@ -207,7 +207,7 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 | Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
 | Being built for speed, not size | 26 KB | 0 |
-| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **94 KB** | **96 KB** |
+| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **95 KB** | **96 KB** |
 
 **It works out four numbers at once** with SIMD, a part of WebAssembly that every major browser has had since March 2023. That adds 6 KB, and makes drones and strings nearly twice as fast.
 
@@ -234,7 +234,7 @@ Music costs almost nothing yet, because its sounds are files as well. Notes, rec
 3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 64 and 32 if it says nothing.
 4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
 
-Every push builds the small one, holds it to 95 KB to download and 320 KB of memory, and compares its samples with the full one.
+Every push builds the small one, holds it to 97 KB to download and 320 KB of memory, and compares its samples with the full one.
 
 ## Later: a realism round
 

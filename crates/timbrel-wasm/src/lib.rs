@@ -199,6 +199,11 @@ extern "C" fn stop(at: f64, layer: usize) -> usize {
 }
 
 #[unsafe(no_mangle)]
+extern "C" fn set_fade(at: f64, seconds: f32) -> usize {
+    schedule(at, Command::SetFade { seconds })
+}
+
+#[unsafe(no_mangle)]
 extern "C" fn set_volume(at: f64, volume: f32) -> usize {
     schedule(at, Command::SetVolume { volume })
 }

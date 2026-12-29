@@ -281,6 +281,29 @@ fn a_level_change_does_not_hurry_the_fade_in() {
 }
 
 #[test]
+fn fades_take_as_long_as_the_host_says() {
+    let fade = |seconds| Command::SetFade { seconds };
+    let mut engine = engine_with(&[
+        (0, fade(0.1)),
+        (0, start(0, TONE, 0.8)),
+        // This one is for the next, so the fade that is under way keeps its time.
+        (0, fade(1.0)),
+        (48_000, Command::Stop { layer: 0 }),
+        (48_001, fade(0.1)),
+        (120_000, start(0, TONE, 0.8)),
+    ]);
+    let heard = listen(&mut engine, SECOND * 3);
+    assert_near(peak(&heard, 1, 10), 0.8);
+    assert!(peak(&heard, 14, 16) > 0.3 && peak(&heard, 19, 20) < 0.09);
+    assert_eq!(peak(&heard, 21, 25), 0.0);
+    assert_near(peak(&heard, 26, 30), 0.8);
+    assert!(biggest_step(&heard) < 0.06, "{}", biggest_step(&heard));
+    for wrong in [-0.1, 61.0, f32::NAN] {
+        assert!(engine.schedule(0, fade(wrong)).is_err());
+    }
+}
+
+#[test]
 fn a_stopping_layer_cannot_be_held_up() {
     let mut engine = engine_with(&[
         (0, start(0, TONE, 1.0)),
