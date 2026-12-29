@@ -12,7 +12,7 @@ use timbrel_notes::{
     LONGEST_FILE, LONGEST_IN_BEATS, Loudness, MOST_NOTES, Note, Part, Song, TempoChange,
 };
 
-use crate::instruments::{DRUMS, closest, drum_key, named};
+use crate::instruments::{Kit, closest, kit_for, named};
 use crate::left_out::LeftOut;
 use crate::repeats::{Signs, unfold};
 use crate::tones::Tone;
@@ -130,7 +130,10 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
     let drums = drums_of(score);
     let parts: Vec<Vec<Measure>> = children(score, "part")
         .enumerate()
-        .map(|(index, part)| PartReader::new(index, &drums, &mut left_out).read(part))
+        .map(|(index, part)| {
+            let kit = kit_for(&name_of(listed(score, part)));
+            PartReader::new(index, kit, &drums, &mut left_out).read(part)
+        })
         .collect();
 
     // A measure is as long as its longest part.
@@ -246,16 +249,23 @@ fn tempos_of(mut tempos: Vec<(i64, f64)>, left_out: &mut LeftOut) -> (f64, Vec<T
     (tempo, changes)
 }
 
+/// What the list of parts says about this one.
+fn listed<'a>(score: Node<'a, 'a>, part: Node<'a, 'a>) -> Option<Node<'a, 'a>> {
+    let id = part.attribute("id").unwrap_or_default();
+    children(child(score, "part-list")?, "score-part")
+        .find(|listed| listed.attribute("id") == Some(id))
+}
+
+fn name_of(listed: Option<Node<'_, '_>>) -> String {
+    listed.and_then(|listed| descendant(listed, "part-name")).map(text_of).unwrap_or_default()
+}
+
 /// Which sound plays a part, how loud and from where. Its notes are still missing.
 fn part_of(score: Node<'_, '_>, index: usize, left_out: &mut LeftOut) -> Part {
     let part = children(score, "part").nth(index);
-    let id = part.and_then(|part| part.attribute("id")).unwrap_or_default();
-    let list = child(score, "part-list");
-    let listed = list.and_then(|list| {
-        children(list, "score-part").find(|listed| listed.attribute("id") == Some(id))
-    });
+    let listed = part.and_then(|part| listed(score, part));
     let find = |name: &str| listed.and_then(|listed| descendant(listed, name));
-    let name = find("part-name").map(text_of).unwrap_or_default();
+    let name = name_of(listed);
     let names = [Some(name.clone()), find("instrument-name").map(text_of)];
     let own = find("virtual-library").filter(|library| text_of(*library) == "timbrel");
     let own = own.and_then(|_| find("virtual-name")).map(text_of);
@@ -264,7 +274,7 @@ fn part_of(score: Node<'_, '_>, index: usize, left_out: &mut LeftOut) -> Part {
 
     let sound = own.or_else(|| {
         if has_drums {
-            return Some(DRUMS.into());
+            return Some(kit_for(&name).sound.into());
         }
         let mut names = names.iter().flatten();
         let exact = names.clone().find_map(|name| named(name));
@@ -449,6 +459,8 @@ struct PartReader<'a> {
     divisions: f64,
     /// How many letters and how many half steps higher it sounds than it is written.
     transposed: (i32, f64),
+    /// What plays the notes without a pitch.
+    kit: &'static Kit,
     /// The MIDI number of each instrument that has one, for drums.
     drums: &'a BTreeMap<String, usize>,
     /// The bracket that goes on into the next measure.
@@ -457,12 +469,18 @@ struct PartReader<'a> {
 }
 
 impl<'a> PartReader<'a> {
-    fn new(index: usize, drums: &'a BTreeMap<String, usize>, left_out: &'a mut LeftOut) -> Self {
+    fn new(
+        index: usize,
+        kit: &'static Kit,
+        drums: &'a BTreeMap<String, usize>,
+        left_out: &'a mut LeftOut,
+    ) -> Self {
         Self {
             index,
             left_out,
             divisions: 1.0,
             transposed: (0, 0.0),
+            kit,
             drums,
             endings: None,
             measure: String::new(),
@@ -777,7 +795,8 @@ impl<'a> PartReader<'a> {
             let id = child(node, "instrument").and_then(|instrument| instrument.attribute("id"));
             let number = id.and_then(|id| self.drums.get(id)).copied();
             // MusicXML counts these from 1.
-            let (key, is_known) = drum_key(number.map_or(0, |number| number.saturating_sub(1)));
+            let (key, is_known) =
+                self.kit.key_of(number.map_or(0, |number| number.saturating_sub(1)));
             if !is_known {
                 self.skip("a drum that there is none like, so the snare plays it");
             }

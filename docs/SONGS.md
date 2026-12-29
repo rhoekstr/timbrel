@@ -51,7 +51,7 @@ The [console](https://timbrel.awrylabs.com/) has a box for songs at the end, wit
 
 | Name | What it is | If you leave it out |
 | --- | --- | --- |
-| `sound` | A sound that takes notes: one of the [twelve instruments](BUILT_IN.md), or [one of your own](SOUNDS.md#instruments) | |
+| `sound` | A sound that takes notes: one of the [built-in instruments](BUILT_IN.md), or [one of your own](SOUNDS.md#instruments) | |
 | `notes` | What it plays, one after the other | |
 | `level` | How loud it is, from 0 to 1 | 0.8 |
 | `settings` | Any settings of the sound, and `pan`, `distance` and `echo`, such as `{ "brightness": 0.8, "pan": -0.4 }` | Each has its usual value |
@@ -125,7 +125,7 @@ Save the score as uncompressed MusicXML in UTF-8, as most programs do. It ends i
 
 **An instrument that Timbrel does not have** gets the closest one, and `left_out` says which. A singer becomes a clarinet, because no sound can sing yet. To choose another, change `sound` in the song.
 
-**Drums are written as drums:** each has its own line, and the number that other programs know it by.
+**Drums are written as drums:** each has its own line, and the number that other programs know it by. A part without pitches whose name speaks of a marching band or a drumline comes back as `marching_drums`, and any other as `drums`.
 
 **A sheet can have up to 64 parts,** and 20,000 measures with its repeats. One part of a song can have 64 notes sound at once on a sheet, and `left_out` counts those beyond that.
 

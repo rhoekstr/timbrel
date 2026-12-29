@@ -193,13 +193,40 @@ fn drums_have_a_place_on_the_sheet_and_no_pitch() {
     assert_eq!(pitches, ["C4 E4", "D4", "C5"]);
 }
 
+/// The same key is another drum in each kit, so the name has to come back too.
+#[test]
+fn marching_drums_come_back_as_themselves() {
+    let song = r#"{ "format": "timbrel-song/0.1", "tempo": 60, "parts": [{ "sound": "marching_drums",
+        "notes": [{ "pitch": "C4" }, { "pitch": "D4" }, { "pitch": "E4" }, { "pitch": "F#4" },
+                  { "pitch": "G#4" }, { "pitch": "A#4" }, { "pitch": "C5" }] }] }"#;
+    let song: Song = song.parse().unwrap();
+    let sheet = write(&song).unwrap().xml;
+    assert!(!sheet.contains("<pitch>"));
+    let back = read(&sheet).unwrap().song;
+    assert_eq!(back.parts[0].sound, "marching_drums");
+    let pitches =
+        |song: &Song| song.parts[0].notes.iter().map(|note| note.pitch.clone()).collect::<Vec<_>>();
+    assert_eq!(pitches(&back), pitches(&song));
+}
+
 #[test]
 fn each_instrument_gets_the_closest_sound() {
     for (name, sound) in [
-        ("Violoncello", "violin"),
-        ("Alto Saxophone", "clarinet"),
+        ("Violoncello", "cello"),
+        ("Viola", "violin"),
+        ("Alto Saxophone", "saxophone"),
+        ("Horn in F", "french_horn"),
+        ("Bass Trombone", "trombone"),
+        ("Bass Guitar", "bass"),
+        ("Contrabassoon", "clarinet"),
+        ("Bass Drum", "drums"),
         ("Soprano", "clarinet"),
-        ("Double Bass", "bass"),
+        ("Double Bass", "double_bass"),
+        ("String Bass", "double_bass"),
+        ("Flute 1", "flute"),
+        ("Lute", "guitar"),
+        ("Basset Horn", "clarinet"),
+        ("Kettle Drums", "timpani"),
         ("Bass Clarinet", "clarinet"),
         ("Electric Piano", "electric_piano"),
         ("Celesta", "piano"),
@@ -220,11 +247,11 @@ fn what_a_song_cannot_say_is_listed_with_its_place() {
         note("E", "<notations><ornaments><trill-mark/></ornaments></notations>"),
         "<harmony/><sound dacapo=\"yes\"/>",
     );
-    let score = read(&sheet("Trumpet in C", &measures)).unwrap();
+    let score = read(&sheet("Viola in C", &measures)).unwrap();
     assert_eq!(
         score.left_out,
         [
-            "part 1: clarinet plays \"Trumpet in C\", because it is the closest",
+            "part 1: violin plays \"Viola in C\", because it is the closest",
             "how the page looks, such as stems, clefs, keys, bar lines, brackets and pictures",
             "the sheet names no tempo to begin with, so it is 120 beats in a minute",
             "part 1, measure 1: a fermata",

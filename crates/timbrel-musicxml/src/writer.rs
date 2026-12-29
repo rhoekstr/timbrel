@@ -6,7 +6,7 @@ use std::fmt::Write;
 
 use timbrel_notes::{Loudness, Note, Part, Song, SongError};
 
-use crate::instruments::{DRUMS, Drum, KIT, program_of};
+use crate::instruments::{Drum, Kit, kit_of, program_of};
 use crate::left_out::LeftOut;
 use crate::tones::Tone;
 
@@ -100,7 +100,6 @@ fn list_part(xml: &mut String, index: usize, part: &Part, left_out: &mut LeftOut
     let sound = escaped(&part.sound);
     let name = sound.replace('_', " ");
     let program = program_of(&part.sound);
-    let is_drums = part.sound == DRUMS;
     line(xml, format_args!("<score-part id=\"P{id}\"><part-name>{name}</part-name>"));
     let mut place = format!("<volume>{}</volume>", hundredths(f64::from(part.level) * 100.0));
     for (setting, value) in &part.settings {
@@ -110,8 +109,8 @@ fn list_part(xml: &mut String, index: usize, part: &Part, left_out: &mut LeftOut
             left_out.remark(format!("part {id}: the setting {setting}"));
         }
     }
-    if is_drums {
-        list_drums(xml, id, &place);
+    if let Some(kit) = kit_of(&part.sound) {
+        list_drums(xml, id, kit, &place);
         line(xml, format_args!("</score-part>"));
         return;
     }
@@ -140,8 +139,8 @@ fn list_part(xml: &mut String, index: usize, part: &Part, left_out: &mut LeftOut
 }
 
 /// Lists each drum of the kit as an instrument of its own.
-fn list_drums(xml: &mut String, id: usize, place: &str) {
-    for (number, Drum { name, .. }) in (1..).zip(&KIT) {
+fn list_drums(xml: &mut String, id: usize, kit: &Kit, place: &str) {
+    for (number, Drum { name, .. }) in (1..).zip(&kit.drums) {
         line(
             xml,
             format_args!(
@@ -149,7 +148,7 @@ fn list_drums(xml: &mut String, id: usize, place: &str) {
             ),
         );
     }
-    for (number, drum) in (1..).zip(&KIT) {
+    for (number, drum) in (1..).zip(&kit.drums) {
         // MusicXML counts these from 1.
         let key = drum.number + 1;
         line(
@@ -256,7 +255,7 @@ fn voices_of<'a>(index: usize, part: &'a Part, left_out: &mut LeftOut) -> Vec<Ve
 
 fn write_part(xml: &mut String, index: usize, part: &Part, song: &Song, left_out: &mut LeftOut) {
     let voices = voices_of(index, part, left_out);
-    let drums = (part.sound == DRUMS).then_some(index + 1);
+    let drums = kit_of(&part.sound).map(|kit| (index + 1, kit));
     let tempos: Vec<(i64, f64)> = if index == 0 {
         let changes = song.tempo_changes.iter().map(|change| (divisions(change.at), change.tempo));
         std::iter::once((0, song.tempo)).chain(changes).collect()
@@ -373,13 +372,14 @@ fn write_loudness(xml: &mut String, loudness: Loudness, voice: Option<usize>) {
 
 /// Writes the part of a chord that is in one measure, tied to the rest of it.
 ///
-/// `drums` is the number of the part, if drums play it. They have a place on the sheet, but no pitch.
+/// `drums` is the number of the part and its kit, if drums play it. They have a place on the sheet,
+/// but no pitch.
 fn write_chord(
     xml: &mut String,
     chord: &Chord<'_>,
     (from, to): (i64, i64),
     voice: usize,
-    drums: Option<usize>,
+    drums: Option<(usize, &Kit)>,
 ) {
     let Chord { note, .. } = chord;
     let (is_first, is_last) = (from == chord.start, to == chord.end);
@@ -413,8 +413,8 @@ fn write_chord(
     for (index, tone) in chord.tones.iter().enumerate() {
         let joined = if index > 0 { "<chord/>" } else { "" };
         let (pitch, instrument) = match drums {
-            Some(part) => (
-                place_of(tone.drum()),
+            Some((part, kit)) => (
+                place_of(&kit.drums[tone.drum()]),
                 format!("<instrument id=\"P{part}-I{}\"/>", tone.drum() + 1),
             ),
             None => (pitch_of(*tone), String::new()),
@@ -447,8 +447,8 @@ fn write_chord(
     }
 }
 
-fn place_of(drum: usize) -> String {
-    let (letter, octave) = KIT[drum].place;
+fn place_of(drum: &Drum) -> String {
+    let (letter, octave) = drum.place;
     format!(
         "<unpitched><display-step>{letter}</display-step><display-octave>{octave}</display-octave></unpitched>"
     )

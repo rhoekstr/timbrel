@@ -1,60 +1,83 @@
 //! Which instrument plays a part, and what it is in the numbers of MIDI.
 
 /// Each instrument that comes with Timbrel, with the MIDI program that is closest, from 1.
-const PROGRAMS: [(&str, usize); 11] = [
+const PROGRAMS: [(&str, usize); 20] = [
     ("piano", 1),
     ("electric_piano", 5),
     ("bell", 15),
     ("marimba", 13),
     ("organ", 20),
     ("guitar", 25),
-    ("bass", 33),
+    ("bass", 34),
+    ("double_bass", 33),
     ("violin", 41),
+    ("cello", 43),
+    ("timpani", 48),
+    ("trumpet", 57),
+    ("trombone", 58),
+    ("tuba", 59),
+    ("french_horn", 61),
+    ("saxophone", 67),
+    ("oboe", 69),
     ("clarinet", 72),
     ("flute", 74),
     ("pad", 90),
 ];
 
-pub(crate) const DRUMS: &str = "drums";
-
 /// Words in the names of instruments, and what plays them. The first that fits counts.
-const WORDS: [(&str, &str); 49] = [
+const WORDS: [(&str, &str); 65] = [
     ("electric piano", "electric_piano"),
     ("rhodes", "electric_piano"),
-    ("bass clarinet", "clarinet"),
-    ("bass drum", DRUMS),
-    ("double bass", "bass"),
-    ("drum", DRUMS),
-    ("percussion", DRUMS),
-    ("cymbal", DRUMS),
+    ("clarinet", "clarinet"),
+    ("bassoon", "clarinet"),
+    ("english horn", "oboe"),
+    ("oboe", "oboe"),
+    ("basset", "clarinet"),
+    ("saxhorn", "trombone"),
+    ("sax", "saxophone"),
+    ("flugelhorn", "trumpet"),
+    ("trumpet", "trumpet"),
+    ("cornet", "trumpet"),
+    ("trombone", "trombone"),
+    ("euphonium", "trombone"),
+    ("tuba", "tuba"),
+    ("sousaphone", "tuba"),
+    ("horn", "french_horn"),
+    ("timpani", "timpani"),
+    ("kettledrum", "timpani"),
+    ("kettle drum", "timpani"),
+    ("marching drum", "marching_drums"),
+    ("drumline", "marching_drums"),
+    ("bass drum", "drums"),
+    ("double bass", "double_bass"),
+    ("contrabass", "double_bass"),
+    ("kontrabass", "double_bass"),
+    ("contrabbasso", "double_bass"),
+    ("contrebasse", "double_bass"),
+    ("string bass", "double_bass"),
+    ("upright bass", "double_bass"),
+    ("drum", "drums"),
+    ("percussion", "drums"),
+    ("cymbal", "drums"),
     ("organ", "organ"),
     ("accordion", "organ"),
     ("harmonica", "organ"),
-    ("bassoon", "clarinet"),
     ("bass", "bass"),
     ("guitar", "guitar"),
     ("ukulele", "guitar"),
     ("banjo", "guitar"),
     ("mandolin", "guitar"),
     ("harp", "guitar"),
+    ("flute", "flute"),
     ("lute", "guitar"),
     ("violin", "violin"),
     ("viola", "violin"),
-    ("cello", "violin"),
+    ("cello", "cello"),
     ("fiddle", "violin"),
     ("string", "violin"),
     ("piccolo", "flute"),
-    ("flute", "flute"),
     ("recorder", "flute"),
     ("whistle", "flute"),
-    ("clarinet", "clarinet"),
-    ("oboe", "clarinet"),
-    ("sax", "clarinet"),
-    ("horn", "clarinet"),
-    ("trumpet", "clarinet"),
-    ("cornet", "clarinet"),
-    ("trombone", "clarinet"),
-    ("tuba", "clarinet"),
     // No sound can sing yet.
     ("voice", "clarinet"),
     ("vocal", "clarinet"),
@@ -79,7 +102,11 @@ pub(crate) fn program_of(sound: &str) -> Option<usize> {
 /// The sound with this very name, written as sheet music would or as a song would.
 pub(crate) fn named(name: &str) -> Option<&'static str> {
     let name = name.trim().to_lowercase().replace(' ', "_");
-    PROGRAMS.iter().map(|(sound, _)| *sound).chain([DRUMS]).find(|sound| *sound == name)
+    PROGRAMS
+        .iter()
+        .map(|(sound, _)| *sound)
+        .chain(KITS.map(|kit| kit.sound))
+        .find(|sound| *sound == name)
 }
 
 /// What can play an instrument with this name, or with this MIDI program.
@@ -94,15 +121,24 @@ fn family(program: usize) -> &'static str {
     match program {
         5..=6 => "electric_piano",
         9..=11 | 15 | 113 => "bell",
-        12..=14 | 48 | 115 => "marimba",
+        12..=14 | 115 => "marimba",
         17..=24 | 81..=88 | 110 => "organ",
         16 | 25..=32 | 47 | 105..=109 => "guitar",
-        33..=40 => "bass",
-        41..=46 | 49..=50 | 111 => "violin",
-        57..=72 | 112 => "clarinet",
+        33 | 44 => "double_bass",
+        34..=40 => "bass",
+        43 => "cello",
+        41..=42 | 45..=46 | 49..=50 | 111 => "violin",
+        48 => "timpani",
+        57 | 60 | 62..=64 => "trumpet",
+        58 => "trombone",
+        59 => "tuba",
+        61 => "french_horn",
+        65..=68 => "saxophone",
+        69..=70 | 112 => "oboe",
+        71..=72 => "clarinet",
         73..=80 => "flute",
         51..=56 | 89..=104 => "pad",
-        114 | 116..=120 => DRUMS,
+        114 | 116..=120 => DRUMS.sound,
         _ => "piano",
     }
 }
@@ -116,25 +152,68 @@ pub(crate) struct Drum {
     pub(crate) place: (char, i32),
 }
 
-/// Our drums, each two keys higher than the one before, from C4 on.
-pub(crate) const KIT: [Drum; 7] = [
-    Drum { name: "Kick", number: 36, place: ('F', 4) },
-    Drum { name: "Snare", number: 38, place: ('C', 5) },
-    Drum { name: "Closed hat", number: 42, place: ('G', 5) },
-    Drum { name: "Open hat", number: 46, place: ('G', 5) },
-    Drum { name: "Low tom", number: 45, place: ('A', 4) },
-    Drum { name: "High tom", number: 50, place: ('E', 5) },
-    Drum { name: "Cymbal", number: 49, place: ('A', 5) },
-];
+/// A sound whose keys are drums.
+pub(crate) struct Kit {
+    pub(crate) sound: &'static str,
+    /// Each is two keys higher than the one before, from C4 on.
+    pub(crate) drums: [Drum; 7],
+    /// The key for each drum of General MIDI, from its number 35 on.
+    keys: [&'static str; 25],
+}
 
-/// The key of our drums for each one of General MIDI, from its key 35 on.
-const DRUM_KEYS: [&str; 25] = [
-    "C4", "C4", "D4", "D4", "D4", "D4", "G#4", "E4", "G#4", "E4", "G#4", "F#4", "A#4", "A#4", "C5",
-    "A#4", "C5", "C5", "C5", "E4", "C5", "E4", "C5", "D4", "C5",
-];
+const KITS: [&Kit; 2] = [&DRUMS, &MARCHING_DRUMS];
 
-/// The key for a drum of General MIDI, by its number, and whether there is one like it.
-pub(crate) fn drum_key(number: usize) -> (&'static str, bool) {
-    let key = number.checked_sub(35).and_then(|index| DRUM_KEYS.get(index));
-    key.map_or(("D4", false), |key| (key, true))
+const DRUMS: Kit = Kit {
+    sound: "drums",
+    drums: [
+        Drum { name: "Kick", number: 36, place: ('F', 4) },
+        Drum { name: "Snare", number: 38, place: ('C', 5) },
+        Drum { name: "Closed hat", number: 42, place: ('G', 5) },
+        Drum { name: "Open hat", number: 46, place: ('G', 5) },
+        Drum { name: "Low tom", number: 45, place: ('A', 4) },
+        Drum { name: "High tom", number: 50, place: ('E', 5) },
+        Drum { name: "Cymbal", number: 49, place: ('A', 5) },
+    ],
+    keys: [
+        "C4", "C4", "D4", "D4", "D4", "D4", "G#4", "E4", "G#4", "E4", "G#4", "F#4", "A#4", "A#4",
+        "C5", "A#4", "C5", "C5", "C5", "E4", "C5", "E4", "C5", "D4", "C5",
+    ],
+};
+
+const MARCHING_DRUMS: Kit = Kit {
+    sound: "marching_drums",
+    drums: [
+        Drum { name: "Bass drum", number: 36, place: ('F', 4) },
+        Drum { name: "Snare", number: 38, place: ('C', 5) },
+        Drum { name: "Snare with the rim", number: 37, place: ('C', 5) },
+        Drum { name: "Low tenor", number: 45, place: ('A', 4) },
+        Drum { name: "High tenor", number: 50, place: ('E', 5) },
+        // The shortest cymbal that General MIDI has, a splash.
+        Drum { name: "Choked cymbals", number: 55, place: ('A', 5) },
+        Drum { name: "Cymbals", number: 49, place: ('A', 5) },
+    ],
+    keys: [
+        "C4", "C4", "E4", "D4", "E4", "D4", "F#4", "A#4", "F#4", "A#4", "F#4", "C5", "G#4", "G#4",
+        "C5", "G#4", "C5", "C5", "C5", "A#4", "A#4", "E4", "C5", "D4", "C5",
+    ],
+};
+
+impl Kit {
+    /// The key for a drum of General MIDI, by its number, and whether there is one like it.
+    pub(crate) fn key_of(&self, number: usize) -> (&'static str, bool) {
+        let key = number.checked_sub(35).and_then(|index| self.keys.get(index));
+        key.map_or(("D4", false), |key| (key, true))
+    }
+}
+
+/// The kit that this sound is, if its keys are drums.
+pub(crate) fn kit_of(sound: &str) -> Option<&'static Kit> {
+    KITS.into_iter().find(|kit| kit.sound == sound)
+}
+
+/// The kit for a part whose notes have no pitch.
+pub(crate) fn kit_for(part_name: &str) -> &'static Kit {
+    let name = part_name.to_lowercase();
+    let is_marching = ["marching", "drumline", "drum line"].iter().any(|word| name.contains(word));
+    if is_marching { &MARCHING_DRUMS } else { &DRUMS }
 }
