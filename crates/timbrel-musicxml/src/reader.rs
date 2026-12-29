@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use roxmltree::{Document, Node, ParsingOptions};
-use timbrel_notes::{Loudness, Note, Part, Song, TempoChange};
+use timbrel_notes::{
+    LONGEST_FILE, LONGEST_IN_BEATS, Loudness, MOST_NOTES, Note, Part, Song, TempoChange,
+};
 
 use crate::instruments::{DRUMS, closest, drum_key, named};
 use crate::left_out::LeftOut;
@@ -15,17 +17,10 @@ use crate::repeats::{Signs, unfold};
 use crate::tones::Tone;
 use crate::{TICKS, beats};
 
-/// The same as for a song file, in bytes.
-const LONGEST_FILE: usize = 16 << 20;
-
 /// More than in any score. A few signs can ask for a great many repeats.
 const MOST_MEASURES: usize = 20_000;
 
-/// The most notes that a song can have.
-const MOST_NOTES: usize = 100_000;
-
-/// The most beats that a song can have.
-const MOST_TICKS: i64 = 100_000 * TICKS;
+const MOST_TICKS: i64 = LONGEST_IN_BEATS as i64 * TICKS;
 
 /// Beats in a minute, if the sheet does not say.
 const USUAL_TEMPO: f64 = 120.0;
@@ -174,7 +169,12 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
     if played.is_empty() {
         return fail("there are no notes to play");
     }
-    left_out.remark("how the page looks, such as stems, beams, clefs, keys and bar lines".into());
+    left_out.remark(
+        "how the page looks, such as stems, clefs, keys, bar lines, brackets and pictures".into(),
+    );
+    if child(score, "identification").is_some() || child(score, "credit").is_some() {
+        left_out.remark("who wrote it, and what else is printed around the music".into());
+    }
 
     let (tempo, tempo_changes) = tempos_of(tempos, &mut left_out);
     let title = ["work", "movement-title"].iter().find_map(|name| child(score, name));
@@ -552,7 +552,10 @@ impl<'a> PartReader<'a> {
                 "pedal" if kind.attribute("type") != Some("start") => {}
                 "pedal" => self.skip("a pedal"),
                 "segno" | "coda" => self.skip("a jump to a segno or a coda"),
-                "octave-shift" | "rehearsal" | "bracket" | "dashes" | "image" => {}
+                "rehearsal" => self.skip("a rehearsal mark"),
+                // The notes under it have the pitch that they sound at.
+                "octave-shift" => {}
+                "bracket" | "dashes" | "image" => {}
                 other => self.skip(&other.replace('-', " ")),
             }
         }
@@ -713,25 +716,25 @@ impl<'a> PartReader<'a> {
                         "tenuto" => note.tenuto = true,
                         "detached-legato" => (note.staccato, note.tenuto) = (true, true),
                         "accent" | "strong-accent" | "stress" => note.accent = true,
-                        other => self.skip(&article(other)),
+                        other => self.skip(&with_article(other)),
                     }
                 }
             }
             "dynamics" => self.read_dynamics(node, note.start, None, measure),
             "ornaments" | "technical" => {
                 for mark in elements(node) {
-                    self.skip(&article(mark.tag_name().name()));
+                    self.skip(&with_article(mark.tag_name().name()));
                 }
             }
             // The tie itself is beside the notations. These only draw.
             "tied" | "tuplet" | "footnote" | "level" => {}
-            other => self.skip(&article(other)),
+            other => self.skip(&with_article(other)),
         }
     }
 }
 
 /// Such as `a trill mark`, from the name of an element.
-fn article(name: &str) -> String {
+fn with_article(name: &str) -> String {
     let article = if name.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
     format!("{article} {}", name.replace('-', " "))
 }

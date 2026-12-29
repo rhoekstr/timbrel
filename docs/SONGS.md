@@ -68,7 +68,7 @@ Add a sound of your own with `engine.add_sound` before you play the song.
 | `beats` | How long it is. No note is held for longer than ten minutes | 1 |
 | `at` | The beat at which it starts, counted from the start of the song | It follows the note before it in the list |
 | `loudness` | `"ppp"`, `"pp"`, `"p"`, `"mp"`, `"mf"`, `"f"`, `"ff"` or `"fff"`, from the softest to the loudest. It stays until a later note in the list changes it | As before, and `"mf"` at first |
-| `slur` | With `true`, the note is held for all of its beats, right up to the next. A note with no mark is held for nine tenths of its time | `false` |
+| `slur` | With `true`, the note is held for all of its beats, right up to the next, or three quarters if it is `staccato` as well. A note with no mark is held for nine tenths of its time | `false` |
 | `staccato` | With `true`, the note is short: held for half of its beats, or three quarters if it has a `slur` or a `tenuto` as well | `false` |
 | `tenuto` | With `true`, the note is held for all of its beats, though it is not tied to the next | `false` |
 | `accent` | With `true`, the note is played harder than those around it, by about one step of loudness | `false` |
@@ -115,15 +115,17 @@ Path("again.musicxml").write_text(sheet, encoding="utf-8")
 
 `song` is a song file, so you can save it and change it by hand. On the console, Open song takes sheet music too, and Save sheet music writes it.
 
-Save the score as uncompressed MusicXML, which ends in `.musicxml` or `.xml`. A file that ends in `.mxl` is compressed, and Timbrel does not open those.
+Save the score as uncompressed MusicXML in UTF-8, as most programs do. It ends in `.musicxml` or `.xml`. A file that ends in `.mxl` is compressed, and Timbrel does not open those.
 
 **Both ways, these stay as they are:** the notes and how long they are, chords, voices, ties, slurs, staccato, tenuto, accents, loudness, changes of tempo, the words of the first verse, the volume and the place from left to right of each part.
 
 **Reading also plays repeats with their endings,** and moves instruments that are not written as they sound, such as a clarinet in B flat, to where they do.
 
-**`left_out` lists the rest, with its place.** From a sheet that is, for example, grace notes, trills, fermatas, pedals, jumps to a segno or a coda, and getting louder or softer little by little. From a song it is every setting but `pan`, and where its phrases start.
+**`left_out` lists the rest, with its place.** From a sheet that is, for example, grace notes, trills, fermatas, pedals, jumps to a segno or a coda, and getting louder or softer little by little. From a song it is every setting but `pan`, where its phrases start, words on a rest, pitches below C0 or above B9, and any length that has to be rounded, by a ten-thousandth of a beat at most.
 
 **An instrument that Timbrel does not have** gets the closest one, and `left_out` says which. A singer becomes a clarinet, because no sound can sing yet. To choose another, change `sound` in the song.
+
+**Drums are written as drums:** each has its own line, and the number that other programs know it by.
 
 **A song has no measures and no key,** so a sheet that Timbrel writes has four beats to a measure, and its sharps and flats stand beside the notes.
 
@@ -157,4 +159,4 @@ timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expressio
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.
 
-For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`. It needs `musicxml.wasm`, which is 170 KB to download, and only when you call one of them.
+For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`, or throw a `RangeError` that says what is wrong. It needs `musicxml.wasm`, which is 170 KB to download, and only when you call one of them.

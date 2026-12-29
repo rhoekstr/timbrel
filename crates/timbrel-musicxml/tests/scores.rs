@@ -73,11 +73,18 @@ fn what_a_sheet_cannot_say_is_listed() {
     assert!(sheet.left_out.iter().any(|line| line.contains("where a phrase starts, and")));
     let song = r#"{ "format": "timbrel-song/0.1", "tempo": 60, "parts": [{ "sound": "piano",
         "settings": { "brightness": 1, "pan": 0.5 },
-        "notes": [{ "pitch": "9", "beats": 0.123456 }, { "pitch": "C4", "slur": true }] }] }"#;
+        "notes": [{ "pitch": "9" }, { "beats": 1, "word": "ah" }, { "pitch": "C4", "beats": 0.123456 },
+            { "pitch": "C4", "beats": 0.00001 }, { "pitch": "C4", "slur": true }] }] }"#;
     let sheet = write(&song.parse().unwrap()).unwrap();
     assert_eq!(
         sheet.left_out,
-        ["part 1: the setting brightness", "part 1, note 1: a pitch below C0 or above B9",]
+        [
+            "part 1: the setting brightness",
+            "part 1, note 4: a note too short to write",
+            "part 1, note 1: a pitch below C0 or above B9",
+            "part 1, note 2: a word on a rest",
+            "part 1, note 3: the exact time, which is off by a ten-thousandth of a beat at most",
+        ]
     );
 }
 
@@ -173,6 +180,36 @@ fn an_instrument_sounds_as_it_does_and_not_as_it_is_written() {
 }
 
 #[test]
+fn drums_have_a_place_on_the_sheet_and_no_pitch() {
+    let song = r#"{ "format": "timbrel-song/0.1", "tempo": 60, "parts": [{ "sound": "drums",
+        "notes": [{ "pitch": "C4 E4" }, { "pitch": "D#4" }, { "pitch": "C6" }] }] }"#;
+    let sheet = write(&song.parse().unwrap()).unwrap().xml;
+    assert!(!sheet.contains("<pitch>"));
+    // The snare is number 38, counted from 0.
+    assert!(sheet.contains("<midi-unpitched>39</midi-unpitched>"));
+    let song = read(&sheet).unwrap().song;
+    assert_eq!(song.parts[0].sound, "drums");
+    let pitches: Vec<_> = song.parts[0].notes.iter().map(|note| note.pitch.as_str()).collect();
+    assert_eq!(pitches, ["C4 E4", "D4", "C5"]);
+}
+
+#[test]
+fn each_instrument_gets_the_closest_sound() {
+    for (name, sound) in [
+        ("Violoncello", "violin"),
+        ("Alto Saxophone", "clarinet"),
+        ("Soprano", "clarinet"),
+        ("Double Bass", "bass"),
+        ("Bass Clarinet", "clarinet"),
+        ("Electric Piano", "electric_piano"),
+        ("Celesta", "piano"),
+    ] {
+        let measures = format!("<measure>{START}{}</measure>", note("C", ""));
+        assert_eq!(read(&sheet(name, &measures)).unwrap().song.parts[0].sound, sound, "{name}");
+    }
+}
+
+#[test]
 fn what_a_song_cannot_say_is_listed_with_its_place() {
     let measures = format!(
         r#"<measure number="1">{START}<direction><direction-type><wedge type="crescendo"/></direction-type></direction>
@@ -187,8 +224,8 @@ fn what_a_song_cannot_say_is_listed_with_its_place() {
     assert_eq!(
         score.left_out,
         [
-            "part 1: piano plays \"Trumpet in C\", because it is the closest",
-            "how the page looks, such as stems, beams, clefs, keys and bar lines",
+            "part 1: clarinet plays \"Trumpet in C\", because it is the closest",
+            "how the page looks, such as stems, clefs, keys, bar lines, brackets and pictures",
             "the sheet names no tempo to begin with, so it is 120 beats in a minute",
             "part 1, measure 1: a fermata",
             "part 1, measure 1: a grace note",

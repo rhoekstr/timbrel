@@ -18,7 +18,7 @@ const PROGRAMS: [(&str, usize); 11] = [
 pub(crate) const DRUMS: &str = "drums";
 
 /// Words in the names of instruments, and what plays them. The first that fits counts.
-const WORDS: [(&str, &str); 38] = [
+const WORDS: [(&str, &str); 49] = [
     ("electric piano", "electric_piano"),
     ("rhodes", "electric_piano"),
     ("bass clarinet", "clarinet"),
@@ -51,6 +51,18 @@ const WORDS: [(&str, &str); 38] = [
     ("oboe", "clarinet"),
     ("sax", "clarinet"),
     ("horn", "clarinet"),
+    ("trumpet", "clarinet"),
+    ("cornet", "clarinet"),
+    ("trombone", "clarinet"),
+    ("tuba", "clarinet"),
+    // No sound can sing yet.
+    ("voice", "clarinet"),
+    ("vocal", "clarinet"),
+    ("soprano", "clarinet"),
+    ("alto", "clarinet"),
+    ("tenor", "clarinet"),
+    ("baritone", "clarinet"),
+    ("choir", "clarinet"),
     ("marimba", "marimba"),
     ("xylophone", "marimba"),
     ("vibraphone", "marimba"),
@@ -94,6 +106,26 @@ fn family(program: usize) -> &'static str {
         _ => "piano",
     }
 }
+
+/// A drum of ours, as sheet music has it.
+pub(crate) struct Drum {
+    pub(crate) name: &'static str,
+    /// Its number in General MIDI.
+    pub(crate) number: usize,
+    /// The line or space that it is written on.
+    pub(crate) place: (char, i32),
+}
+
+/// Our drums, each two keys higher than the one before, from C4 on.
+pub(crate) const KIT: [Drum; 7] = [
+    Drum { name: "Kick", number: 36, place: ('F', 4) },
+    Drum { name: "Snare", number: 38, place: ('C', 5) },
+    Drum { name: "Closed hat", number: 42, place: ('G', 5) },
+    Drum { name: "Open hat", number: 46, place: ('G', 5) },
+    Drum { name: "Low tom", number: 45, place: ('A', 4) },
+    Drum { name: "High tom", number: 50, place: ('E', 5) },
+    Drum { name: "Cymbal", number: 49, place: ('A', 5) },
+];
 
 /// The key of our drums for each one of General MIDI, from its key 35 on.
 const DRUM_KEYS: [&str; 25] = [

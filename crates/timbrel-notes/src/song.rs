@@ -11,13 +11,15 @@ use crate::pitch::hertz;
 /// What a song file calls its format. A later version will have another name.
 pub const FORMAT: &str = "timbrel-song/0.1";
 
-const LONGEST_IN_BEATS: f64 = 100_000.0;
+/// The last beat on which anything in a song can end.
+pub const LONGEST_IN_BEATS: f64 = 100_000.0;
 
-/// Far more than any symphony has. Every pitch of a chord counts.
-const MOST_NOTES: usize = 100_000;
+/// How many notes a song can have, which is far more than any symphony has. Every pitch of a chord
+/// counts.
+pub const MOST_NOTES: usize = 100_000;
 
-/// In bytes. This leaves room for a song with that many notes.
-const LONGEST_FILE: usize = 16 << 20;
+/// How long a song file can be, in bytes. This leaves room for a song with that many notes.
+pub const LONGEST_FILE: usize = 16 << 20;
 
 /// Beats in a minute.
 const TEMPOS: std::ops::RangeInclusive<f64> = 10.0..=1_000.0;
@@ -83,7 +85,7 @@ pub struct Note {
     /// How loud this note and those after it are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loudness: Option<Loudness>,
-    /// Whether it is held for all of its beats. Others leave a small gap before the next.
+    /// Whether it is held for all of its beats, or three quarters if it is staccato as well.
     #[serde(default, skip_serializing_if = "is_false")]
     pub slur: bool,
     /// Whether it is short, and held for only half of its time.

@@ -2247,6 +2247,7 @@ details.panel {
   box-shadow: 0 2px 5px #00000080;
   color: #1c1814;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .start {

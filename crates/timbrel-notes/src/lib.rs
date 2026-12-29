@@ -40,4 +40,7 @@ mod song;
 
 pub use pitch::is_pitch;
 pub use player::Player;
-pub use song::{FORMAT, Loudness, Note, Part, Song, SongError, TempoChange};
+pub use song::{
+    FORMAT, LONGEST_FILE, LONGEST_IN_BEATS, Loudness, MOST_NOTES, Note, Part, Song, SongError,
+    TempoChange,
+};

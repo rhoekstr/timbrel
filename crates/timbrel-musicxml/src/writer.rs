@@ -6,7 +6,7 @@ use std::fmt::Write;
 
 use timbrel_notes::{Loudness, Note, Part, Song, SongError};
 
-use crate::instruments::{DRUMS, program_of};
+use crate::instruments::{DRUMS, Drum, KIT, program_of};
 use crate::left_out::LeftOut;
 use crate::tones::Tone;
 
@@ -99,38 +99,63 @@ fn list_part(xml: &mut String, index: usize, part: &Part, left_out: &mut LeftOut
     let program = program_of(&part.sound);
     let is_drums = part.sound == DRUMS;
     line(xml, format_args!("<score-part id=\"P{id}\"><part-name>{name}</part-name>"));
-    line(
-        xml,
-        format_args!("<score-instrument id=\"P{id}-I1\"><instrument-name>{name}</instrument-name>"),
-    );
-    if program.is_none() && !is_drums {
-        line(
-            xml,
-            format_args!(
-                "<virtual-instrument><virtual-library>timbrel</virtual-library><virtual-name>{sound}</virtual-name></virtual-instrument>"
-            ),
-        );
-    }
-    line(xml, format_args!("</score-instrument>"));
-    // The tenth channel is for drums. The others take turns.
-    let channel =
-        if is_drums { 10 } else { [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][index % 15] };
-    line(
-        xml,
-        format_args!("<midi-instrument id=\"P{id}-I1\"><midi-channel>{channel}</midi-channel>"),
-    );
-    if let Some(program) = program {
-        line(xml, format_args!("<midi-program>{program}</midi-program>"));
-    }
-    line(xml, format_args!("<volume>{}</volume>", hundredths(f64::from(part.level) * 100.0)));
+    let mut place = format!("<volume>{}</volume>", hundredths(f64::from(part.level) * 100.0));
     for (setting, value) in &part.settings {
         if setting == "pan" {
-            line(xml, format_args!("<pan>{}</pan>", hundredths(f64::from(*value) * 90.0)));
+            let _ = write!(place, "<pan>{}</pan>", hundredths(f64::from(*value) * 90.0));
         } else {
             left_out.remark(format!("part {id}: the setting {setting}"));
         }
     }
-    line(xml, format_args!("</midi-instrument></score-part>"));
+    if is_drums {
+        list_drums(xml, id, &place);
+        line(xml, format_args!("</score-part>"));
+        return;
+    }
+    let own = match program {
+        Some(_) => String::new(),
+        None => format!(
+            "<virtual-instrument><virtual-library>timbrel</virtual-library><virtual-name>{sound}</virtual-name></virtual-instrument>"
+        ),
+    };
+    line(
+        xml,
+        format_args!(
+            "<score-instrument id=\"P{id}-I1\"><instrument-name>{name}</instrument-name>{own}</score-instrument>"
+        ),
+    );
+    // The tenth channel is for drums, so the others take turns on the rest.
+    let channel = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][index % 15];
+    let program = program.map(|program| format!("<midi-program>{program}</midi-program>"));
+    let program = program.unwrap_or_default();
+    line(
+        xml,
+        format_args!(
+            "<midi-instrument id=\"P{id}-I1\"><midi-channel>{channel}</midi-channel>{program}{place}</midi-instrument></score-part>"
+        ),
+    );
+}
+
+/// Lists each drum of the kit as an instrument of its own.
+fn list_drums(xml: &mut String, id: usize, place: &str) {
+    for (number, Drum { name, .. }) in (1..).zip(&KIT) {
+        line(
+            xml,
+            format_args!(
+                "<score-instrument id=\"P{id}-I{number}\"><instrument-name>{name}</instrument-name></score-instrument>"
+            ),
+        );
+    }
+    for (number, drum) in (1..).zip(&KIT) {
+        // MusicXML counts these from 1.
+        let key = drum.number + 1;
+        line(
+            xml,
+            format_args!(
+                "<midi-instrument id=\"P{id}-I{number}\"><midi-channel>10</midi-channel><midi-unpitched>{key}</midi-unpitched>{place}</midi-instrument>"
+            ),
+        );
+    }
 }
 
 fn hundredths(number: f64) -> f64 {
@@ -224,6 +249,7 @@ fn voices_of<'a>(index: usize, part: &'a Part, left_out: &mut LeftOut) -> Vec<Ve
 
 fn write_part(xml: &mut String, index: usize, part: &Part, song: &Song, left_out: &mut LeftOut) {
     let voices = voices_of(index, part, left_out);
+    let drums = (part.sound == DRUMS).then_some(index + 1);
     let tempos: Vec<(i64, f64)> = if index == 0 {
         let changes = song.tempo_changes.iter().map(|change| (divisions(change.at), change.tempo));
         std::iter::once((0, song.tempo)).chain(changes).collect()
@@ -269,7 +295,7 @@ fn write_part(xml: &mut String, index: usize, part: &Part, song: &Song, left_out
                     *loudness = chord.loudness;
                     write_loudness(xml, chord.loudness, (voices.len() > 1).then_some(voice + 1));
                 }
-                write_chord(xml, chord, (from, to), voice + 1);
+                write_chord(xml, chord, (from, to), voice + 1, drums);
                 now = to;
                 if chord.end > to {
                     break;
@@ -334,7 +360,15 @@ fn write_loudness(xml: &mut String, loudness: Loudness, voice: Option<usize>) {
 }
 
 /// Writes the part of a chord that is in one measure, tied to the rest of it.
-fn write_chord(xml: &mut String, chord: &Chord<'_>, (from, to): (i64, i64), voice: usize) {
+///
+/// `drums` is the number of the part, if drums play it. They have a place on the sheet, but no pitch.
+fn write_chord(
+    xml: &mut String,
+    chord: &Chord<'_>,
+    (from, to): (i64, i64),
+    voice: usize,
+    drums: Option<usize>,
+) {
     let Chord { note, .. } = chord;
     let (is_first, is_last) = (from == chord.start, to == chord.end);
     let mut ties = String::new();
@@ -366,9 +400,12 @@ fn write_chord(xml: &mut String, chord: &Chord<'_>, (from, to): (i64, i64), voic
     let kind = kind_of(to - from);
     for (index, tone) in chord.tones.iter().enumerate() {
         let joined = if index > 0 { "<chord/>" } else { "" };
-        let alter = match tone.alter {
-            0.0 => String::new(),
-            alter => format!("<alter>{}</alter>", (alter * 1e6).round() / 1e6),
+        let (pitch, instrument) = match drums {
+            Some(part) => (
+                place_of(tone.drum()),
+                format!("<instrument id=\"P{part}-I{}\"/>", tone.drum() + 1),
+            ),
+            None => (pitch_of(*tone), String::new()),
         };
         let once = if index == 0 { once.as_str() } else { "" };
         let word = match note.word.as_str() {
@@ -391,13 +428,27 @@ fn write_chord(xml: &mut String, chord: &Chord<'_>, (from, to): (i64, i64), voic
         line(
             xml,
             format_args!(
-                "<note>{joined}<pitch><step>{}</step>{alter}<octave>{}</octave></pitch><duration>{}</duration>{ties}<voice>{voice}</voice>{kind}{notations}{word}</note>",
-                tone.letter(),
-                tone.octave,
+                "<note>{joined}{pitch}<duration>{}</duration>{ties}{instrument}<voice>{voice}</voice>{kind}{notations}{word}</note>",
                 to - from,
             ),
         );
     }
+}
+
+fn place_of(drum: usize) -> String {
+    let (letter, octave) = KIT[drum].place;
+    format!(
+        "<unpitched><display-step>{letter}</display-step><display-octave>{octave}</display-octave></unpitched>"
+    )
+}
+
+fn pitch_of(tone: Tone) -> String {
+    let alter = match tone.alter {
+        0.0 => String::new(),
+        alter => format!("<alter>{}</alter>", (alter * 1e6).round() / 1e6),
+    };
+    let (letter, octave) = (tone.letter(), tone.octave);
+    format!("<pitch><step>{letter}</step>{alter}<octave>{octave}</octave></pitch>")
 }
 
 /// How a length is drawn, if one note with up to two dots is enough.

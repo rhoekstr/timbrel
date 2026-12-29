@@ -29,6 +29,11 @@ impl Tone {
         f64::from(LETTERS[self.letter].1 + 12 * self.octave) + self.alter
     }
 
+    /// Which drum of the kit plays it. The first and the last play all that is beyond them.
+    pub(crate) fn drum(self) -> usize {
+        ((self.height() - 48.0) / 2.0).floor().clamp(0.0, 6.0) as usize
+    }
+
     /// The nearest letter below, raised by the rest.
     fn at_height(height: f64) -> Self {
         let whole = (height + 0.5).floor() as i32;
