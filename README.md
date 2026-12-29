@@ -33,14 +33,16 @@ engine.render(seconds=30).save("night.wav")
 
 [Try it in your browser](https://timbrel.awrylabs.com/), with a dial for every setting and the Python to match · [Every sound and its settings](docs/BUILT_IN.md) · [Scene files](docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
 
-**Early days.** Nineteen sounds and twelve instruments are ready, and commands and files can still change.
+**Early days.** Nineteen sounds and twelve instruments are ready.
+
+**Before version 1.0.0, any release can break what you built on the one before.** Those are alphas and betas: commands, files and the sounds themselves change whenever that makes them better, without a warning or a way to keep the old ones. Pin the exact version that you use. From 1.0.0 on, changes will be handled with care.
 
 ## What can surprise you
 
 - **Levels are not evened out.** At the same level, white noise is about 26 decibels louder than rain. [The list](docs/BUILT_IN.md) says how loud each sound is.
 - **`at` counts frames, not seconds:** 48,000 to a second, from the first one that the engine rendered. `render` goes on where the last call ended.
 - **`set` does nothing to a silent layer,** so `start` the sound first.
-- **Another sound on a busy layer does not start.** `engine.refused_starts` counts those. Take a free layer, or `stop` that one and wait 1.5 seconds.
+- **Another sound on a busy layer does not start.** `engine.refused_starts` counts those. Take a free layer, or `stop` that one and wait 1.5 seconds, or less after `set_fade`.
 - **Thunder and animals choose their own moments.** For a sound at a moment that you choose, write one that takes notes, as the instruments do.
 - **A WAV file holds 32-bit floats,** which Python's own `wave` module cannot read. `render(...).numpy()` gives the samples, with a left and a right one in each row.
 - **It cannot sing or speak,** and it plays no recordings.
