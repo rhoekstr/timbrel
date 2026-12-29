@@ -9,7 +9,9 @@
  *                a bell, a tuning peg, a knife switch, a cuckoo's door, a tin clicker,
  *                an owl's eyes, a choke, a zipper, a piano's pedal, a fork, a drawbar,
  *                a pickup selector, a string, a bow, a flute's key, a reed, a bell rope,
- *                a mallet, a rubber pad, a drum's beater, a jack or a record
+ *                a mallet, a rubber pad, a drum's beater, a finger on a string, a spike,
+ *                a trumpet's valve, a trombone's slide, a rotary valve, a plug, a reed
+ *                in its tube, a pearl key, a treadle, a drum's lever, a jack or a record
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
@@ -493,6 +495,11 @@ button:disabled {
 .knob .control:has(:focus-visible) {
   outline: 3px solid var(--focus, var(--amber));
   outline-offset: 3px;
+}
+
+/* ON and OFF stand close to it. */
+.switch input:focus-visible {
+  outline-offset: 0;
 }
 
 /* Amber would be lost on the paler paints, so there the ring matches the lettering. */
@@ -1845,6 +1852,323 @@ details.panel {
 }
 
 .kick:checked::before {
+  transform: none;
+}
+
+/* Four thick strings over the black fingerboard of a double bass. On, a finger pulls one aside. */
+.finger {
+  width: 3.2rem;
+  height: 4.25rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(90deg, #55514a, #e9e6dc 45%, #55514a) 0.4rem 0 / 0.2rem 100% no-repeat,
+    linear-gradient(90deg, #55514a, #e9e6dc 45%, #55514a) 1.05rem 0 / 0.17rem 100% no-repeat,
+    linear-gradient(90deg, #55514a, #e9e6dc 45%, #55514a) 2.45rem 0 / 0.1rem 100% no-repeat,
+    linear-gradient(90deg, #6b3512, #17120f 0.25rem calc(100% - 0.25rem), #6b3512);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The string that is pulled */
+.finger::before {
+  top: 0;
+  left: 1.72rem;
+  width: 0.55rem;
+  height: 100%;
+  background: linear-gradient(90deg, #55514a, #fff 45%, #55514a) 0 0 / 0.14rem 100% no-repeat;
+  transition: clip-path 90ms ease-out;
+}
+
+.finger:checked::before {
+  background: linear-gradient(90deg, #8d897e, #fff);
+  clip-path: polygon(0 0, 0.14rem 0, 100% 58%, 0.14rem 100%, 0 100%, calc(100% - 0.14rem) 58%);
+}
+
+.finger::after {
+  top: 2rem;
+  right: -0.9rem;
+  width: 1.7rem;
+  height: 0.85rem;
+  border-radius: 0.45rem 0.2rem 0.2rem 0.45rem;
+  background: linear-gradient(#f2c39a, #b9764a);
+  box-shadow: 0 0.12rem 0.15rem #00000090;
+  transform: translateX(0.75rem);
+  transition: transform 90ms ease-out;
+}
+
+.finger:checked::after {
+  transform: none;
+}
+
+/* The foot of a cello with its spike. On, it is out and stands on the floor. */
+.spike {
+  width: 3.4rem;
+  height: 4.25rem;
+  background:
+    linear-gradient(#3b352e, #17130f) 50% 100% / 3.2rem 0.5rem no-repeat,
+    linear-gradient(#17120f, #17120f) 50% 0 / 0.5rem 1.3rem no-repeat,
+    linear-gradient(#17120f, #17120f) 0.75rem 0.1rem / 0.14rem 0.9rem no-repeat,
+    linear-gradient(#17120f, #17120f) 2.5rem 0.1rem / 0.14rem 0.9rem no-repeat,
+    radial-gradient(ellipse at 50% 0, #b9551f 0.2rem, #5e220b 1.75rem, var(--edge) 1.78rem 1.88rem, #0000 1.9rem) 50% 0 / 3.4rem 2rem no-repeat;
+}
+
+.spike::before {
+  top: 1.5rem;
+  left: calc(50% - 0.4rem);
+  width: 0.8rem;
+  height: 2.3rem;
+  background:
+    linear-gradient(90deg, #17120f, #6f6b62 45%, #17120f) 50% 0 / 0.8rem 0.6rem no-repeat,
+    linear-gradient(90deg, #6f6b62, #fff 40%, #8d897e) 50% 0 / 0.24rem 100% no-repeat;
+  clip-path: inset(0 0 1.45rem);
+  transition: clip-path 130ms ease-in;
+}
+
+.spike:checked::before {
+  clip-path: inset(0);
+}
+
+/* The valve of a trumpet. On, it is pressed down. */
+.valve {
+  width: 2.6rem;
+  height: 4.25rem;
+  background:
+    linear-gradient(90deg, #7a5212, #ffe9a0 35%, #d9a82e 60%, #7a5212) 50% 100% / 2rem 2.4rem no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 50% 100% / 2.2rem 2.5rem no-repeat;
+}
+
+/* The button with its shell, and the stem under it */
+.valve::before {
+  z-index: -1;
+  top: 0.15rem;
+  left: calc(50% - 0.8rem);
+  width: 1.6rem;
+  height: 2.2rem;
+  background:
+    radial-gradient(ellipse at 40% 30%, #fff, #e8dff0 50%, #b9aec4) 50% 0 / 1.1rem 0.4rem no-repeat,
+    linear-gradient(90deg, #7a5212, #ffe9a0 40%, #7a5212) 50% 0.35rem / 1.6rem 0.42rem no-repeat,
+    linear-gradient(90deg, #6f6b62, #fff 40%, #8d897e) 50% 100% / 0.45rem 1.5rem no-repeat;
+  transition: transform 80ms ease-in;
+}
+
+.valve:checked::before {
+  transform: translateY(0.95rem);
+}
+
+/* The slide of a trombone. On, it is pushed out. */
+.trombone {
+  width: 3.4rem;
+  height: 4.25rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(90deg, #6f6b62, #fff 40%, #6f6b62) 0.85rem 0 / 0.28rem 2.4rem no-repeat,
+    linear-gradient(90deg, #6f6b62, #fff 40%, #6f6b62) 2.2rem 0 / 0.28rem 2.4rem no-repeat,
+    radial-gradient(circle at 50% 0, #17120f 0.24rem, #ffe9a0 0.3rem, #d9a82e 0.48rem, #0000 0.5rem),
+    linear-gradient(120deg, #7d2430, #3d0f18);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+.trombone::before {
+  top: 0.45rem;
+  left: 0.65rem;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2.3rem;
+  border: 0.42rem solid #d9a82e;
+  border-top: 0;
+  border-radius: 0 0 1rem 1rem;
+  background: linear-gradient(#d9a82e, #7a5212) 0 0.35rem / 100% 0.3rem no-repeat;
+  box-shadow: inset 0 -0.08rem #7a5212, 0 0.1rem 0.1rem #00000080;
+  transition: transform 140ms ease-out;
+}
+
+.trombone:checked::before {
+  transform: translateY(1.3rem);
+}
+
+/* A rotary valve of a French horn, seen from its cap. On, it has turned. */
+.rotary {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0000 1.12rem, #7a5212 1.15rem 1.2rem, #0000 1.23rem),
+    conic-gradient(from 40deg, #7a5212, #ffe9a0, #d9a82e, #7a5212, #ffe9a0, #d9a82e, #7a5212);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+/* The arm that the string pulls round, and the screw in its middle */
+.rotary::before {
+  top: calc(50% - 0.38rem);
+  left: calc(50% - 0.38rem);
+  width: 1.95rem;
+  height: 0.76rem;
+  border-radius: 0.38rem;
+  background:
+    radial-gradient(circle at 0.38rem 50%, #55514a 0.1rem, #fff 0.12rem 0.24rem, #0000 0.26rem),
+    radial-gradient(circle at calc(100% - 0.32rem) 50%, #17120f 0.12rem, #0000 0.15rem),
+    linear-gradient(#e9e6dc, #6f6b62);
+  box-shadow: 0 0.1rem 0.15rem #000000a0;
+  transform: rotate(-120deg);
+  transform-origin: 0.38rem 50%;
+  transition: transform 100ms ease-out;
+}
+
+.rotary:checked::before {
+  transform: rotate(-20deg);
+}
+
+/* The bell of a tuba, from the front, with a plug in it. On, the plug is out. */
+.plug {
+  width: 3.7rem;
+  height: 3.7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #060504 0.55rem, #5a3a08 0.8rem, #d9a82e 1.35rem, #ffe9a0 1.62rem, #7a5212 1.74rem, var(--edge) 1.76rem 1.84rem, #0000 1.86rem);
+}
+
+.plug::before {
+  top: calc(50% - 0.85rem);
+  left: calc(50% - 0.85rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #e9b87a 0.2rem, #8a4a16 0.32rem 0.36rem, #d9883c 0.4rem, #8a4a16 0.85rem);
+  box-shadow: 0 0.15rem 0.25rem #000000b0;
+  transition: transform 140ms ease-out;
+}
+
+.plug:checked::before {
+  transform: translate(1.05rem, 1.1rem) scale(0.72);
+}
+
+/* The double reed of an oboe. Off, it is in its tube. */
+.cane {
+  width: 2.4rem;
+  height: 4.25rem;
+  background:
+    linear-gradient(90deg, #0b0908, #55514a 40%, #0b0908) 50% 100% / 1.5rem 1.1rem no-repeat,
+    linear-gradient(90deg, #7a2a12, #d4232d 45%, #7a2a12) 50% 2.3rem / 0.8rem 0.95rem no-repeat;
+}
+
+.cane::before {
+  top: 0.35rem;
+  left: calc(50% - 0.6rem);
+  width: 1.2rem;
+  height: 2.05rem;
+  background: linear-gradient(90deg, #b98a3c, #fff0b8 42%, #6b4a12 49% 51%, #fff0b8 58%, #b98a3c);
+  clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
+}
+
+.cane::after {
+  top: 0;
+  left: calc(50% - 0.85rem);
+  width: 1.7rem;
+  height: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.2rem;
+  background: linear-gradient(90deg, #3a68c4e0, #cfe0ff80 35%, #7fa4e8a0 60%, #14306be0);
+  box-shadow: 0 0.15rem 0.2rem #00000090;
+  transition: transform 140ms ease-out, opacity 140ms;
+}
+
+.cane:checked::after {
+  opacity: 0;
+  transform: translateY(-1.2rem);
+}
+
+/* A key of a saxophone, with its pearl. On, the pad is down on its hole. */
+.pearl {
+  width: 3.4rem;
+  height: 4.1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.5rem;
+  background:
+    radial-gradient(circle at 50% 1.6rem, #060504 0.95rem, #7a5212 1rem 1.05rem, #ffe9a0 1.1rem 1.2rem, #0000 1.23rem),
+    linear-gradient(90deg, #6b4708, #e9c25a 40%, #a87a1c 70%, #6b4708);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+.pearl::before {
+  top: 0.75rem;
+  left: calc(50% - 0.95rem);
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #fff, #f3e4f0 0.32rem, #bcd8d4 0.52rem, #7a5212 0.56rem 0.6rem, #ffe9a0 0.68rem, #a87a1c 0.95rem);
+  box-shadow: 0.1rem 0.55rem 0.3rem #000000b0;
+  transform: translateY(-0.8rem) scale(1.08);
+  transition: transform 80ms ease-in, box-shadow 80ms;
+}
+
+.pearl:checked::before {
+  box-shadow: 0 0.06rem 0.06rem #000000b0;
+  transform: none;
+}
+
+/* The pedal of a kettle drum. On, the toe is down. */
+.treadle {
+  width: 3.4rem;
+  height: 4.25rem;
+  background:
+    radial-gradient(ellipse at 50% 0, #d98a4a 0.4rem, #8a4316 1.4rem, var(--edge) 1.5rem 1.58rem, #0000 1.6rem) 50% 0.35rem / 3.4rem 1.65rem no-repeat,
+    linear-gradient(#fff6e0, #cfc3a2) 50% 0 / 3.1rem 0.36rem no-repeat,
+    linear-gradient(90deg, #55514a, #e9e6dc 45%, #55514a) 50% 1.7rem / 0.3rem 1.6rem no-repeat,
+    linear-gradient(#55514a, #17120f) 50% 100% / 3rem 0.4rem no-repeat;
+}
+
+.treadle::before {
+  bottom: 0.4rem;
+  left: 0.3rem;
+  width: 2.8rem;
+  height: 0.6rem;
+  border-radius: 0.2rem;
+  background:
+    repeating-linear-gradient(90deg, #17120f 0 0.12rem, #0000 0.14rem 0.36rem),
+    linear-gradient(#e9e6dc, #6f6b62);
+  box-shadow: 0 0.1rem 0.15rem #00000090;
+  transform: rotate(-20deg);
+  transform-origin: 0 100%;
+  transition: transform 110ms ease-in;
+}
+
+.treadle:checked::before {
+  transform: rotate(-3deg);
+}
+
+/* The lever on the side of a marching snare. On, it is up and the wires touch the skin. */
+.strainer {
+  width: 3.5rem;
+  height: 4.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(90deg, #55514a, #fff 45%, #55514a) 0.45rem 0 / 0.2rem 100% no-repeat,
+    linear-gradient(90deg, #55514a, #fff 45%, #55514a) 2.8rem 0 / 0.2rem 100% no-repeat,
+    linear-gradient(#e9e6dc, #8d897e) 0 0 / 100% 0.55rem no-repeat,
+    linear-gradient(#e9e6dc, #8d897e) 0 100% / 100% 0.55rem no-repeat,
+    linear-gradient(90deg, #14306b, #3a68c4 40%, #14306b);
+  box-shadow: 0 0.2rem 0.3rem #00000090;
+}
+
+.strainer::before {
+  bottom: 0.9rem;
+  left: calc(50% - 0.32rem);
+  width: 0.64rem;
+  height: 2.3rem;
+  border-radius: 0.32rem;
+  background:
+    radial-gradient(circle at 50% calc(100% - 0.32rem), #17120f 0.12rem, #0000 0.14rem),
+    linear-gradient(#17120f, #55514a) 50% 0 / 100% 0.95rem no-repeat,
+    linear-gradient(90deg, #6f6b62, #fff 40%, #8d897e);
+  filter: drop-shadow(0 0.12rem 0.1rem #000000a0);
+  transform: rotate(108deg);
+  transform-origin: 50% calc(100% - 0.32rem);
+  transition: transform 110ms ease-out;
+}
+
+.strainer:checked::before {
   transform: none;
 }
 

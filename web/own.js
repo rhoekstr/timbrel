@@ -1,8 +1,8 @@
 // A sound that you write yourself, as an entry like those in sounds.js.
 import { SOUNDS, level } from "./sounds.js";
 
-/** The last layer, far from those that new sounds of Timbrel will take. */
-const OWN_LAYER = 31;
+/** The layer after those of the boxes above it */
+export const OWN_LAYER = SOUNDS.length;
 
 /** What the box holds at first. docs/SOUNDS.md explains it line by line. */
 export const FIRST_SOUND = `{

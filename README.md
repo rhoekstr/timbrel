@@ -33,7 +33,7 @@ engine.render(seconds=30).save("night.wav")
 
 [Try it in your browser](https://timbrel.awrylabs.com/), with a dial for every setting and the Python to match · [Every sound and its settings](docs/BUILT_IN.md) · [Scene files](docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
 
-**Early days.** Nineteen sounds and twelve instruments are ready.
+**Early days.** Nineteen sounds and twenty-two instruments are ready. The newest nine instruments still have to pass by ear.
 
 **Before version 1.0.0, any release can break what you built on the one before.** Those are alphas and betas: commands, files and the sounds themselves change whenever that makes them better, without a warning or a way to keep the old ones. Pin the exact version that you use. From 1.0.0 on, changes will be handled with care.
 
@@ -52,7 +52,7 @@ engine.render(seconds=30).save("night.wav")
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
-- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 144 KB to download, or 94 for six sounds of weather and water.
+- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 147 KB to download, or 95 for six sounds of weather and water.
 - **Private by design.** No server, no tracking, no recordings.
 
 ## Files

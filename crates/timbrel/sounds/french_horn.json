@@ -1,0 +1,65 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "french_horn",
+  "about": "A French horn: round and far away when it is soft, bold when it is loud. It is at home from 58 to 700 hertz, with room for 6 notes at once.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a covered, gentle tone to a bold one. Playing harder brightens it as well."
+    }
+  },
+  "note": {
+    "with": [
+      "hertz",
+      "force",
+      "seconds"
+    ],
+    "do": [
+      "start horn(pitch = hertz, loud = force, held = seconds * samples) from stream()"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += horn",
+    "# The bell and the hand in it favor these pitches, whichever note is played",
+    "out = 0.235 * heard + 5.42 * band(heard, 426, 838)"
+  ],
+  "voices": {
+    "horn": {
+      "room": 6,
+      "with": [
+        "pitch",
+        "loud",
+        "held"
+      ],
+      "start": [
+        "wind = 0",
+        "age = 0",
+        "bent = pitch",
+        "turns = pitch / samples",
+        "open = 1180",
+        "life = held + 0.35 * samples",
+        "breath = 0"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "wind += if(held > 0, 0.0102, 0.04) * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates",
+        "bent = pitch * (1 - 0.0211 * exp2(-49.6 * age))",
+        "turns = bent / samples",
+        "open = min((67.8 + 309 * wind * wind) * exp2(3 * brightness - 1.5) + pitch, 11000)",
+        "breath = 0.0288 * wind + 0.0843 * loud * exp2(-42.4 * age)"
+      ],
+      "play": [
+        "round = turn(phase(turns))",
+        "at_start = max(1 - round / turns, 0)",
+        "at_end = max(1 - (1 - round) / turns, 0)",
+        "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",
+        "hiss = band(noise(), 1670, 6410)",
+        "out = 0.189 * glide(wind) * smooth(smooth(saw, open), 2 * open) * place(0.5) + 0.0795 * glide(breath * min(6.51 * wind, 1)) * hiss"
+      ]
+    }
+  }
+}

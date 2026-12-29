@@ -444,7 +444,121 @@ export const SOUNDS = [
     // For each key. A black one plays the same as a white one beside it.
     drums: ["Kick", "Snare", "Hat", "Open", "Tom 1", "Tom 2"].flatMap((drum) => [drum, drum]).concat("Crash"),
     settings: [
-      { name: "ring", label: "Ring", ends: ["Dry", "Loose"], value: 0.5, show: percent },
+      { name: "ring", label: "Ring", ends: ["Tight", "Loose"], value: 0.5, show: percent },
+      level(0.8),
+    ],
+  },
+  {
+    name: "double_bass",
+    label: "Double bass",
+    switchStyle: "finger",
+    takesNotes: true,
+    touch: { octave: -2, seconds: 1.5 },
+    settings: [
+      { name: "brightness", label: "Finger", ends: ["Soft side", "Tip"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "cello",
+    label: "Cello",
+    switchStyle: "spike",
+    takesNotes: true,
+    touch: { octave: -1, seconds: 1.5 },
+    settings: [
+      { name: "vibrato", label: "Vibrato", ends: ["None", "Wide"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "trumpet",
+    label: "Trumpet",
+    switchStyle: "valve",
+    takesNotes: true,
+    touch: { seconds: 1 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Covered", "Bold"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "trombone",
+    label: "Trombone",
+    switchStyle: "trombone",
+    takesNotes: true,
+    touch: { octave: -1, seconds: 1 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Covered", "Bold"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "french_horn",
+    label: "French horn",
+    switchStyle: "rotary",
+    takesNotes: true,
+    touch: { octave: -1, seconds: 1.5 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Covered", "Bold"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "tuba",
+    label: "Tuba",
+    switchStyle: "plug",
+    takesNotes: true,
+    touch: { octave: -2, seconds: 1 },
+    settings: [
+      { name: "brightness", label: "Brightness", ends: ["Covered", "Bold"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "oboe",
+    label: "Oboe",
+    switchStyle: "cane",
+    takesNotes: true,
+    touch: { seconds: 1 },
+    settings: [
+      { name: "vibrato", label: "Vibrato", ends: ["None", "Wide"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "saxophone",
+    label: "Saxophone",
+    switchStyle: "pearl",
+    takesNotes: true,
+    touch: { octave: -1, seconds: 1 },
+    settings: [
+      { name: "brightness", label: "Reed", ends: ["Mellow", "Bright"], value: 0.5, show: percent },
+      { name: "vibrato", label: "Vibrato", ends: ["None", "Wide"], value: 0.5, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "timpani",
+    label: "Timpani",
+    switchStyle: "treadle",
+    takesNotes: true,
+    ringsOn: true,
+    touch: { octave: -1 },
+    settings: [
+      { name: "hardness", label: "Mallets", ends: ["Felt", "Wood"], value: 0.5, show: percent },
+      level(0.8),
+    ],
+  },
+  {
+    name: "marching_drums",
+    label: "Marching drums",
+    switchStyle: "strainer",
+    takesNotes: true,
+    ringsOn: true,
+    // As above, two keys for each
+    drums: ["Bass", "Snare", "Rim", "Tenor 1", "Tenor 2", "Choke"].flatMap((drum) => [drum, drum]).concat("Crash"),
+    settings: [
+      { name: "ring", label: "Ring", ends: ["Tight", "Loose"], value: 0.5, show: percent },
       level(0.8),
     ],
   },

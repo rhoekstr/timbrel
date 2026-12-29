@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { Engine } from "../engine.js";
 import { dialAt, makeKnob } from "../knob.js";
 import { HERTZ_PER_SLICE, SLICES, bandLevels, findTrigger } from "../meters.js";
-import { FIRST_SOUND, ownSound } from "../own.js";
+import { FIRST_SOUND, OWN_LAYER, ownSound } from "../own.js";
 import {
   MASTER,
   SOUNDS,
@@ -70,7 +70,7 @@ from timbrel import Engine
 
 engine = Engine(seed=7)
 engine.add_sound(Path("old_fridge.json").read_bytes())
-engine.start(31, "old_fridge", hum=60, rattle=0.4, level=0.5)
+engine.start(${OWN_LAYER}, "old_fridge", hum=60, rattle=0.4, level=0.5)
 sound = engine.render(seconds=10)
 sound.save("timbrel.wav")`,
   );

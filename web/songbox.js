@@ -1,13 +1,27 @@
 // The box that plays a song: its switch, the text of its file, and a few songs to start from.
 import { readScore, writeScore } from "./musicxml.js";
 import { readSong } from "./notes.js";
+import { OWN_LAYER } from "./own.js";
 import { EXPRESSION, SHEET_FILE, SONG_FILE } from "./sounds.js";
 import { fetchBytes } from "./timbrel.js";
 
 const find = (selector) => document.querySelector(selector);
 
 /** The first layer for a song. Those before it belong to the boxes. */
-const FIRST_LAYER = 32;
+const FIRST_LAYER = OWN_LAYER + 1;
+
+/** How many layers an engine has */
+const LAYERS = 64;
+
+/**
+ * Reads a song for the layers after the boxes. One with more parts than that begins earlier, and
+ * plays as long as the boxes on those layers are off.
+ */
+async function readAfterBoxes(file, dial) {
+  const read = await readSong(file, { layer: FIRST_LAYER, ...dial });
+  const layer = Math.max(0, LAYERS - read.parts.length);
+  return layer < FIRST_LAYER ? readSong(file, { layer, ...dial }) : read;
+}
 
 /**
  * Brings the box to life and puts it last. `song` is its part of the state. `buildDial` makes the
@@ -48,7 +62,7 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
     turns += 1;
     const [turn, isOn, file] = [turns, power.checked, text.value];
     try {
-      const read = isOn ? await readSong(file, { layer: FIRST_LAYER, ...dial }) : undefined;
+      const read = isOn ? await readAfterBoxes(file, dial) : undefined;
       if (read) await check(read);
       // Someone may have moved the switch again meanwhile.
       if (turn !== turns) return;

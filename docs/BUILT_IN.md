@@ -28,7 +28,7 @@ These play by themselves:
 | `loons` | `pace` 0–1 (0.4), `laughter` 0–1 (0.3) | -37 |
 | `cicadas` | `count` 1–12 (5), `heat` 0–1 (0.6) | -37 |
 
-These wait for notes. Their loudness is that of one note after the other:
+These wait for notes. Their loudness is that of one middle C after the other. Those that are at home far below it are louder there:
 
 | Name | Settings | Loudness |
 | --- | --- | --- |
@@ -44,7 +44,21 @@ These wait for notes. Their loudness is that of one note after the other:
 | `marimba` | `hardness` 0–1 (0.4) | -33 |
 | `pad` | `brightness` 0–1 (0.5) | -28 |
 | `drums` | `ring` 0–1 (0.5) | -33 |
+| `double_bass` | `brightness` 0–1 (0.5) | -40 |
+| `cello` | `vibrato` 0–1 (0.5) | -32 |
+| `trumpet` | `brightness` 0–1 (0.5) | -31 |
+| `trombone` | `brightness` 0–1 (0.5) | -29 |
+| `french_horn` | `brightness` 0–1 (0.5) | -27 |
+| `tuba` | `brightness` 0–1 (0.5) | -27 |
+| `oboe` | `vibrato` 0–1 (0.5) | -29 |
+| `saxophone` | `brightness` 0–1 (0.5), `vibrato` 0–1 (0.5) | -30 |
+| `timpani` | `hardness` 0–1 (0.5) | -42 |
+| `marching_drums` | `ring` 0–1 (0.5) | -29 |
 
 `json.loads(timbrel.BUILT_IN_SOUNDS["rain"])["settings"]` says what each setting does.
 
 `drums` has one drum for each pair of keys from C4: C4 kick, D4 snare, E4 closed hat, F#4 open hat, G#4 low tom, A#4 high tom, C5 cymbal.
+
+`marching_drums` also has one for each pair: C4 bass drum, D4 snare, E4 snare with the rim, F#4 low tenor, G#4 high tenor, A#4 cymbals that are choked, C5 cymbals that ring on.
+
+Each one from `double_bass` to `timpani` says in its `about` which pitches it is at home with, and is in tune there. All of the ten newest but `saxophone` learned from real notes.

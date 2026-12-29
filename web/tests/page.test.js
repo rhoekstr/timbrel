@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { FIRST_SOUND, ownSound } from "../own.js";
+import { FIRST_SOUND, OWN_LAYER, ownSound } from "../own.js";
 import { MASTER, SOUNDS, firstState, placeSettings, sceneFor } from "../sounds.js";
 
 /** An element that makes up its insides, one for each selector, as they are asked for. */
@@ -460,7 +460,7 @@ test("Stop fades every sound, then the echo, and only then closes the speakers",
   t.mock.timers.enable({ apis: ["setTimeout"] });
   await press("#play");
   await press("#stop");
-  assert.deepEqual(told, [...[...SOUNDS.keys(), 31].map((layer) => ({ do: "stop", layer })), { do: "stop_songs" }]);
+  assert.deepEqual(told, [...[...SOUNDS.keys(), OWN_LAYER].map((layer) => ({ do: "stop", layer })), { do: "stop_songs" }]);
   told = [];
   await pass(t, 1_499);
   assert.deepEqual(told, []);
@@ -505,7 +505,7 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   const joy = text.value;
   for (const [wrong, expected] of [
     [joy.replace("E4", "H4"), /note 1 of part 1/],
-    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(29)}`), /^part 33: layer must be from 0 to 63$/],
+    [joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(63)}`), /^part 65: layer must be from 0 to 63$/],
     [joy.replace('"violin"', '"rain"'), /^part 1: rain takes no notes$/],
     [joy.replace('"pan": -0.4', '"pan": -4'), /^part 2: pan must be from -1 to 1$/],
   ]) {
@@ -520,9 +520,9 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   await settle();
   told = [];
   await change(power, { checked: true });
-  assert.match(python(), /\nengine\.play_song\(Path\("song\.json"\)\.read_text\(encoding="utf-8"\), layer=32, expression=1\)\n/);
+  assert.match(python(), new RegExp(`\nengine\\.play_song\\(Path\\("song\\.json"\\)\\.read_text\\(encoding="utf-8"\\), layer=${OWN_LAYER + 1}, expression=1\\)\n`));
   assert.deepEqual(told.map((command) => command.do), ["play_song"]);
-  assert.deepEqual(told[0].song.parts[1], { layer: 33, sound: "guitar", level: 0.7, settings: { echo: 0.2, pan: -0.4 } });
+  assert.deepEqual(told[0].song.parts[1], { layer: OWN_LAYER + 2, sound: "guitar", level: 0.7, settings: { echo: 0.2, pan: -0.4 } });
   assert.ok(isLit("#song-state"));
   const dial = page.querySelector("#song-dial").children[0].querySelector("input");
   Object.assign(dial, { valueAsNumber: 0 }).dispatchEvent(new Event("input"));
@@ -558,6 +558,13 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   await change(power, { checked: false });
   await press("#stop");
   await pass(t, 2_000);
+
+  // Too many for the layers after the boxes, so it takes some of theirs.
+  text.value = joy.replace('"parts": [', `"parts": [${'{ "sound": "piano", "notes": [] },'.repeat(28)}`);
+  await change(power, { checked: true });
+  assert.equal(power.checked, true, page.querySelector("#song-problem").textContent);
+  assert.match(python(), /layer=32, /);
+  await change(power, { checked: false });
 });
 
 test("a sound of your own is used once it is right, and the old one fades first", async (t) => {
@@ -605,16 +612,16 @@ test("a sound of your own is used once it is right, and the old one fades first"
   await use();
   assert.deepEqual([problem.textContent, isLit("#own-state"), title()], ["", true, ["Buzz", "Rattle", "Volume"]]);
   assert.match(python(), /buzz=60, rattle=0\.4, level=0\.5\)/);
-  assert.deepEqual(told, [...quickly({ do: "stop", layer: 31 }), { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
+  assert.deepEqual(told, [...quickly({ do: "stop", layer: OWN_LAYER }), { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
   told = [];
   // Its switch waits for the fade too.
   flip(last, false);
   flip(last, true);
   // The engine starts to count later than the page, so it needs more than a tenth of a second.
   await pass(t, 200);
-  assert.deepEqual(told, quickly({ do: "stop", layer: 31 }));
+  assert.deepEqual(told, quickly({ do: "stop", layer: OWN_LAYER }));
   await pass(t, 100);
-  assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: 31, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
+  assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: OWN_LAYER, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
 
   // Someone who has typed something is asked first.
   const answers = [false, true];
@@ -653,11 +660,11 @@ test("a sound of your own is used once it is right, and the old one fades first"
   high.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));
   low.dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
   await new Promise(setImmediate);
-  const note = { do: "play_note", layer: 31, force: 0.7, seconds: 0.5 };
+  const note = { do: "play_note", layer: OWN_LAYER, force: 0.7, seconds: 0.5 };
   assert.deepEqual(told, [{ ...note, hertz: 440 }, { ...note, hertz: 261.63 }]);
   await press("#play");
   assert.equal(page.querySelector("#match").textContent, "Changed since you pressed Play");
-  assert.match(python(), /\nengine\.play_note\(31, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
+  assert.match(python(), new RegExp(`\nengine\\.play_note\\(${OWN_LAYER}, hertz=261\\.63, force=0\\.7, seconds=0\\.5\\)\n`));
   type(buzz.replace("old_fridge", "my_surf"));
   await use();
   assert.ok(keys.hidden);

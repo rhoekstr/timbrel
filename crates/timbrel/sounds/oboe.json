@@ -1,0 +1,66 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "oboe",
+  "about": "An oboe: thin, clear and a little nasal. It is at home from 233 to 1,400 hertz, with room for 6 notes at once.",
+  "settings": {
+    "vibrato": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "How far the breath shakes a held note."
+    }
+  },
+  "note": {
+    "with": [
+      "hertz",
+      "force",
+      "seconds"
+    ],
+    "do": [
+      "start reed(pitch = hertz, loud = force, held = seconds * samples) from stream()"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += reed",
+    "# The narrow tube favors these pitches, whichever note is played",
+    "out = 0.286 * heard + 2.72 * band(heard, 418, 992) + 1.44 * band(heard, 1860, 3950)"
+  ],
+  "voices": {
+    "reed": {
+      "room": 6,
+      "with": [
+        "pitch",
+        "loud",
+        "held"
+      ],
+      "start": [
+        "wind = 0",
+        "age = 0",
+        "bent = pitch",
+        "turns = pitch / samples",
+        "open = 729",
+        "life = held + 0.35 * samples",
+        "breath = 0"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "wind += if(held > 0, 0.0152, 0.05) * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates",
+        "shake = ease(clamp((age - 0.296) / 0.469, 0, 1)) * sine(5.59 * age)",
+        "bent = pitch * (1 - 0.00577 * exp2(-98.3 * age) + 0.00381 * vibrato * shake)",
+        "turns = bent / samples",
+        "open = min(407 + 1690 * wind * wind + 1.55 * pitch, 8550)",
+        "breath = 0.0239 * wind + 0.129 * loud * exp2(-16.7 * age)"
+      ],
+      "play": [
+        "round = turn(phase(turns))",
+        "at_start = max(1 - round / turns, 0)",
+        "at_end = max(1 - (1 - round) / turns, 0)",
+        "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",
+        "hiss = band(noise(), 1530, 6240)",
+        "out = 0.176 * glide(wind) * smooth(smooth(saw, open), 2 * open) * place(0.5) + 0.108 * glide(breath * min(7.04 * wind, 1)) * hiss"
+      ]
+    }
+  }
+}

@@ -210,14 +210,14 @@ fn a_loop_waits_for_room() {
 
 /// As docs/SOUNDS.md says.
 #[test]
-fn an_engine_keeps_19_sounds_as_long_as_the_strings() {
+fn an_engine_keeps_39_sounds_as_long_as_the_strings() {
     let (_, strings) = BUILT_IN_SOUNDS.iter().find(|(name, _)| *name == "strings").unwrap();
     let mut engine = Engine::new(7);
     let mut named = |index: usize| {
         let file = strings.replace("\"name\": \"strings\"", &format!("\"name\": \"s{index}\""));
         engine.add_sound(file.as_bytes())
     };
-    (0..19).for_each(|index| named(index).unwrap());
-    let refusal = named(19).unwrap_err().to_string();
+    (0..39).for_each(|index| named(index).unwrap());
+    let refusal = named(39).unwrap_err().to_string();
     assert!(refusal.ends_with(": there is not enough room for this sound"), "{refusal}");
 }

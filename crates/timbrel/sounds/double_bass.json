@@ -1,0 +1,101 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "double_bass",
+  "about": "A double bass, plucked with a finger. It is at home from 41 to 200 hertz.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From the soft side of the finger to its tip. Each note follows a change as it is plucked."
+    }
+  },
+  "start": [
+    "start all string from stream()",
+    "next = 0"
+  ],
+  "note": {
+    "with": [
+      "hertz",
+      "force",
+      "seconds"
+    ],
+    "do": [
+      "strike string[next](pitch = hertz, loud = force * between(0.92, 1), held = seconds * samples) after 140",
+      "next = (next + 1) % 4"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += string",
+    "# The air in the big wooden box, its top, and the bridge",
+    "box = 1.47 * band(heard, 41.5, 106) + 0.798 * band(heard, 150, 116) + 0.768 * band(heard, 1000, 1140)",
+    "out = 5.2 * (0.174 * heard + box)"
+  ],
+  "voices": {
+    "string": {
+      "room": 4,
+      "with": [
+        "pitch",
+        "loud",
+        "held"
+      ],
+      "rings": 12,
+      "start": [
+        "left = 0",
+        "swell = 1.04",
+        "thud = 1.11",
+        "bump = 0",
+        "open = 626"
+      ],
+      "struck": [
+        "stop_rings()",
+        "left = held",
+        "plucked_at = 0.311 * between(0.875, 0.951)",
+        "darker = exp2(-0.721 * max(2.12 - loud - 2 * brightness, 0.244))",
+        "strong = 0.111 * loud",
+        "long = 1.37 * exp2(-pitch / 272)",
+        "# The string takes a moment to move the box",
+        "swell = exp2(-1 / (0.0198 * samples))",
+        "thud = exp2(-1 / (0.0425 * samples))",
+        "bump = 0.407 * loud",
+        "open = 405 + 464 * brightness",
+        {
+          "repeat": 12,
+          "as": "n",
+          "do": [
+            "set_ring(n, (n + 1) * pitch, long / (1 + 0.261 * n), strong * sine(0.69 * (n + 1) * plucked_at))",
+            "strong = strong * darker"
+          ]
+        },
+        "life = 7.84 * samples"
+      ],
+      "update": [
+        {
+          "when": "left > 0",
+          "do": [
+            "left += -samples / updates",
+            {
+              "when": "left <= 0",
+              "do": [
+                {
+                  "repeat": 12,
+                  "as": "n",
+                  "do": [
+                    "set_ring(n, (n + 1) * pitch, 0.055, 0)"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "play": [
+        "quiet = if(due > 0, due / 140, 1)",
+        "rise = 1 - leak(0, swell, 1)",
+        "thump = bump * leak(0, thud, 1) * rise * band(noise(), 72.4, open)",
+        "out = quiet * (rise * rings(touch(0.00136)) + thump) * place(0.48 + 0.0133 * index)"
+      ]
+    }
+  }
+}

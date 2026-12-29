@@ -63,6 +63,7 @@ So this helps a lot, but a cleaner recording is better still. The flute came out
 - **Give several recordings if you can.** With one, it learns that one, faults and all. Keep another back, and see whether the new sound is closer to that one too.
 - **Name the settings to start from.** Those that you name move as well, one value for each recording. `fitted.settings` has them. They are what suits the new sound, and no measurement of the weather.
 - **Keep what a short stretch cannot show.** Ten seconds say nothing of gusts that come and go over a minute, so the search would flatten them. `keep=["gusty", "speed"]` leaves the lines alone that set these names.
+- **Some numbers never move:** where a sound sits between left and right, which ring is which, and all of the `note` list. No measurement here could tell whether a change to them was right.
 - **Use more of your computer:** open a `ProcessPoolExecutor` and pass it as `executor`. In a script, this belongs under `if __name__ == "__main__":`.
 
 ## How it compares
@@ -115,6 +116,22 @@ Then they learned from three real notes each, from [VSCO 2 Community Edition](ht
 | Bass, from a plucked double bass | 10.3 | 10.9 |
 
 Our piano and violin were already about as close to a real note as a soft and a loud take of that note are to each other. Our bass is another kind of instrument, and new numbers do not turn it into a double bass. That needs new formulas.
+
+**Ten more instruments** came next, among them a double bass with formulas of its own. For nine of them, the first draft learned from real notes of that collection. In this test, one note was kept back each time:
+
+| | Draft | After |
+| --- | --- | --- |
+| Double bass, three notes in turn | 9.4 to 11.2 | 5.6 to 9.1 |
+| Cello | 6.0 | 5.2 |
+| Trumpet | 4.3 | 4.0 |
+| Trombone | 12.0 | 7.1 |
+| French horn | 9.3 | 6.6 |
+| Tuba | 7.4 | 5.9 |
+| Oboe | 7.2 | 4.6 |
+| Timpani | 7.5 | 4.3 |
+| Marching drums | 13.6 | 8.2 |
+
+In the first row, the draft is our plucked bass from above. The numbers that ship were then learned from all of the notes. Afterward, the overtones of the timpani were set to those measured in real ones, and the marching drums were balanced against each other by hand. The collection has no saxophone, so ours is written from what is known of the instrument and has not been compared with a real one.
 
 Wind and fire learned from the three recordings of wind and the three of fire in [`clips.json`](../listening/clips.json), which are also in the listening test, and from three more fires:
 

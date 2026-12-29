@@ -147,6 +147,16 @@ fn main() {
         "marimba",
         "pad",
         "drums",
+        "double_bass",
+        "cello",
+        "trumpet",
+        "trombone",
+        "french_horn",
+        "tuba",
+        "oboe",
+        "saxophone",
+        "timpani",
+        "marching_drums",
     ] {
         measure(&format!("16 of {instrument}, 64 notes"), (instrument, &[]), Some(new_note), false);
     }

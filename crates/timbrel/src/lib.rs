@@ -50,7 +50,7 @@
 //! | `weather` | `rain`, `thunder`, `wind`, `surf`, `stream` and `fire` |
 //! | `animals` | `crickets`, `birds`, `frogs`, `owls`, `loons` and `cicadas` |
 //! | `music` | `drone`, `chimes` and `strings` |
-//! | `instruments` | `piano`, `electric_piano`, `organ`, `guitar`, `bass`, `violin`, `flute`, `clarinet`, `bell`, `marimba`, `pad` and `drums` |
+//! | `instruments` | `piano`, `electric_piano`, `organ`, `guitar`, `bass`, `violin`, `flute`, `clarinet`, `bell`, `marimba`, `pad`, `drums`, `double_bass`, `cello`, `trumpet`, `trombone`, `french_horn`, `tuba`, `oboe`, `saxophone`, `timpani` and `marching_drums` |
 //!
 //! The type of the engine says how much it has room for. This one has 4 layers and keeps 6 sounds
 //! ready:
@@ -115,7 +115,7 @@ pub const MAX_PENDING_COMMANDS: usize = 64;
 pub const MAX_FILE_BYTES: usize = 65_536;
 
 /// How many sounds an engine can keep ready at once, unless its type says otherwise.
-pub const USUAL_SOUNDS: usize = 32;
+pub const USUAL_SOUNDS: usize = 64;
 
 /// The most settings that one sound can have.
 pub const MAX_SETTINGS: usize = 8;

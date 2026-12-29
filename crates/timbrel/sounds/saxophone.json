@@ -1,0 +1,72 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "saxophone",
+  "about": "A tenor saxophone, for swing and big bands. It slides up into each note, and is at home from 104 to 700 hertz. There is room for 6 notes at once.",
+  "settings": {
+    "brightness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a breathy, mellow tone to a sharp one. Playing harder brightens it as well."
+    },
+    "vibrato": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "How far the lips shake a held note."
+    }
+  },
+  "note": {
+    "with": [
+      "hertz",
+      "force",
+      "seconds"
+    ],
+    "do": [
+      "start reed(pitch = hertz, loud = force, held = seconds * samples) from stream()"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += reed",
+    "# The wide tube favors these pitches, whichever note is played",
+    "out = 0.5 * heard + band(heard, 450, 1000) + 0.6 * band(heard, 1500, 2600)"
+  ],
+  "voices": {
+    "reed": {
+      "room": 6,
+      "with": [
+        "pitch",
+        "loud",
+        "held"
+      ],
+      "start": [
+        "wind = 0",
+        "age = 0",
+        "bent = pitch",
+        "turns = pitch / samples",
+        "open = 1000",
+        "life = held + 0.35 * samples",
+        "breath = 0"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "wind += if(held > 0, 0.06, 0.05) * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates",
+        "shake = ease(clamp((age - 0.3) / 0.5, 0, 1)) * sine(5.2 * age)",
+        "bent = pitch * (1 - 0.025 * exp2(-35 * age) + 0.014 * vibrato * shake)",
+        "turns = bent / samples",
+        "open = min((500 + 3000 * wind * wind) * exp2(3 * brightness - 1.5) + 1.2 * pitch, 12000)",
+        "breath = 0.25 * wind + 0.35 * loud * exp2(-40 * age)"
+      ],
+      "play": [
+        "round = turn(phase(turns))",
+        "at_start = max(1 - round / turns, 0)",
+        "at_end = max(1 - (1 - round) / turns, 0)",
+        "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",
+        "hiss = band(noise(), 900, 5000)",
+        "out = 0.25 * glide(wind) * smooth(smooth(saw, open), 2 * open) * place(0.5) + 0.05 * glide(breath * min(8 * wind, 1)) * hiss"
+      ]
+    }
+  }
+}

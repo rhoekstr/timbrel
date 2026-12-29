@@ -362,7 +362,7 @@ A string or a bell rings on when the next note comes, so give it several voices.
 
 All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short. Each sum or change of a number is a step, counted each time that a `repeat` runs it, and so are those of the voices that it starts. A few hundred fit. With more, the file is refused with `there are too many steps to finish in time`.
 
-On the console, a sound with `note` gets an octave of keys. To begin with one of Timbrel's twelve instruments, pick it under Start from in the last box, and press Use it.
+On the console, a sound with `note` gets an octave of keys. To begin with one of Timbrel's instruments, pick it under Start from in the last box, and press Use it.
 
 ## Make it sound right
 
@@ -378,7 +378,7 @@ Timbrel refuses the whole file and says why, such as `line 17: sky is not a stre
 | What | At most |
 | --- | --- |
 | The file | 65,536 bytes |
-| Sounds in one engine | 32, or fewer if they are long: 19 as long as the strings. [A smaller engine](../README.md#make-it-smaller) has room for fewer. A built-in one that is not playing makes way |
+| Sounds in one engine | 64, or fewer if they are long: 39 as long as the strings. [A smaller engine](../README.md#make-it-smaller) has room for fewer. A built-in one that is not playing makes way |
 | Numbers in one of the `rows`, turns of a `repeat`, and voices of one kind | 64 |
 | Different numbers in the file, with its tables | About 220 |
 | All numbers in its formulas, counting each time that one is written | About 2,000 |

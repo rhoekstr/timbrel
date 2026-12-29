@@ -25,12 +25,12 @@ struct Pending {
 
 /// Turns commands into sound, one block at a time.
 ///
-/// `LAYERS` is how many sounds can play at once. `SOUNDS` is how many can be ready, up to 32. They
+/// `LAYERS` is how many sounds can play at once. `SOUNDS` is how many can be ready, up to 64. They
 /// share their room, and a long sound takes the share of two or three. So with fewer than 3, some
 /// sounds do not fit at all, but room for as many as an app uses is enough for any of ours. The
 /// layers share theirs too. Any sound fits, but rain, the strings and the stream can only loop if there are two or more.
 ///
-/// All of its memory is inside it from the start: about 760 kilobytes, of which each layer takes
+/// All of its memory is inside it from the start: about 870 kilobytes, of which each layer takes
 /// 8 and each sound 3. While a program makes one, two or three copies can be on the stack, even
 /// on the way into a box, and a Windows program starts with a stack of only a megabyte. So let the
 /// compiler make it, and put it straight into a box:

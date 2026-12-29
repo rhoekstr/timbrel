@@ -88,6 +88,16 @@ Every sound needs its `sound`, its `level` from 0 to 1, and all of its own setti
 | `marimba` | `hardness` |
 | `pad` | `brightness` |
 | `drums` | `ring` |
+| `double_bass` | `brightness` |
+| `cello` | `vibrato` |
+| `trumpet` | `brightness` |
+| `trombone` | `brightness` |
+| `french_horn` | `brightness` |
+| `tuba` | `brightness` |
+| `oboe` | `vibrato` |
+| `saxophone` | `brightness`, `vibrato` |
+| `timpani` | `hardness` |
+| `marching_drums` | `ring` |
 | `tone` | `hertz` from 20 to 20000 |
 | `noise` | None |
 | One of yours | Those in its file |

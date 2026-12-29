@@ -230,7 +230,10 @@ function addKeys(module, sound) {
   );
   module.querySelector(".keyboard").append(...keys);
   // They only change the next note, so there is nothing to send.
-  const touch = TOUCH.filter(({ name }) => !(ringsOn && name === "seconds"));
+  const touch = TOUCH.filter(
+    // Another octave of a kit would be other drums than the keys say.
+    ({ name }) => !(ringsOn && name === "seconds") && !(drums && name === "octave"),
+  );
   module.querySelector(".touch").append(...touch.map((setting) => buildDial(setting, sound.note, () => {})));
 }
 

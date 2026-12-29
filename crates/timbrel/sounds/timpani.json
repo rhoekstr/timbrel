@@ -1,0 +1,69 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "timpani",
+  "about": "Timpani, the tuned kettle drums of an orchestra. They are at home from 82 to 220 hertz. Quick notes in a row make a roll.",
+  "settings": {
+    "hardness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From soft felt mallets to wooden ones. Each stroke follows a change."
+    }
+  },
+  "start": [
+    "start all kettle from stream()",
+    "next = 0"
+  ],
+  "note": {
+    "with": [
+      "hertz",
+      "force"
+    ],
+    "do": [
+      "strike kettle[next](pitch = hertz, loud = force * between(0.92, 1)) after 140",
+      "next = (next + 1) % 6"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += kettle",
+    "out = 5.9 * heard"
+  ],
+  "voices": {
+    "kettle": {
+      "room": 6,
+      "with": [
+        "pitch",
+        "loud"
+      ],
+      "rings": 6,
+      "start": [
+        "thud = 0.659",
+        "bump = 0",
+        "felt = 0.00415",
+        "open = 773"
+      ],
+      "struck": [
+        "stop_rings()",
+        "strong = 0.0922 * loud",
+        "hard = exp2(0.498 * (hardness + loud - 1.35))",
+        "set_ring(0, pitch, 0.376, 0.55 * strong)",
+        "set_ring(1, 1.5 * pitch, 0.738, strong)",
+        "set_ring(2, 1.99 * pitch, 0.692, 0.494 * hard * strong)",
+        "set_ring(3, 2.44 * pitch, 0.87, 0.529 * hard * strong)",
+        "set_ring(4, 2.9 * pitch, 0.233, 0.132 * hard * strong)",
+        "set_ring(5, 0.85 * pitch, 0.0688, strong)",
+        "thud = exp2(-1 / (0.0777 * samples))",
+        "bump = 0.374 * loud",
+        "felt = 0.00478 / hard",
+        "open = 300 * hard",
+        "life = 5 * samples"
+      ],
+      "play": [
+        "quiet = if(due > 0, due / 140, 1)",
+        "thump = bump * leak(0, thud, 1) * band(noise(), 43.3, open)",
+        "out = quiet * (rings(touch(felt)) + thump) * place(0.42 + 0.03 * index)"
+      ]
+    }
+  }
+}

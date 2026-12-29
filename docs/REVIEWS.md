@@ -1059,3 +1059,27 @@ Taking the noise off a recording was tried first, and left marks that counted as
 A test for the hum found one more: a note could be read two octaves too low, because the check for that ran only once.
 
 Not checked: a real recording with noise of its own.
+
+## Ten more instruments, December 29, 2026
+
+Three reviewers: one tried to break the instruments and timed them, one read the code and the documentation, and one looked at the page.
+
+| Found | Fixed |
+| --- | --- |
+| On the console, the new boxes took the layers of songs and of your own sound | Your own sound comes after the last box, and songs after that, wherever that is |
+| A song with more parts than there are layers left would have been refused | It begins on an earlier layer, and plays as long as the boxes there are off |
+| Marching drums were written to sheet music as notes with a pitch, and never came back | Each has its own line and number, and a part named after a marching band or a drumline comes back as them |
+| "Flute 1" became a guitar, because of the lute in it. A string bass became an electric one | Both are right, and so are kettle drums, a basset horn and three foreign names of the double bass |
+| `fit` had moved how long a plucked string has to make way for the next | It leaves that alone, and the double bass has the right number again |
+| One loud stroke on the timpani was as loud as the limiter allows | They are 4 decibels softer |
+| Tuning was only tested at three pitches | It is tested at both ends of the range that each instrument names |
+| The octave knob of both drum kits made the names on the keys wrong | Drums have none |
+| Four switches looked like something else, or hardly moved. A sticker looked like a soldier, which is not the style | Drawn again |
+
+Also gone: a variable that never varied, in seven files, and factors of 1. The samples stayed the same.
+
+Microseconds for a block with 64 notes on 16 layers, of the 2,667 that there are: the double bass takes 64, the marching drums 256, and the others 326 to 407. A piano takes 423.
+
+Left alone: the lowest and the highest notes of the cello, the double bass and the timpani are 13 decibels apart in loudness, where our other instruments have 2 to 9. Some of that is how the real ones are. **Look again** once Robert has heard them.
+
+Not checked: how nine of the ten sound. Robert likes the double bass.

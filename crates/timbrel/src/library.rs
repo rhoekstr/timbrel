@@ -79,6 +79,26 @@ pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     ("pad", include_str!("../sounds/pad.json")),
     #[cfg(feature = "instruments")]
     ("drums", include_str!("../sounds/drums.json")),
+    #[cfg(feature = "instruments")]
+    ("double_bass", include_str!("../sounds/double_bass.json")),
+    #[cfg(feature = "instruments")]
+    ("cello", include_str!("../sounds/cello.json")),
+    #[cfg(feature = "instruments")]
+    ("trumpet", include_str!("../sounds/trumpet.json")),
+    #[cfg(feature = "instruments")]
+    ("trombone", include_str!("../sounds/trombone.json")),
+    #[cfg(feature = "instruments")]
+    ("french_horn", include_str!("../sounds/french_horn.json")),
+    #[cfg(feature = "instruments")]
+    ("tuba", include_str!("../sounds/tuba.json")),
+    #[cfg(feature = "instruments")]
+    ("oboe", include_str!("../sounds/oboe.json")),
+    #[cfg(feature = "instruments")]
+    ("saxophone", include_str!("../sounds/saxophone.json")),
+    #[cfg(feature = "instruments")]
+    ("timpani", include_str!("../sounds/timpani.json")),
+    #[cfg(feature = "instruments")]
+    ("marching_drums", include_str!("../sounds/marching_drums.json")),
 ];
 
 /// Why a sound is kept.
@@ -95,7 +115,7 @@ pub(crate) enum Origin {
 }
 
 /// Which places are in use, one bit for each.
-pub(crate) type Slots = u32;
+pub(crate) type Slots = u64;
 
 pub(crate) struct Library<const SOUNDS: usize> {
     heads: [Head; SOUNDS],
@@ -108,7 +128,7 @@ pub(crate) struct Library<const SOUNDS: usize> {
 
 impl<const SOUNDS: usize> Library<SOUNDS> {
     pub(crate) const fn new() -> Self {
-        const { assert!(SOUNDS <= Slots::BITS as usize, "an engine keeps 32 sounds at most") };
+        const { assert!(SOUNDS <= Slots::BITS as usize, "an engine keeps 64 sounds at most") };
         Self {
             heads: [Head::EMPTY; _],
             ops: [[Op::NONE; _]; _],

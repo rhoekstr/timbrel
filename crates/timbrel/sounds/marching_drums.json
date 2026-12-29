@@ -1,0 +1,141 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "marching_drums",
+  "about": "The drums of a marching band. Each pair of keys from middle C is one of them: bass drum, snare, snare with the rim, low tenor, high tenor, and cymbals, choked or left to ring at the top.",
+  "settings": {
+    "ring": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From tight, dry drums to loose ones that ring on. Each stroke follows a change."
+    }
+  },
+  "note": {
+    "with": [
+      "hertz",
+      "force"
+    ],
+    "do": [
+      "hit = force * (0.4 + 0.6 * force)",
+      "longer = exp2(2 * ring - 1)",
+      {
+        "when": "hertz < 285",
+        "do": [
+          "start bass(loud = hit, longer = longer) from stream()"
+        ]
+      },
+      {
+        "when": "hertz >= 285 and hertz < 360",
+        "do": [
+          "start snare(loud = hit, longer = longer, rim = if(hertz < 320, 0, 1)) from stream()"
+        ]
+      },
+      {
+        "when": "hertz >= 360 and hertz < 455",
+        "do": [
+          "start tenor(loud = hit, longer = longer, pitch = if(hertz < 405, 107, 150)) from stream()"
+        ]
+      },
+      {
+        "when": "hertz >= 455",
+        "do": [
+          "start cymbals(loud = hit, long = if(hertz < 505, 0.12, 0.8) * longer) from stream()"
+        ]
+      }
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += bass",
+    "heard += snare",
+    "heard += tenor",
+    "heard += cymbals",
+    "out = 1.23 * heard"
+  ],
+  "voices": {
+    "bass": {
+      "room": 3,
+      "with": [
+        "loud",
+        "longer"
+      ],
+      "start": [
+        "age = 0",
+        "pitch = 95.1",
+        "fade = fading(0.2 * longer)",
+        "slow = fading(0.407 * longer)",
+        "tap = fading(0.0727)",
+        "life = 3 * longer * samples"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "pitch = 42.6 + 10.4 * exp2(-29.7 * age)"
+      ],
+      "play": [
+        "skin = phase(pitch / samples)",
+        "out = 0.615 * loud * ((leak(0, fade, 1) + 0.0519 * leak(0, slow, 1)) * (sine(skin) + 0.0849 * sine(skin, 3)) + 1.26 * leak(0, tap, 1) * band(noise(), 36.2, 342)) * place(0.5)"
+      ]
+    },
+    "snare": {
+      "room": 4,
+      "with": [
+        "loud",
+        "longer",
+        "rim"
+      ],
+      "start": [
+        "fade = fading(0.036 * longer)",
+        "wires = fading(0.0514 * longer)",
+        "crack = fading(0.00881)",
+        "pitch = between(201, 211)",
+        "life = 0.6 * longer * samples"
+      ],
+      "play": [
+        "skin = sine(phase(pitch / samples)) + 0.654 * sine(phase(0.883 * pitch / samples))",
+        "air = noise()",
+        "out = 0.0972 * loud * leak(0, fade, 1) * skin * place(0.52) + 0.311 * loud * leak(0, wires, 1) * band(air, 583, 3070) + 0.405 * rim * loud * leak(0, crack, 1) * band(air, 1140, 7550)"
+      ]
+    },
+    "tenor": {
+      "room": 4,
+      "with": [
+        "loud",
+        "longer",
+        "pitch"
+      ],
+      "start": [
+        "age = 0",
+        "bent = 1.19 * pitch",
+        "fade = fading(0.0611 * longer)",
+        "tap = fading(0.028)",
+        "life = 1.2 * longer * samples"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "bent = pitch * (1 + 0.191 * exp2(-54.8 * age))"
+      ],
+      "play": [
+        "skin = phase(bent / samples)",
+        "out = 0.265 * loud * (leak(0, fade, 1) * (sine(skin) + 0.259 * sine(skin, 2)) + 1.38 * leak(0, tap, 1) * band(noise(), 355, 1160)) * place(if(pitch < 120, 0.62, 0.38))"
+      ]
+    },
+    "cymbals": {
+      "room": 4,
+      "with": [
+        "loud",
+        "long"
+      ],
+      "start": [
+        "quick = fading(0.0381)",
+        "fade = fading(long)",
+        "high = fading(0.243 * long)",
+        "life = 5 * long * samples"
+      ],
+      "play": [
+        "air = noise()",
+        "rise = 1 - leak(0, quick, 1)",
+        "out = 0.141 * loud * rise * (leak(0, fade, 1) * band(air, 294, 3990) + leak(0, high, 1) * band(air, 12900, 14800))"
+      ]
+    }
+  }
+}

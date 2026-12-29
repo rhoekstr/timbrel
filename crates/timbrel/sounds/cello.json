@@ -1,0 +1,66 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "cello",
+  "about": "A bowed cello. The vibrato comes in once a note is held. It is at home from 65 to 700 hertz, with room for 6 notes at once.",
+  "settings": {
+    "vibrato": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "How far the finger rocks on the string."
+    }
+  },
+  "note": {
+    "with": [
+      "hertz",
+      "force",
+      "seconds"
+    ],
+    "do": [
+      "start bow(pitch = hertz, loud = force, held = seconds * samples) from stream()"
+    ]
+  },
+  "play": [
+    "heard = pair(0, 0)",
+    "heard += bow",
+    "# The wooden box: its air, its top, and the bridge above them",
+    "out = 0.985 * heard + 6.88 * band(heard, 28.8, 138) + 0.894 * band(heard, 511, 604) + 0.765 * band(heard, 1450, 2910)"
+  ],
+  "voices": {
+    "bow": {
+      "room": 6,
+      "with": [
+        "pitch",
+        "loud",
+        "held"
+      ],
+      "start": [
+        "wind = 0",
+        "age = 0",
+        "bent = pitch",
+        "turns = pitch / samples",
+        "open = 970",
+        "life = held + 0.35 * samples",
+        "breath = 0"
+      ],
+      "update": [
+        "age += 1 / updates",
+        "wind += if(held > 0, 0.0252, 0.03) * (if(held > 0, loud, 0) - wind)",
+        "held += -samples / updates",
+        "shake = ease(clamp((age - 0.283) / 0.215, 0, 1)) * sine(5.16 * age)",
+        "bent = pitch * (1 - 0.0169 * exp2(-62.1 * age) + 0.00551 * vibrato * shake)",
+        "turns = bent / samples",
+        "open = min(658 + 1260 * wind * wind + 3.03 * pitch, 8580)",
+        "breath = 0.094 * wind + 0.382 * loud * exp2(-18 * age)"
+      ],
+      "play": [
+        "round = turn(phase(turns))",
+        "at_start = max(1 - round / turns, 0)",
+        "at_end = max(1 - (1 - round) / turns, 0)",
+        "saw = 2 * round - 1 + at_start * at_start - at_end * at_end",
+        "hiss = band(noise(), 403, 2130)",
+        "out = 0.168 * glide(wind) * smooth(smooth(saw, open), 2 * open) * place(0.5) + 0.0699 * glide(breath * min(23.1 * wind, 1)) * hiss"
+      ]
+    }
+  }
+}

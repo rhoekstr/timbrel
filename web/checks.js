@@ -18,7 +18,7 @@ export function* renderGolden(bytes, golden, blocks) {
 }
 
 /** The test pieces in tests/golden, which the build puts beside the page. */
-export const GOLDENS = ["band", "camp", "dawn", "mix", "night", "notes", "plumbing", "porch", "rain", "shore", "tunes"];
+export const GOLDENS = ["band", "camp", "dawn", "mix", "night", "notes", "orchestra", "plumbing", "porch", "rain", "shore", "tunes"];
 
 /** Whether this browser gives the golden fingerprint, using the shortest one on file. */
 export async function matchesGolden(bytes, golden) {

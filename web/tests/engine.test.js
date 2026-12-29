@@ -34,7 +34,7 @@ test("the check on the console agrees", async () => {
   assert.deepEqual(GOLDENS.map((name) => `${name}.json`), readdirSync(folder).sort());
   for (const golden of goldens) {
     assert.equal(await matchesGolden(bytes, golden), true);
-    assert.equal(await matchesGolden(bytes, { ...golden, seed: 8 }), false);
+    assert.equal(await matchesGolden(bytes, { ...golden, seed: golden.seed + 1 }), false);
   }
 });
 
