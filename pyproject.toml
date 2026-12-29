@@ -5,13 +5,13 @@ build-backend = "maturin"
 [project]
 name = "timbrel"
 dynamic = ["version"]
-description = "Makes sound from code instead of playing recordings"
+description = "Procedural audio in Rust, for Python and the web: nature sounds, instruments and songs made from code, with no recordings."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "Awry Labs" }]
-keywords = ["audio", "synthesis", "soundscape", "generative", "noise"]
+keywords = ["audio", "synthesizer", "procedural-audio", "nature-sounds", "soundscape", "generative", "music", "noise"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Programming Language :: Python :: 3",

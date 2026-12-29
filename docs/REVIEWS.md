@@ -934,3 +934,50 @@ The first reviewer played about 1.6 million blocks of random commands on engines
 ## Links to the privacy and project pages, December 28, 2026
 
 A small change to the footer, so only the design reviewer looked at it, in four sizes from 320 to 1,440 pixels wide. It found one thing: on a phone, the Privacy link was 43 pixels wide, and a finger needs 44. It has them now.
+
+## Sheet music, December 28, 2026
+
+Timbrel reads sheet music as songs, and writes it, in Python and on the console. Three reviewers: hardening and speed, code and documentation, and the look of the page. Forty-eight real scores, free of copyright and written by MuseScore, were read with this and with a small reader made only to compare. The notes and their lengths are the same, also after writing them out and reading them again. All files that were written pass the official rules of MusicXML 4.0.
+
+| Found | Fixed |
+| --- | --- |
+| A file of 80 KB could ask for 9 GB of memory, in five ways: marks under a repeat, entities, thousands of parts, very long words, and long lists of endings | There is a limit for each. The worst of those files now takes 0.2 seconds, and none over 210 MB |
+| An octave of -3,000,000,000 stopped the reader | It is a pitch that cannot be played, like any other |
+| A song of 52 KB could become 6.4 GB of sheet music, most of it rests | Only the first voice is filled with rests, and one part has up to 64 voices |
+| Many slurs that never end took 7 seconds to read | A tenth of a second |
+| A tie that leads into another voice became two notes | One note |
+| Signs that repeat a measure, swing, pedals and changes of instrument in the middle, plucked strings, second words on a chord, and words on a rest went missing without a word | They are listed |
+| Singers became pianos, and the list did not say who plays what | They become clarinets, and the list says so |
+| Drums were written as notes with a pitch | They are written as drums |
+| A length could change in its last digit when a song was saved and read | It stays the same to the last bit |
+| A mark for a tempo far past the end refused the whole file | It changes nothing, so it is ignored |
+| On the console, the list of what is left out was black on black, went away as the song began, and could not be scrolled with a keyboard | It can be read, stays, and takes the keyboard |
+
+The hardening reviewer also changed the real scores at random, about 220,000 times. Nothing else stopped the reader. Songs without the new staccato, tenuto and accents play as before: 450,384 commands, all the same.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| List a sign for several measures of rest | The measures are in the file as well. The sign only draws them together |
+| Refuse a sound that Timbrel does not have | It can be one of your own, added before the song plays |
+| Share the few lines that both web modules for songs begin with | There are two of them, with about 35 lines in common |
+
+Not checked: files from Finale, Sibelius and Dorico, how the scores sound, Safari, Firefox and a real phone.
+
+## Documentation that a language model can use, December 28, 2026
+
+The first screen of the README now has what Timbrel is, the command to install it and an example that runs. Four whole programs are in `examples/`, one of which checks a result in numbers. All of them, the Python in the README and the tables in [BUILT_IN.md](BUILT_IN.md) are tested against the engine. The example for a web page was tried by hand, with only the files that it names.
+
+Two small models with nothing but a draft of this and the documents it links to each did a job: a piece of music with birds behind it, and a new sound with two settings. Both worked, going by the numbers.
+
+| Found | Fixed |
+| --- | --- |
+| Nothing said how to fade a sound out, or that a song lasts six seconds longer than its notes | Two of the examples do both |
+| The example of a check only worked for 30 seconds of sound | It works for any length |
+| Nothing said that samples come in two columns, or that a voice is left out when all of its kind are busy | The example and the guide to sound files do |
+| Two things in a sound file cannot share a name, which the guide did not say | It does |
+| The message about a formula where only a name can go did not say what to do | It does |
+| The default of `loop` was missing | It is in the table |
+
+One try with each job shows where a reader can stumble, and not how often.

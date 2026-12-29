@@ -129,7 +129,7 @@ There are three more, for things that happen now and then: `often`, `struck` and
 | `play` | A list that sets `out` | Required |
 | `about` | Any text, for people | |
 | `app` | Anything at all, for the program that wrote the file. Timbrel ignores it | |
-| `loop` | `false` if starting over makes no sense, as for a steady tone. Then it has no `loop` setting | |
+| `loop` | `false` if starting over makes no sense, as for a steady tone. Then it has no `loop` setting | `true`, or `false` if it takes notes |
 | `settings` | Up to 8. Each has `from` and `to`, which are whole numbers, and `usual`, a value to begin with. `at_once` and `about` are up to you | |
 | `tables` | Lists of numbers that never change, by name: `"steps": [0, 3, 7]` | |
 | `rows` | Rows of numbers that can change, by name, with how many each has: `"heights": 8`. They begin at 0 | |
@@ -140,7 +140,7 @@ There are three more, for things that happen now and then: `often`, `struck` and
 | `note` | What the sound does with a note that it is sent. See [Instruments](#instruments) | |
 | `voices` | Up to 6 kinds | |
 
-A name has up to 20 small letters, digits and underscores, and starts with a letter. Those that mean something already are taken, such as `start` or `key`, and for a setting also the words of commands, such as `level`, `pan`, `echo` and `loop`, and those of Python, such as `in`.
+A name has up to 20 small letters, digits and underscores, and starts with a letter. Those that mean something already are taken, such as `start` or `key`, and for a setting also the words of commands, such as `level`, `pan`, `echo` and `loop`, and those of Python, such as `in`. A setting, a voice and a number to remember can never share a name.
 
 ## Lines
 
@@ -238,7 +238,7 @@ A voice has lists of its own: `start`, `struck`, `update`, `play` and `often`. I
 
 | Name | What it is |
 | --- | --- |
-| `room` | How many can sound at once, up to 64. If all are busy, a new one is left out. 1 if you leave it out |
+| `room` | How many can sound at once, up to 64. If all are busy, a new one is left out, and nothing says so. 1 if you leave it out |
 | `with` | Names for the numbers that it is given as it starts |
 | `rows`, `rings` | As above, for each voice |
 

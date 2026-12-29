@@ -102,8 +102,14 @@ impl Engine {
         self.engine.broken_layers()
     }
 
-    /// Fade in a sound over 1.5 seconds, or 5 milliseconds if it takes notes. `sound` is the name of one that comes with Timbrel, or
-    /// of one that was added with `add_sound`.
+    /// Fade in a sound over 1.5 seconds, or 5 milliseconds if it takes notes. `sound` is the name
+    /// of one that comes with Timbrel, or of one that was added with `add_sound`.
+    ///
+    /// >>> engine.start(0, "rain", intensity=0.45, level=0.8)
+    ///
+    /// `layer` goes from 0 to 63, and each plays one sound. `level` goes from 0 to 1. `at` is the
+    /// frame on which it happens, 48,000 to a second from the first one rendered, and now if you
+    /// leave it out. All commands take it.
     ///
     /// Its file says which settings it has: `timbrel.BUILT_IN_SOUNDS["rain"]` is the one for
     /// rain. Give those that you want by name, as in `intensity=0.4`. The others start at their
@@ -138,7 +144,11 @@ impl Engine {
     }
 
     /// Move one setting of the sound that a layer plays to a new value, over a quarter of a
-    /// second. Its file says which settings it has, and which of them wait for something: strings,
+    /// second.
+    ///
+    /// >>> engine.set(0, "pan", -0.5)
+    ///
+    /// Its file says which settings it has, and which of them wait for something: strings,
     /// for example, take up a change with their next note. For loudness, use `set_level`.
     ///
     /// Every sound also has a "pan", from -1 on the left to 1 on the right, an "echo" from
@@ -169,6 +179,10 @@ impl Engine {
     }
 
     /// Play one note on a sound that takes them, which its file says with a list called "note".
+    ///
+    /// >>> engine.start(1, "piano", level=0.7)
+    /// >>> engine.play_note(1, 261.63, seconds=1.5, at=2 * SAMPLE_RATE)
+    ///
     /// `hertz` is its pitch, from 8 to 20,000, where the A that orchestras tune to is 440.
     /// `force` is how hard it is played, from 0 to 1, and `seconds` how long it is held, up to
     /// 600. What is struck may ring on, or be over sooner. The key and the scale do not
@@ -219,7 +233,7 @@ impl Engine {
         self.schedule(at, Command::SetScale { scale })
     }
 
-    /// Fade a layer out over 1.5 seconds. Its echo dies away by itself.
+    /// Fade a layer out over 1.5 seconds, as in `engine.stop(0, at=30 * SAMPLE_RATE)`. Its echo dies away by itself.
     #[pyo3(signature = (layer, *, at = 0))]
     fn stop(&mut self, layer: i64, at: i64) -> PyResult<()> {
         self.schedule(at, Command::Stop { layer: layer_index(layer) })
@@ -228,6 +242,8 @@ impl Engine {
     /// Play a song file from now on, and return how many seconds it lasts, with a few for the last
     /// notes to ring out. `contents` is what the file holds, as text. docs/SONGS.md in the
     /// repository describes these files.
+    ///
+    /// >>> engine.render(engine.play_song(Path("song.json").read_text())).save("song.wav")
     ///
     /// `expression` is how much the player adds that is not written, from 0 to 2. With 1, it leans
     /// into each phrase, slows down at the end, and strays a little in time and loudness, as

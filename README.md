@@ -1,10 +1,50 @@
 # Timbrel
 
-A Rust library that makes sound from code instead of playing recordings.
+Procedural audio in Rust, for Python and the web: rain, surf, birds, a piano, whole songs and sounds of your own, made from code, with no recordings.
 
-[Play with it](https://timbrel.awrylabs.com/) · [About the project](https://awrylabs.com/timbrel.html) · [Scene files](docs/FORMAT.md) · [Sound files](docs/SOUNDS.md) · [Songs](docs/SONGS.md) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
+```sh
+pip install "git+https://github.com/rhoekstr/timbrel"
+```
 
-**Early days.** Seventeen sounds and twelve instruments are ready to try on [the console](https://timbrel.awrylabs.com/), which has a dial for every setting and shows the Python to match: rain, crickets, brown noise, wind, surf, a stream, a fire, thunder, a fan, birds, frogs, owls, loons, cicadas, a drone, chimes and plucked strings. The instruments play the notes you send them: a piano, an electric piano, an organ, a guitar, a bass, a violin, a flute, a clarinet, a bell, a marimba, a pad and drums. The mixer places each one left or right, near or far, in an echo from a small room to a valley. See [the plan](docs/PLAN.md).
+This needs Python 3.11 or later and [Rust](https://rustup.rs), and takes about half a minute. It is not on PyPI yet.
+
+```python
+from timbrel import SAMPLE_RATE, Engine
+
+engine = Engine(seed=7)
+# Each sound has a layer of its own.
+engine.start(0, "rain", intensity=0.45, level=0.8)
+engine.start(1, "crickets", count=12, level=0.4)
+engine.set(1, "pan", 0.4)  # From -1, left, to 1, right
+# An instrument waits for notes, each with a pitch in hertz. `at` counts frames.
+engine.start(2, "piano", level=0.7)
+for index, hertz in enumerate([261.63, 329.63, 392.0, 523.25]):
+    engine.play_note(2, hertz, seconds=0.9, at=(index + 2) * SAMPLE_RATE)
+engine.render(seconds=30).save("night.wav")
+```
+
+| To | Start from |
+| --- | --- |
+| Mix sounds, and fade them in and out | [`mix_nature_sounds.py`](examples/mix_nature_sounds.py) |
+| Play music | [`play_a_song.py`](examples/play_a_song.py), and [the song file](docs/SONGS.md), which can also come from sheet music |
+| Make a sound that is not there | [`make_a_new_sound.py`](examples/make_a_new_sound.py), and [the sound file](docs/SOUNDS.md) |
+| Check the result in numbers, if you cannot hear it | [`check_the_result.py`](examples/check_the_result.py) |
+
+[Try it in your browser](https://timbrel.awrylabs.com/), with a dial for every setting and the Python to match · [Every sound and its settings](docs/BUILT_IN.md) · [Scene files](docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)
+
+**Early days.** Nineteen sounds and twelve instruments are ready, and commands and files can still change.
+
+## What can surprise you
+
+- **Levels are not evened out.** At the same level, white noise is about 26 decibels louder than rain. [The list](docs/BUILT_IN.md) says how loud each sound is.
+- **`at` counts frames, not seconds:** 48,000 to a second, from the first one that the engine rendered. `render` goes on where the last call ended.
+- **`set` does nothing to a silent layer,** so `start` the sound first.
+- **Another sound on a busy layer does not start.** `engine.refused_starts` counts those. Take a free layer, or `stop` that one and wait 1.5 seconds.
+- **Thunder and animals choose their own moments.** For a sound at a moment that you choose, write one that takes notes, as the instruments do.
+- **A WAV file holds 32-bit floats,** which Python's own `wave` module cannot read. `render(...).numpy()` gives the samples, with a left and a right one in each row.
+- **It cannot sing or speak,** and it plays no recordings.
+
+## Why
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](docs/SOUNDS.md), and the console has a box to try it in.
@@ -12,39 +52,7 @@ A Rust library that makes sound from code instead of playing recordings.
 - **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 144 KB to download, or 94 for six sounds of weather and water.
 - **Private by design.** No server, no tracking, no recordings.
 
-## Try it
-
-You need [Rust](https://rustup.rs), Node 22 and Python 3.11 or later. On Windows, use Git Bash.
-
-```sh
-./scripts/check.sh
-```
-
-That builds everything, runs every test, and puts the Python package in `.venv`. Then make a sound file with `.venv/bin/python`, or `.venv/Scripts/python` on Windows:
-
-```python
-from timbrel import Engine
-
-engine = Engine(seed=7)
-engine.start(0, "rain", intensity=0.45, distance=0.1, level=0.8)
-engine.start(1, "crickets", count=12, temperature=20, level=0.4)
-engine.set(1, "pan", 0.4)
-engine.set(1, "echo", 0.5)
-engine.start(2, "surf", size=0.6, level=0.5)
-engine.set(2, "distance", 0.3)
-engine.set(2, "loop", 45)
-engine.render(seconds=60).save("night.wav")
-```
-
-An instrument waits for the notes you send it. Each has a pitch in hertz, a length, and the sample it starts on, 48,000 to a second:
-
-```python
-engine = Engine(seed=7)
-engine.start(0, "piano", level=0.7)
-for index, hertz in enumerate([261.63, 329.63, 392.0, 523.25]):
-    engine.play_note(0, hertz, seconds=0.6, at=240 + index * 24_000)
-engine.render(seconds=5).save("piano.wav")
-```
+## Files
 
 A [song file](docs/SONGS.md) holds notes in beats, and the instruments that play them:
 
@@ -58,19 +66,45 @@ engine.render(engine.play_song(song)).save("round.wav")
 
 [Sheet music](docs/SONGS.md#sheet-music) from a notation program becomes a song too, if you save it as MusicXML.
 
-A scene file holds the settings of a mix, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is the mix from the start:
+A scene file holds the settings of a mix, and [the format](docs/FORMAT.md) is short:
 
 ```python
 Engine.open("scenes/night.json").render(seconds=60).save("night.wav")
 ```
 
-Or open the console at <http://localhost:8000>:
+## Build it yourself
+
+You need [Rust](https://rustup.rs), Node 22 and Python 3.11 or later. On Windows, use Git Bash.
+
+```sh
+./scripts/check.sh
+```
+
+That builds everything, runs every test, and puts the Python package in `.venv`. Then open the console at <http://localhost:8000>:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1 --directory web/dist
 ```
 
 The engine needs Chrome or Edge 91, Firefox 89 or Safari 16.4. The console looks right from Chrome or Edge 125, Firefox 121 and Safari 16.4.
+
+## In a web page
+
+Copy `timbrel.js`, `engine.js`, `worklet.js`, `song.js` and `timbrel.wasm` from `web/dist` into one folder of your site. Browsers allow sound only after a click:
+
+```js
+import { startTimbrel } from "./timbrel.js";
+
+button.onclick = async () => {
+  const timbrel = await startTimbrel({
+    seed: 7,
+    commands: [{ do: "start", layer: 0, sound: "rain", intensity: 0.45, level: 0.8 }],
+  });
+  timbrel.send({ do: "set", layer: 0, setting: "pan", value: -0.3 });
+};
+```
+
+Songs need [a few files more](docs/SONGS.md#in-a-web-page).
 
 ## Make it smaller
 
@@ -88,7 +122,7 @@ What is left gives the same samples as in the full engine, except that nothing e
 | `crates/timbrel-musicxml` | Turns sheet music into songs, and back |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
 | `crates/timbrel-wasm`, `crates/timbrel-notes-wasm`, `crates/timbrel-musicxml-wasm`, `web` | Does the same for a web page, and holds the console |
-| `scenes` | Example scene files |
+| `examples`, `scenes` | Programs and scene files to start from |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 
 Run `./scripts/check.sh` again after a change.
