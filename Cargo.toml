@@ -3,17 +3,19 @@ resolver = "3"
 members = ["crates/timbrel", "crates/timbrel-musicxml", "crates/timbrel-musicxml-wasm", "crates/timbrel-notes", "crates/timbrel-notes-wasm", "crates/timbrel-wasm", "crates/timbrel-py"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 edition = "2024"
 rust-version = "1.98"
 license = "Apache-2.0"
 repository = "https://github.com/rhoekstr/timbrel"
-authors = ["Robert Hoekstra <rhoekstr@gmail.com>"]
+homepage = "https://awrylabs.com/timbrel.html"
+authors = ["Robert Hoekstra"]
 
+# The exact version, because any release before 1.0.0 can break the one before.
 [workspace.dependencies]
-timbrel = { path = "crates/timbrel", default-features = false }
-timbrel-musicxml = { path = "crates/timbrel-musicxml" }
-timbrel-notes = { path = "crates/timbrel-notes" }
+timbrel = { version = "=0.1.0-alpha.1", path = "crates/timbrel", default-features = false }
+timbrel-musicxml = { version = "=0.1.0-alpha.1", path = "crates/timbrel-musicxml" }
+timbrel-notes = { version = "=0.1.0-alpha.1", path = "crates/timbrel-notes" }
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"

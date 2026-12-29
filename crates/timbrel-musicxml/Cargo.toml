@@ -1,11 +1,16 @@
 [package]
 name = "timbrel-musicxml"
-description = "Turns sheet music in MusicXML into songs for Timbrel, and back"
+description = "Reads and writes MusicXML sheet music, and turns it into songs that Timbrel plays"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["musicxml", "sheet-music", "music", "notation", "score"]
+categories = ["multimedia::audio", "parser-implementations"]
 
 [dependencies]
 roxmltree = "0.21"

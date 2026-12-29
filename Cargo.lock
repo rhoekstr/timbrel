@@ -184,11 +184,11 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "timbrel"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "timbrel-musicxml"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "roxmltree",
  "timbrel-notes",
@@ -196,7 +196,7 @@ dependencies = [
 
 [[package]]
 name = "timbrel-musicxml-wasm"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "timbrel-notes"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "timbrel-notes-wasm"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -225,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "timbrel-py"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "pyo3",
  "timbrel",
@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "timbrel-wasm"
-version = "0.0.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "timbrel",
 ]

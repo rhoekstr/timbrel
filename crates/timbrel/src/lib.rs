@@ -1,4 +1,5 @@
-//! Makes sound from code instead of playing recordings.
+//! Procedural audio: nature sounds, instruments and sounds of your own, made from code, with no
+//! recordings.
 //!
 //! An [`Engine`] has 64 layers unless you ask for another number, and each plays one sound. Every
 //! sound has a level, a place from left to right and near to far, and a share of one echo. It can

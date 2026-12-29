@@ -1,11 +1,15 @@
 [package]
 name = "timbrel"
-description = "Makes sound from code instead of playing recordings"
+description = "Procedural audio in Rust, for Python and the web: nature sounds, instruments and songs made from code, with no recordings."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["procedural-audio", "synthesizer", "nature-sounds", "ambient", "music"]
+categories = ["multimedia::audio", "no-std::no-alloc", "wasm", "game-development"]
 authors.workspace = true
 
 [lints]

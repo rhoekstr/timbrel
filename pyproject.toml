@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.13,<2"]
+requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
@@ -9,11 +9,11 @@ description = "Procedural audio in Rust, for Python and the web: nature sounds, 
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
+authors = [{ name = "Robert Hoekstra" }]
 maintainers = [{ name = "Awry Labs" }]
 keywords = ["audio", "synthesizer", "procedural-audio", "nature-sounds", "soundscape", "generative", "music", "noise"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
     "Programming Language :: Rust",
     "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
@@ -25,6 +25,7 @@ Homepage = "https://awrylabs.com/timbrel.html"
 Console = "https://timbrel.awrylabs.com/"
 Repository = "https://github.com/rhoekstr/timbrel"
 Documentation = "https://github.com/rhoekstr/timbrel/tree/main/docs"
+Changelog = "https://github.com/rhoekstr/timbrel/blob/main/CHANGELOG.md"
 Issues = "https://github.com/rhoekstr/timbrel/issues"
 
 [project.optional-dependencies]

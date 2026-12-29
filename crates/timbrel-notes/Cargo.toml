@@ -1,11 +1,16 @@
 [package]
 name = "timbrel-notes"
-description = "Songs for Timbrel: files of notes, and what plays them"
+description = "Plays songs with Timbrel: files of notes in beats, for its synthesized instruments"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["music", "song", "notes", "synthesizer", "sequencer"]
+categories = ["multimedia::audio"]
 
 [dependencies]
 serde = { version = "1.0.228", features = ["derive"] }
