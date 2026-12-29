@@ -31,6 +31,8 @@ import { fetchBytes, startTimbrel } from "./timbrel.js";
 
 /** How long the engine takes to fade out its sounds, in milliseconds. */
 const FADE_TIME = 1_500;
+/** The same for what a switch turns on or off while the rest plays, so that it acts at once. */
+const QUICK_FADE_TIME = 100;
 /** Long enough after that to turn down an echo that is still going, in milliseconds. */
 const ECHO_FADE_TIME = 150;
 /** How long the speakers may take to open before the page says so, in milliseconds. */
@@ -42,8 +44,10 @@ const [playButton, stopButton, seedInput] = [find("#play"), find("#stop"), find(
 const state = stateFromLink(location.hash, storedSound());
 /** The sound whose file is on the page. Its box is the last one. */
 const own = state.sounds.at(-1);
-/** Settles once a song that was switched off has faded out. */
+/** Settles once a song that was switched off, or made way for another, has faded out. */
 let songEnding = Promise.resolve();
+/** Whether the song was on when the switch last moved. */
+let hadSong = state.song.on;
 /** Settles once every older version of it has faded out. There is none if nothing has to. */
 let ownEnding;
 // It tells a search engine that this is one page. But when Safari on an iPhone shares a page, it
@@ -69,6 +73,12 @@ async function whilePlaying(use) {
   // If the speakers did not open, `play` has already said why.
   const timbrel = await playing?.catch(() => undefined);
   if (timbrel) await use(timbrel);
+}
+
+/** Sends commands that start or stop something, with a quick fade for these alone. */
+function sendQuickly({ send }, commands) {
+  const fade = (milliseconds) => ({ do: "set_fade", seconds: milliseconds / 1_000 });
+  [fade(QUICK_FADE_TIME), ...commands, fade(FADE_TIME)].forEach((command) => send(command));
 }
 
 async function openSpeakers(onEnd) {
@@ -265,7 +275,7 @@ function addBox(sound, index) {
     module.classList.toggle("on", power.checked);
     showPython();
     if (sound.on) startSound(sound);
-    else whilePlaying(({ send }) => send({ do: "stop", layer: sound.layer }));
+    else whilePlaying((timbrel) => sendQuickly(timbrel, [{ do: "stop", layer: sound.layer }]));
   });
   find("#modules").append(module);
   return module;
@@ -279,7 +289,7 @@ async function startSound(sound) {
     // A newer version came while this one waited, and starts by itself.
     if (ownEnding) return;
   }
-  if (sound.on) await whilePlaying(({ send }) => soundCommands(sound).forEach((command) => send(command)));
+  if (sound.on) await whilePlaying((timbrel) => sendQuickly(timbrel, soundCommands(sound)));
 }
 
 /** An engine to try things on, with a sound of your own. Throws if anything in its file is wrong. */
@@ -294,16 +304,17 @@ async function checkSong(song) {
   new PlayingSong(await engineWith(own.kind.file), song, 0);
 }
 
-/** Starts or ends the song, if the rest is playing. */
+/** Starts or ends the song, or moves on to another, if the rest is playing. */
 async function switchSong() {
   showPython();
   const { song } = state;
   const [here, wanted] = [playing, song.read];
-  if (!song.on) {
-    whilePlaying(({ send }) => send({ do: "stop_songs" }));
-    songEnding = wait(FADE_TIME + ECHO_FADE_TIME);
-    return;
+  if (hadSong) {
+    whilePlaying((timbrel) => sendQuickly(timbrel, [{ do: "stop_songs" }]));
+    songEnding = wait(QUICK_FADE_TIME + ECHO_FADE_TIME);
   }
+  hadSong = song.on;
+  if (!song.on) return;
   // The engine refuses a song whose layers still fade.
   await songEnding;
   // By now, Play may have started it, or someone may have switched it off or to another.
@@ -352,11 +363,11 @@ async function useSound(text, module) {
   showDials(module, own);
   showPython();
   // The old version fades out before the new one can have its layer.
-  const ending = whilePlaying(async ({ send }) => {
-    send({ do: "stop", layer: own.layer });
-    send({ do: "add_sound", file: text });
+  const ending = whilePlaying(async (timbrel) => {
+    sendQuickly(timbrel, [{ do: "stop", layer: own.layer }]);
+    timbrel.send({ do: "add_sound", file: text });
     // The sound's own clock starts later than this one, and a start that comes too early is refused.
-    await wait(FADE_TIME + ECHO_FADE_TIME);
+    await wait(QUICK_FADE_TIME + ECHO_FADE_TIME);
   });
   ownEnding = ending;
   ending.then(() => {

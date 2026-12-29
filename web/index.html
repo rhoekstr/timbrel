@@ -144,7 +144,7 @@
             <p>A song is a file of notes, and names an instrument for each part. Switch it on and press Play. It opens sheet music too, if saved as MusicXML. <a href="https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md">How to write a song</a></p>
             <label class="start">Start from
               <select id="song-start">
-                <option value="">Pick a song</option>
+                <option value="" disabled>Pick a song</option>
                 <option value="frere_jacques">Frère Jacques, for three</option>
                 <option value="ode_to_joy">Ode to Joy</option>
                 <option value="the_saints">When the Saints</option>
@@ -199,7 +199,7 @@
       <div class="editor">
         <p>Every sound here is a file like this one. Change it, press Use it, and each of its settings gets a fader. <a href="https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md">How to write a sound</a></p>
         <label class="start">Start from
-          <select id="own-start"><option value="">Pick a sound</option></select>
+          <select id="own-start"><option value="" disabled>Pick a sound</option></select>
         </label>
         <textarea id="own-text" aria-label="Your sound file" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
         <p id="own-problem" class="problem" role="alert"></p>

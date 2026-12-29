@@ -42,7 +42,8 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   };
 
   let turns = 0;
-  power.addEventListener("change", async () => {
+  /** Does what the switch says, with the song that is on the sheet. */
+  const use = async () => {
     problem("");
     turns += 1;
     const [turn, isOn, file] = [turns, power.checked, text.value];
@@ -55,38 +56,51 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
     } catch ({ message }) {
       if (turn !== turns) return;
       problem(message);
-      song.on = false;
+      // Whatever plays goes on.
       showSwitch();
       return;
     }
     showSwitch();
     onSwitch();
-  });
-  text.addEventListener("input", showState);
-  find("#song-dial").append(buildDial(dial, showState));
+  };
+  power.addEventListener("change", use);
+  const start = find("#song-start");
   let lastLoaded = "";
-  /** Asks first if that would lose something that was typed. */
-  const load = (contents, leftOut = []) => {
-    if (text.value !== lastLoaded && !confirm("This replaces the song in the box. Go on?")) return;
-    lastLoaded = text.value = contents;
-    problem("");
-    showLeftOut(leftOut);
+  /** Which of our songs that was, or nothing if it came from a file. */
+  let lastName = "";
+  /** Names the song on the sheet, until it changes. Then any can be picked, also the same again. */
+  const showStart = () => (start.value = text.value === lastLoaded ? lastName : "");
+  text.addEventListener("input", () => {
     showState();
+    showStart();
+  });
+  find("#song-dial").append(buildDial(dial, showState));
+  /**
+   * Puts a song on the sheet, and plays it if the switch is on. Asks first if that would lose
+   * something that was typed.
+   */
+  const load = (contents, { name = "", leftOut = [] } = {}) => {
+    if (text.value === lastLoaded || confirm("This replaces the song in the box. Go on?")) {
+      lastLoaded = text.value = contents;
+      lastName = name;
+      problem("");
+      showLeftOut(leftOut);
+      showState();
+      if (power.checked) use();
+    }
+    showStart();
   };
   const loadOurs = async (name) => {
     try {
-      load(new TextDecoder().decode(await fetchBytes(`songs/${name}.json`)));
+      const contents = new TextDecoder().decode(await fetchBytes(`songs/${name}.json`));
+      // Someone may have picked another meanwhile.
+      if (start.value === name) load(contents, { name });
     } catch ({ message }) {
       problem(message);
+      showStart();
     }
   };
-  const start = find("#song-start");
-  start.addEventListener("change", () => {
-    const name = start.value;
-    // It offers a song to start from. It does not say which one is on the sheet.
-    start.value = "";
-    loadOurs(name);
-  });
+  start.addEventListener("change", () => loadOurs(start.value));
   find("#song-save").addEventListener("click", () => save(text.value, SONG_FILE));
   find("#song-sheet").addEventListener("click", async () => {
     try {
@@ -109,12 +123,13 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
       // A song file starts with a brace. "PK" is how a compressed sheet starts.
       if (!/^\s*<|^PK/.test(contents)) return load(contents);
       const { file: song, left_out } = await readScore(contents);
-      load(song, left_out);
+      load(song, { leftOut: left_out });
     } catch ({ message }) {
       problem(message);
     }
   });
   text.value = "";
-  loadOurs("frere_jacques");
+  start.value = "frere_jacques";
+  loadOurs(start.value);
   showSwitch();
 }

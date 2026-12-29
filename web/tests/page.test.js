@@ -147,6 +147,13 @@ async function pass(t, milliseconds) {
   }
 }
 
+/** What the page sends when a switch moves: a quick fade, for these commands alone. */
+const quickly = (...commands) => [
+  { do: "set_fade", seconds: 0.1 },
+  ...commands,
+  { do: "set_fade", seconds: 1.5 },
+];
+
 test("the page says what it opened, and goes back to the button that did it", () => {
   assert.equal(page.querySelector("#copied").textContent, "Opened night.json");
   assert.equal(focused, page.querySelector("#open-scene"));
@@ -491,6 +498,8 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   globalThis.confirm = () => true;
   await change(page.querySelector("#song-start"), { value: "ode_to_joy" });
   assert.match(text.value, /Ode to Joy/);
+  const start = page.querySelector("#song-start");
+  assert.equal(start.value, "ode_to_joy", "the menu keeps what was picked");
   assert.doesNotMatch(python(), /play_song/);
 
   const joy = text.value;
@@ -521,10 +530,31 @@ test("a song plays from its box, and waits until the one before has faded", asyn
   told = [];
   await change(power, { checked: false });
   await change(power, { checked: true });
-  assert.deepEqual(told, [{ do: "stop_songs" }]);
-  await pass(t, 1_700);
-  assert.deepEqual(told.map((command) => command.do), ["stop_songs", "play_song"]);
+  assert.deepEqual(told, quickly({ do: "stop_songs" }));
+  await pass(t, 300);
+  assert.equal(told.at(-1).do, "play_song");
   assert.match(python(), /expression=0\)/);
+
+  told = [];
+  await change(start, { value: "the_saints" });
+  assert.deepEqual(told, quickly({ do: "stop_songs" }), "another song makes the first one fade");
+  await pass(t, 300);
+  assert.equal(told.at(-1).do, "play_song");
+  assert.ok(isLit("#song-state") && power.checked);
+
+  told = [];
+  const saints = text.value;
+  Object.assign(text, { value: "{" }).dispatchEvent(new Event("input"));
+  assert.equal(start.value, "", "so that the same song can be picked again");
+  globalThis.confirm = () => false;
+  await change(start, { value: "the_saints" });
+  assert.deepEqual([text.value, start.value], ["{", ""], "what was typed stays");
+  await change(power, { checked: true });
+  assert.ok(power.checked && told.length === 0, "a wrong song does not stop the one that plays");
+  globalThis.confirm = () => true;
+  await change(start, { value: "the_saints" });
+  assert.deepEqual([text.value, start.value], [saints, "the_saints"]);
+  await pass(t, 300);
   await change(power, { checked: false });
   await press("#stop");
   await pass(t, 2_000);
@@ -575,14 +605,14 @@ test("a sound of your own is used once it is right, and the old one fades first"
   await use();
   assert.deepEqual([problem.textContent, isLit("#own-state"), title()], ["", true, ["Buzz", "Rattle", "Volume"]]);
   assert.match(python(), /buzz=60, rattle=0\.4, level=0\.5\)/);
-  assert.deepEqual(told, [{ do: "stop", layer: 31 }, { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
+  assert.deepEqual(told, [...quickly({ do: "stop", layer: 31 }), { do: "add_sound", file: new TextEncoder().encode(buzz) }]);
   told = [];
   // Its switch waits for the fade too.
   flip(last, false);
   flip(last, true);
-  // The engine starts to count later than the page, so it needs more than the 1.5 seconds.
-  await pass(t, 1_600);
-  assert.deepEqual(told, [{ do: "stop", layer: 31 }]);
+  // The engine starts to count later than the page, so it needs more than a tenth of a second.
+  await pass(t, 200);
+  assert.deepEqual(told, quickly({ do: "stop", layer: 31 }));
   await pass(t, 100);
   assert.deepEqual(told.find((command) => command.do === "start"), { do: "start", layer: 31, sound: "old_fridge", buzz: 60, rattle: 0.4, level: 0.5 });
 
@@ -591,18 +621,21 @@ test("a sound of your own is used once it is right, and the old one fades first"
   globalThis.confirm = () => answers.shift();
   type(`${buzz} `);
   const pick = page.querySelector("#own-start");
-  for (const expected of [/buzz/, /"name": "my_surf"/]) {
+  assert.equal(pick.value, "", "nothing was picked yet");
+  for (const [expected, shown] of [[/buzz/, ""], [/"name": "my_surf"/, "surf"]]) {
     pick.value = "surf";
     pick.dispatchEvent(new Event("change"));
     for (let turn = 0; turn < 20; turn++) await new Promise(setImmediate);
     assert.match(text.value, expected);
-    assert.equal(pick.value, "");
+    assert.equal(pick.value, shown);
   }
   await use();
   assert.deepEqual(title(), ["Size", "Volume"], "a copy of a built-in sound");
 
   const [keys, keyboard] = [".keys", ".keyboard"].map((part) => mine.querySelector(part));
   assert.ok(keys.hidden, "a surf takes no notes");
+  type(`${text.value} `);
+  assert.equal(pick.value, "", "it is no longer ours");
   type(readFileSync(new URL("../../docs/sounds/small_organ.json", import.meta.url), "utf8"));
   await use();
   await pass(t, 100);

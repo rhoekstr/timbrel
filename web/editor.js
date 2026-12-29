@@ -47,21 +47,34 @@ export function addEditor(module, { inUse, use, save }) {
     find("#own-state").classList.toggle("lit", isUsed);
     find("#own-state").textContent = isUsed ? "In use" : "Not in use";
   };
-  const write = (contents) => {
+  const start = find("#own-start");
+  let lastWritten = "";
+  /** Which of our sounds that was, or nothing if it is another. */
+  let lastName = "";
+  /** Names the sound in the box, until it changes. Then any can be picked, also the same again. */
+  const showStart = () => (start.value = text.value === lastWritten ? lastName : "");
+  const write = (contents, name = "") => {
+    lastWritten = contents;
+    lastName = name;
     text.value = contents;
     store(STORED.draft, contents);
     find("#own-problem").textContent = "";
     showState();
+    showStart();
   };
   /** Asks first if that would lose something that was typed. */
   const mayReplace = () =>
-    text.value === inUse().file || confirm("This replaces the text in the box, which is not in use yet. Go on?");
+    [inUse().file, lastName && lastWritten].includes(text.value) || confirm("This replaces the text in the box, which is not in use yet. Go on?");
   const problem = (words) => (find("#own-problem").textContent = words);
 
+  start.append(
+    ...SOUNDS.map(({ name, label }) => Object.assign(document.createElement("option"), { value: name, textContent: label })),
+  );
   write(stored(STORED.draft) ?? inUse().file);
   text.addEventListener("input", () => {
     store(STORED.draft, text.value);
     showState();
+    showStart();
   });
   find("#own-use").addEventListener("click", async () => {
     problem("");
@@ -82,20 +95,19 @@ export function addEditor(module, { inUse, use, save }) {
     target.value = "";
     if (file && mayReplace()) write(await file.slice(0, MAX_FILE_BYTES + 1).text());
   });
-  const start = find("#own-start");
-  start.append(
-    ...SOUNDS.map(({ name, label }) => Object.assign(document.createElement("option"), { value: name, textContent: label })),
-  );
   start.addEventListener("change", async () => {
     const name = start.value;
-    start.value = "";
-    if (!mayReplace()) return;
     try {
+      if (!mayReplace()) return;
       const contents = new TextDecoder().decode(await fetchBytes(`sounds/${name}.json`));
+      // Someone may have picked another meanwhile.
+      if (start.value !== name) return;
       // Its name has a box already.
-      write(contents.replace(`"name": "${name}"`, `"name": "my_${name}"`));
+      write(contents.replace(`"name": "${name}"`, `"name": "my_${name}"`), name);
     } catch ({ message }) {
       problem(message);
+    } finally {
+      if (start.value === name) showStart();
     }
   });
 }
