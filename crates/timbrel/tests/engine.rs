@@ -357,7 +357,13 @@ fn names_that_mean_nothing_are_refused() {
     // It repeats already, and two rounds that are out of step could cancel each other.
     assert_eq!(refusal(set(0, "loop")), "tone has no loop");
     assert_eq!(refusal(start(1, ("kazoo", &[]), 1.0)), "there is no sound called \"kazoo\"");
-    assert_eq!(refusal(start(1, ("noise", &[("pan", 0.0)]), 1.0)), "noise has no pan");
+    assert_eq!(
+        refusal(start(1, ("noise", &[("pan", 3.0)]), 1.0)),
+        "start takes no pan: start the sound, then set its pan"
+    );
+    assert_eq!(refusal(start(1, ("tone", &[("loop", 601.0)]), 1.0)), "tone has no loop");
+    let long = Command::Set { layer: 0, setting: "loop", value: 601.0 };
+    assert_eq!(refusal(long), "tone has no loop");
     let long = "a name that goes on for much longer than any sound has";
     assert_eq!(refusal(start(1, (long, &[]), 1.0)).len(), 26 + 32 + 1);
 }

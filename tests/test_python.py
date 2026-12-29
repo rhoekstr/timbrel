@@ -85,6 +85,10 @@ def test_impossible_lengths_are_refused(seconds: float) -> None:
         (lambda engine: engine.set_scale(4), "scale must be from 0 to 3"),
         (lambda engine: engine.start(0, "kazoo", level=1), "no sound called .kazoo."),
         (lambda engine: engine.start(0, "rain", hue=1, level=1), "rain has no hue"),
+        (
+            lambda engine: engine.start(0, "rain", loop=32, level=1),
+            "start takes no loop: start the sound, then set its loop",
+        ),
         (lambda engine: engine.set(0, "loop", 601), "loop must be from 0 to 600"),
     ],
 )

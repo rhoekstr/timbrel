@@ -262,6 +262,8 @@ pub enum CommandError {
         /// The name that it does not have.
         setting: Name,
     },
+    /// The sound has this setting, but takes it only from [`Command::Set`], once it has started.
+    NotAtTheStart(Name),
     /// A setting, or a number of a note, is outside the range it allows.
     SettingOutOfRange {
         /// What it is called.
@@ -298,6 +300,12 @@ impl fmt::Display for CommandError {
             Self::NoSuchSound(name) => write!(formatter, "there is no sound called \"{name}\""),
             Self::NoSuchSetting { sound, setting } => {
                 write!(formatter, "{sound} has no {setting}")
+            }
+            Self::NotAtTheStart(setting) => {
+                write!(
+                    formatter,
+                    "start takes no {setting}: start the sound, then set its {setting}"
+                )
             }
             Self::SettingOutOfRange { setting, lowest, highest } => {
                 // They are all whole. Printing decimals would add 20 kilobytes to a page.
@@ -357,7 +365,11 @@ fn check(value: f32, highest: f32, error: CommandError) -> Result<f32, CommandEr
 pub(crate) fn find_settings(sound: &Head, given: &[(&str, f32)]) -> Result<Settings, CommandError> {
     let mut settings = [None; MAX_SETTINGS];
     for (name, value) in given {
-        let index = sound.setting_called(name).ok_or_else(|| no_such_setting(sound, name))?;
+        let Some(index) = sound.setting_called(name) else {
+            // Every sound has a pan, but not at its start.
+            find_change(sound, name, 0.0)?;
+            return Err(CommandError::NotAtTheStart(Name::of(name)));
+        };
         settings[index] = Some(check_own(sound, index, *value)?);
     }
     Ok(settings)
@@ -368,8 +380,11 @@ pub(crate) fn find_change(sound: &Head, name: &str, value: f32) -> Result<Change
     if let Some(index) = sound.setting_called(name) {
         return check_own(sound, index, value).map(|value| Change::Own(index, value));
     }
+    // Checked before the value, so that nobody corrects a loop that cannot be.
+    if name == "loop" && !sound.can_loop {
+        return Err(no_such_setting(sound, name));
+    }
     match check_placing(name, value)? {
-        Some((Placing::Loop, _)) if !sound.can_loop => Err(no_such_setting(sound, name)),
         Some((placing, value)) => Ok(Change::Placing(placing, value)),
         None => Err(no_such_setting(sound, name)),
     }
