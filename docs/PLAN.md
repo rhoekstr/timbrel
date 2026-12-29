@@ -283,6 +283,17 @@ The PRD cleans and separates first. This turns it around: the steps before are w
 
 Good results can be expected from one instrument, fair ones from a few distinct ones, and poor ones from a finished pop song.
 
+## After recordings: more to play
+
+Robert asked for this on December 28, for when phase 3 works.
+
+| Step | Done when |
+| --- | --- |
+| Ten more nature sounds | Each has a box on the console, and is fitted to public domain or CC0 recordings where there are any |
+| Ten more instruments, first those that the songs below need, such as brass, more strings and marching drums | The same, with notes that it plays in tune over its whole range |
+| More songs: classical, orchestral, marching band, and big band or swing | Each comes with Timbrel and names its source. The music and the edition are both in the public domain. Where the famous tunes are not, older ones are arranged in that style |
+| **Listen 7** | **Robert says keep, change or drop for each** |
+
 ## Later phases
 
 Live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
