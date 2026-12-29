@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -236,3 +237,15 @@ def test_a_hum_and_a_rumble_are_known_too() -> None:
         note = Note(recording, 262, held=1.2, noise=noise)
         assert abs(len(note.samples) - len(heard)) < 480
         assert pitch(note.samples, noise) == pytest.approx(262, rel=0.005)
+
+
+def test_what_no_comparison_can_tell_stays() -> None:
+    file = SoundFile(BUILT_IN_SOUNDS["marimba"])
+    changed = file.with_factors(np.full(len(file.numbers), 1.5))
+    # Which bar a note strikes, which ring is set, and where the bar is
+    assert json.loads(changed)["note"] == json.loads(BUILT_IN_SOUNDS["marimba"])["note"]
+    assert re.findall(r"set_ring\(\w+", changed) == re.findall(
+        r"set_ring\(\w+", BUILT_IN_SOUNDS["marimba"]
+    )
+    assert "place(clamp(0.3 + 0.0004 * pitch, 0.3, 0.7))" in changed
+    assert "due / 140" in changed

@@ -40,7 +40,14 @@ _FARTHEST = math.log(4)
 _COST_OF_CHANGE = 0.5
 _FIRST_STEP = 0.15
 
-_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])")
+# A number that can be tuned. Before that come three that cannot, so that they are skipped whole:
+# which ring is set, how long an old voice has to make way, which has to match the `note` list, and
+# a `place(...)` with up to two more brackets inside. A comparison adds both ears up, so it cannot
+# tell where a sound should be.
+_NUMBER = re.compile(
+    r"\bset_ring\(\d+|\bdue / \d+|\bplace\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
+    r"|(?<![\w.])\d+(?:\.\d+)?(?![\w.])"
+)
 
 
 @dataclass(frozen=True)
@@ -115,7 +122,7 @@ class SoundFile:
             return value
 
         def literal(match: re.Match[str]) -> str:
-            return _plain(moved(float(match[0])))
+            return _plain(moved(float(match[0]))) if match[0][0].isdigit() else match[0]
 
         def moved(number: float) -> float:
             # Those stand for silence, for all of something, and for sides and signs.
@@ -136,7 +143,7 @@ class SoundFile:
         }
 
 
-_FORMULAS = {"start", "update", "play", "often", "note", "struck", "do", "else"}
+_FORMULAS = {"start", "update", "play", "often", "struck", "do", "else"}
 
 
 def scaled(sound: str, gain: float) -> str:
