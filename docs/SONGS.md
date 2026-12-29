@@ -51,7 +51,7 @@ The [console](https://timbrel.awrylabs.com/) has a box for songs at the end, wit
 
 | Name | What it is | If you leave it out |
 | --- | --- | --- |
-| `sound` | A sound that takes notes: one of the [twelve instruments](../README.md), or [one of your own](SOUNDS.md#instruments) | |
+| `sound` | A sound that takes notes: one of the [twelve instruments](BUILT_IN.md), or [one of your own](SOUNDS.md#instruments) | |
 | `notes` | What it plays, one after the other | |
 | `level` | How loud it is, from 0 to 1 | 0.8 |
 | `settings` | Any settings of the sound, and `pan`, `distance` and `echo`, such as `{ "brightness": 0.8, "pan": -0.4 }` | Each has its usual value |
@@ -157,8 +157,8 @@ const timbrel = await startTimbrel({ seed: 7 });
 timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expression: 1 }) });
 ```
 
-`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 77 KB to download, and which a page without songs never loads.
+`{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 100 KB to download, and which a page without songs never loads.
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.
 
-For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`, or throw a `RangeError` that says what is wrong. It needs `musicxml.wasm`, which is 170 KB to download, and only when you call one of them.
+For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`, or throw a `RangeError` that says what is wrong. It needs `musicxml.wasm`, which is 195 KB to download, and only when you call one of them.

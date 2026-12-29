@@ -164,8 +164,11 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
         let (mut notes, mut marks, mut accents) = (Vec::new(), Vec::new(), BTreeSet::new());
         let mut start = 0;
         for &which in &order {
-            // Some parts are over before others.
-            let Some(measure) = measures.get(which) else { break };
+            // Some parts have fewer measures than others, and rest until a repeat goes back.
+            let Some(measure) = measures.get(which) else {
+                start += lengths[which];
+                continue;
+            };
             let marks_count = measure.loudness.len() + measure.accents.len() + measure.tempos.len();
             count += measure.notes.len() + marks_count;
             if count > MOST_NOTES {
@@ -491,9 +494,11 @@ impl<'a> PartReader<'a> {
                     let is_chord = child(item, "chord").is_some();
                     let start = if is_chord { before } else { now };
                     if let Some(mut note) = self.read_note(item, start, &mut measure) {
-                        let has_word = |other: &Written| !other.word.is_empty();
-                        if is_chord && has_word(&note) && measure.notes.last().is_some_and(has_word)
-                        {
+                        let chord = measure.notes.iter().rev();
+                        let mut chord = chord.take_while(|other| other.start == start);
+                        let has_word =
+                            chord.any(|other| other.voice == note.voice && !other.word.is_empty());
+                        if is_chord && has_word && !note.word.is_empty() {
                             self.skip("a second word on a chord");
                             note.word.clear();
                         }
@@ -560,8 +565,12 @@ impl<'a> PartReader<'a> {
         {
             let numbers = ending.attribute("number").unwrap_or("1");
             let numbers = numbers.split([',', ' ']).filter_map(|number| number.trim().parse().ok());
-            let numbers = numbers.filter(|number| (1..=MOST_ROUNDS).contains(number));
-            self.endings = Some(Rc::new(numbers.collect()));
+            let (numbers, odd): (BTreeSet<usize>, BTreeSet<usize>) =
+                numbers.partition(|number| (1..=MOST_ROUNDS).contains(number));
+            if !odd.is_empty() {
+                self.skip("an ending for a time around that is not from 1 to 100");
+            }
+            self.endings = Some(Rc::new(numbers));
         }
         if let Some(repeat) = child(node, "repeat") {
             if repeat.attribute("direction") == Some("forward") {

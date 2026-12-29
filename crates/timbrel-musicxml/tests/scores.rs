@@ -352,3 +352,29 @@ fn a_song_with_much_at_once_makes_a_short_sheet() {
     assert!(sheet.xml.len() < 1_000_000, "{} bytes", sheet.xml.len());
     assert!(sheet.left_out.iter().any(|line| line.contains("a note under 64 others")));
 }
+
+#[test]
+fn a_part_that_ends_early_comes_back_with_the_repeat() {
+    let measure = |step: &str, barline: &str| {
+        let note = NOTE.replace(">C<", &format!(">{step}<"));
+        format!("<measure>{note}{barline}</measure>")
+    };
+    let again = "<barline><repeat direction=\"backward\"/></barline>";
+    let long = [measure("C", ""), measure("D", ""), measure("E", again)].concat();
+    let short = [measure("G", ""), measure("A", "")].concat();
+    let file =
+        score_of(&long).replace("</part>", &format!("</part><part id=\"P2\">{short}</part>"));
+    let song = read(&file).unwrap().song;
+    let pitches: Vec<_> = song.parts[1].notes.iter().map(|note| note.pitch.as_str()).collect();
+    assert_eq!(pitches, ["G4", "A4", "", "G4", "A4"]);
+}
+
+#[test]
+fn only_one_word_of_a_chord_is_kept() {
+    let word = |word: &str| NOTE.replace("<note>", "<note><chord/>").replace("la", word);
+    let silent = word("").replace("<lyric><text></text></lyric>", "");
+    let chord = format!("<measure>{NOTE}{silent}{}</measure>", word("lo"));
+    let sheet = read(&score_of(&chord)).unwrap();
+    assert_eq!(sheet.song.parts[0].notes[0].word, "la");
+    assert!(sheet.left_out.iter().any(|line| line.ends_with("a second word on a chord")));
+}
