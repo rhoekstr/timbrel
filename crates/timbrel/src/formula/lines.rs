@@ -494,7 +494,12 @@ impl<'t, 'p> Builder<'t, 'p> {
     pub(crate) fn often(&mut self, chance: &'t str, stream: &'t str, steps: Steps) -> Result<()> {
         let chance = match self.find(chance).map(|name| name.meaning) {
             Some(Meaning::Value(Value { at, is_stereo: false, .. })) if !at.is_signal() => at,
-            _ => return Err(Problem::Wrong(Written::of(chance), "is not a number with a name")),
+            _ => {
+                return Err(Problem::Wrong(
+                    Written::of(chance),
+                    "has to be the name of a number. Work it out in update, under a name",
+                ));
+            }
         };
         let stream = self.stream_called(stream)?;
         if stream.store() != Store::Sound {
