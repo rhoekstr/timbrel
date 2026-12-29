@@ -19,11 +19,8 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   const [box, power, text] = [find("#song"), find("#song-on"), find("#song-text")];
   find("#modules").append(box);
   const dial = { expression: EXPRESSION.value };
-  /** Says what is wrong, or, with no words, that nothing is. Either way the list goes. */
-  const problem = (words) => {
-    find("#song-problem").textContent = words;
-    find("#song-left-out").hidden = true;
-  };
+  const problem = (words) => (find("#song-problem").textContent = words);
+  /** Lists what sheet music and a song do not have in common. */
   const showLeftOut = (lines) => {
     const list = find("#song-left-out");
     list.hidden = lines.length === 0;
@@ -94,7 +91,7 @@ export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   find("#song-sheet").addEventListener("click", async () => {
     try {
       const { file, left_out } = await writeScore(text.value);
-      save(file, SHEET_FILE);
+      save(file, SHEET_FILE, "application/vnd.recordare.musicxml+xml");
       problem("");
       showLeftOut(left_out);
     } catch ({ message }) {

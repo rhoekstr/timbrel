@@ -96,6 +96,37 @@ engine.play_song(song, expression=0)
 
 If you mark no phrases in a part, the player looks for them: one ends after a rest, or after a note of two beats or more that is at least twice as long as the one before it. A phrase that it finds has at least four beats, except perhaps the last.
 
+## Sheet music
+
+Notation programs such as MuseScore, Finale, Sibelius and Dorico save sheet music as MusicXML. Timbrel reads it as a song, and writes a song as MusicXML:
+
+```python
+from pathlib import Path
+from timbrel import Engine, read_score, write_score
+
+song, left_out = read_score(Path("score.musicxml").read_text(encoding="utf-8"))
+print("\n".join(left_out))
+engine = Engine(seed=7)
+engine.render(engine.play_song(song)).save("score.wav")
+
+sheet, left_out = write_score(song)
+Path("again.musicxml").write_text(sheet, encoding="utf-8")
+```
+
+`song` is a song file, so you can save it and change it by hand. On the console, Open song takes sheet music too, and Save sheet music writes it.
+
+Save the score as uncompressed MusicXML, which ends in `.musicxml` or `.xml`. A file that ends in `.mxl` is compressed, and Timbrel does not open those.
+
+**Both ways, these stay as they are:** the notes and how long they are, chords, voices, ties, slurs, staccato, tenuto, accents, loudness, changes of tempo, the words of the first verse, the volume and the place from left to right of each part.
+
+**Reading also plays repeats with their endings,** and moves instruments that are not written as they sound, such as a clarinet in B flat, to where they do.
+
+**`left_out` lists the rest, with its place.** From a sheet that is, for example, grace notes, trills, fermatas, pedals, jumps to a segno or a coda, and getting louder or softer little by little. From a song it is every setting but `pan`, and where its phrases start.
+
+**An instrument that Timbrel does not have** gets the closest one, and `left_out` says which. A singer becomes a clarinet, because no sound can sing yet. To choose another, change `sound` in the song.
+
+**A song has no measures and no key,** so a sheet that Timbrel writes has four beats to a measure, and its sharps and flats stand beside the notes.
+
 ## What to know
 
 - **The same song gives the same samples everywhere,** with the same seed.
@@ -107,6 +138,8 @@ If you mark no phrases in a part, the player looks for them: one ends after a re
 ## In Rust
 
 The crate [`timbrel-notes`](../crates/timbrel-notes/src/lib.rs) reads songs and plays them. It only sends the engine commands, as any app could, so an app without songs can leave it out.
+
+[`timbrel-musicxml`](../crates/timbrel-musicxml/src/lib.rs) turns sheet music into songs and back. It is a crate of its own, so that songs do without it.
 
 ## In a web page
 
@@ -123,3 +156,5 @@ timbrel.send({ do: "play_song", song: await readSong(text, { layer: 0, expressio
 `{ do: "stop_songs" }` ends every song. This needs `notes.wasm`, which is 77 KB to download, and which a page without songs never loads.
 
 `readSong` throws if the file or its notes are wrong. The engine is the one that knows its sounds and layers, so what it finds wrong goes to the `onProblem` that you gave `startTimbrel`. Either way, nothing plays.
+
+For sheet music there is [`musicxml.js`](../web/musicxml.js). `await readScore(xml)` and `await writeScore(song)` both return `{ file, left_out }`. It needs `musicxml.wasm`, which is 170 KB to download, and only when you call one of them.

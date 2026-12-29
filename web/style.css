@@ -2237,6 +2237,18 @@ details.panel {
   border: 2px solid var(--edge);
 }
 
+/* Long scores leave out a lot, so the list scrolls by itself. */
+#song-left-out ul {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin-block: 0;
+  padding: 0.75rem 1rem 0.75rem 2rem;
+  background: #e9e3d3;
+  box-shadow: 0 2px 5px #00000080;
+  color: #1c1814;
+  overflow-wrap: anywhere;
+}
+
 .start {
   display: flex;
   flex-wrap: wrap;

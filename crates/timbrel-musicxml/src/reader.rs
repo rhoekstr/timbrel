@@ -278,9 +278,7 @@ fn song_notes(
 
     // Slurs that have begun, each with its voice. A note is slurred if one goes on after it.
     let mut open: BTreeSet<(String, String)> = BTreeSet::new();
-    let mut joined: Vec<(Written, bool)> = Vec::new();
-    // Where the last note of each pitch is that is held on.
-    let mut held: BTreeMap<String, usize> = BTreeMap::new();
+    let mut slurred: Vec<(Written, bool)> = Vec::new();
     let mut index = 0;
     while index < written.len() {
         // All that starts together in this voice is one chord.
@@ -301,23 +299,7 @@ fn song_notes(
             }
         }
         let is_slurred = open.iter().any(|(_, voice)| *voice == first.voice);
-        for note in chord {
-            let before = held.remove(&note.pitch).filter(|_| note.ties.1);
-            let before = before.filter(|before| {
-                let before = &joined[*before].0;
-                before.start + before.length == note.start
-            });
-            let at = before.unwrap_or(joined.len());
-            if before.is_some() {
-                joined[at].0.length += note.length;
-                joined[at].1 = is_slurred;
-            } else {
-                joined.push((note.clone(), is_slurred));
-            }
-            if note.ties.0 {
-                held.insert(note.pitch.clone(), at);
-            }
-        }
+        slurred.extend(chord.iter().map(|note| (note.clone(), is_slurred)));
         index += chord.len();
     }
 
@@ -333,7 +315,7 @@ fn song_notes(
     // Where the note before this one started and ended, and how loud it was.
     let (mut started, mut end, mut loudness) = (-1, 0, Loudness::Mf);
     let mut voice = None;
-    for (note, slur) in joined {
+    for (note, slur) in joined(slurred) {
         let is_same_voice = voice.as_ref() == Some(&note.voice);
         let now = loudness_at(&note);
         let next = Note {
@@ -370,6 +352,37 @@ fn song_notes(
         (started, end, loudness) = (note.start, note.start + note.length, now);
         voice = Some(note.voice);
     }
+    notes
+}
+
+/// Makes one note of those that are tied, and keeps the order. A tie can lead to another voice.
+fn joined(mut notes: Vec<(Written, bool)>) -> Vec<(Written, bool)> {
+    let mut in_time: Vec<usize> = (0..notes.len()).collect();
+    in_time.sort_by_key(|at| notes[*at].0.start);
+    // The notes that are held on, by their pitch and where they end.
+    let mut held: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new();
+    let mut is_joined = vec![false; notes.len()];
+    for at in in_time {
+        let (note, is_slurred) = notes[at].clone();
+        let mut first = at;
+        if note.ties.1
+            && let Some(others) = held.get_mut(&(note.pitch.clone(), note.start))
+        {
+            // The one in its own voice, if there is one.
+            let own = others.iter().position(|other| notes[*other].0.voice == note.voice);
+            if !others.is_empty() {
+                first = others.remove(own.unwrap_or(0));
+                notes[first].0.length += note.length;
+                notes[first].1 = is_slurred;
+                is_joined[at] = true;
+            }
+        }
+        if note.ties.0 {
+            held.entry((note.pitch, note.start + note.length)).or_default().push(first);
+        }
+    }
+    let mut is_joined = is_joined.into_iter();
+    notes.retain(|_| !is_joined.next().unwrap_or(false));
     notes
 }
 

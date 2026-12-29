@@ -1,10 +1,11 @@
 """Songs, played by the real engine."""
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
-from timbrel import Engine
+from timbrel import Engine, read_score, write_score
 
 ROUND = Path("crates/timbrel-notes/songs/frere_jacques.json").read_text(encoding="utf-8")
 FINGERPRINT = Path("tests/frere_jacques.sha256").read_text().strip()
@@ -64,3 +65,37 @@ def test_a_song_can_be_stopped() -> None:
 def test_a_song_that_cannot_be_played_says_why(song: str, layer: int, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         Engine(seed=7).play_song(song, layer=layer)
+
+
+def test_a_song_sounds_the_same_after_it_was_sheet_music() -> None:
+    song = json.loads(ROUND)
+    for part in song["parts"]:
+        # Sheet music says nothing of any other setting.
+        part["settings"] = {"pan": -0.5}
+    plain = json.dumps(song)
+    sheet, _ = write_score(plain)
+    assert "<score-partwise" in sheet
+    again, _ = read_score(sheet)
+
+    def heard(song: str) -> bytes:
+        engine = Engine(seed=7)
+        engine.play_song(song, expression=0)
+        return engine.render(8).samples
+
+    assert heard(again) == heard(plain)
+
+
+def test_what_does_not_fit_is_listed() -> None:
+    _, left_out = write_score(ROUND)
+    assert any("the setting" in line for line in left_out)
+    sheet, _ = write_score(KAZOO)
+    marked = sheet.replace("</note>", "<notations><fermata/></notations></note>", 1)
+    _, left_out = read_score(marked)
+    assert "part 1, measure 1: a fermata" in left_out
+
+
+def test_sheet_music_that_cannot_be_read_says_why() -> None:
+    with pytest.raises(ValueError, match="not a score in MusicXML"):
+        read_score("<html></html>")
+    with pytest.raises(ValueError, match="note 1 of part 1"):
+        write_score(KAZOO.replace("C4", "H4"))

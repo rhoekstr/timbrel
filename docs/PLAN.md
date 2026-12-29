@@ -263,7 +263,7 @@ An app sends notes, and Timbrel plays them on an instrument. A whole song is pla
 | **Listen 4** | **Robert says keep, change or drop for each** |
 | 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere. Done: see [songs](SONGS.md). The console has a box for them |
 | 2.4 Expression: leaning into a phrase, slowing at the end, and the connected timing from phase 1b | It can be turned off and up. What the score asks for comes first. Done: see [expression](SONGS.md#expression) |
-| 2.5 MusicXML 4.0, read and written | Notes, ties, slurs, loudness and articulations survive a round trip. Anything that is left out is listed, never dropped in silence |
+| 2.5 MusicXML 4.0, read and written | Notes, ties, slurs, loudness and articulations survive a round trip. Anything that is left out is listed, never dropped in silence. Done, and tried with 48 scores from MuseScore: see [sheet music](SONGS.md#sheet-music) |
 | **Listen 5** | **Ten people hear a piece played flat and played with expression. Most prefer the second** |
 
 ## Later phases

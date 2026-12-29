@@ -150,6 +150,18 @@ fn ties_are_one_note_and_chords_and_voices_keep_their_places() {
 }
 
 #[test]
+fn a_tie_can_lead_to_another_voice() {
+    let voice = |voice: u8, tie: &str| format!("<tie type=\"{tie}\"/><voice>{voice}</voice>");
+    let measures = format!(
+        "<measure>{START}{}{}<backup><duration>2</duration></backup>{}</measure>",
+        note("G", &voice(1, "start")),
+        note("A", "<voice>1</voice>"),
+        note("G", &voice(2, "stop")),
+    );
+    assert_eq!(heard(&sheet("Piano", &measures)), "G4*2, A4");
+}
+
+#[test]
 fn an_instrument_sounds_as_it_does_and_not_as_it_is_written() {
     let measures = format!(
         "<measure><attributes><divisions>2</divisions><transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose></attributes>{}</measure>",

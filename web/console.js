@@ -385,8 +385,8 @@ async function copy(text, done) {
 }
 
 /** Saves a text as a file with this name. */
-function save(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+function save(text, name, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   Object.assign(document.createElement("a"), { href: url, download: name }).click();
   // Some browsers have not read it yet when `click` returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

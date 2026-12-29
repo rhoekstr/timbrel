@@ -56,6 +56,8 @@ song = Path("crates/timbrel-notes/songs/frere_jacques.json").read_text(encoding=
 engine.render(engine.play_song(song)).save("round.wav")
 ```
 
+[Sheet music](docs/SONGS.md#sheet-music) from a notation program becomes a song too, if you save it as MusicXML.
+
 A scene file holds the settings of a mix, and [the format](docs/FORMAT.md) is short. [`scenes/night.json`](scenes/night.json) is the mix from the start:
 
 ```python
@@ -83,8 +85,9 @@ What is left gives the same samples as in the full engine, except that nothing e
 | `crates/timbrel/sounds` | How each sound is made. Start here to change one |
 | `crates/timbrel/src` | Reads those files and plays them |
 | `crates/timbrel-notes` | Reads songs, and sends the engine their notes. The engine does not know it |
+| `crates/timbrel-musicxml` | Turns sheet music into songs, and back |
 | `crates/timbrel-py`, `python` | Lets Python send commands and receive samples |
-| `crates/timbrel-wasm`, `crates/timbrel-notes-wasm`, `web` | Does the same for a web page, and holds the console |
+| `crates/timbrel-wasm`, `crates/timbrel-notes-wasm`, `crates/timbrel-musicxml-wasm`, `web` | Does the same for a web page, and holds the console |
 | `scenes` | Example scene files |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 

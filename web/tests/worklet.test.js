@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Engine } from "../engine.js";
+import { readScore, writeScore } from "../musicxml.js";
 import { readSong } from "../notes.js";
 import { FIRST_SOUND } from "../own.js";
 import { startTimbrel } from "../timbrel.js";
@@ -21,6 +22,13 @@ globalThis.registerProcessor = (_name, processor) => {
   Processor = processor;
 };
 await import("../worklet.js");
+
+/** Until the test ends, what the page would download comes from web/dist. */
+function fetchFromDisk(t) {
+  const { fetch } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch }));
+  globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => readFileSync(new URL(`../dist/${String(url).split("/").at(-1)}`, import.meta.url)) });
+}
 
 function play(processor, frames) {
   const speakers = [new Float32Array(frames), new Float32Array(frames)];
@@ -112,9 +120,7 @@ test("a scene plays on the audio thread, and a wrong one is refused before it ge
 });
 
 test("a song gives the same samples as in Python, and can be stopped", async (t) => {
-  const { fetch } = globalThis;
-  t.after(() => Object.assign(globalThis, { fetch }));
-  globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => readFileSync(new URL(`../dist/${String(url).split("/").at(-1)}`, import.meta.url)) });
+  fetchFromDisk(t);
   const file = readFileSync(new URL("../dist/songs/frere_jacques.json", import.meta.url), "utf8");
   await assert.rejects(readSong(file.replace("C4", "H4")), /note 1 of part 1/);
   const song = await readSong(file);
@@ -148,4 +154,16 @@ test("a song gives the same samples as in Python, and can be stopped", async (t)
   send({ do: "play_song", song });
   assert.ok(play(processor, 48_000)[0].some((sample) => Math.abs(sample) > 0.01));
   assert.equal(processor.problems.length, 1);
+});
+
+test("a song plays the same after it was sheet music", async (t) => {
+  fetchFromDisk(t);
+  const song = readFileSync(new URL("../dist/songs/ode_to_joy.json", import.meta.url), "utf8");
+  const sheet = await writeScore(song);
+  const { file } = await readScore(sheet.file);
+  const written = { expression: 0 };
+  const [before, after] = [await readSong(song, written), await readSong(file, written)];
+  assert.deepEqual(after.commands, before.commands);
+  await assert.rejects(readScore("<html></html>"), /not a score in MusicXML/);
+  await assert.rejects(writeScore(song.replace("C4", "H4")), /H4/);
 });
