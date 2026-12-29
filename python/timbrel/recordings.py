@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import os
 from collections.abc import Mapping
@@ -46,6 +47,13 @@ _LONGEST_NOTE = 20
 _BEGINNING = 0.2
 # A note begins when it comes within this many decibels of its loudest moment.
 _BEGINS_AT = -30.0
+# And when it is this many times as strong as the noise behind it.
+_ABOVE_NOISE = 4
+# In frames: 5 milliseconds.
+_LEAD = 240
+_SHORTEST_NOISE = 0.3
+# Long enough to tell a hum from the frequencies around it.
+_NOISE_WINDOW = 8192
 # Steps in a frame, to find a pitch.
 _FINER = 8
 
@@ -56,11 +64,79 @@ class Trial(Protocol):
     def render(self, sound: str, name: str, settings: Mapping[str, float], seed: int) -> Samples:
         """Let the sound do what was recorded."""
 
+    def heard_through(self, samples: Samples, noise: float) -> Samples:
+        """What a recording would have of it, if noise of that power hides the rest."""
+
     def describe(self, samples: Samples) -> Vector:
         """Say what that is like, in numbers that do not depend on how loud it is."""
 
     def distance(self, one: Vector, other: Vector) -> float:
         """How far apart two descriptions are, about in decibels."""
+
+
+@dataclass(frozen=True)
+class Noise:
+    """Steady noise behind a recording, such as hiss or a hum.
+
+    Taking it off would leave marks, and what it covers would still be missing. So it goes under
+    the sound that is compared as well, and then both have it.
+    """
+
+    # The power of each frequency, in windows of `_NOISE_WINDOW` frames.
+    spectrum: Vector
+
+    @classmethod
+    def of(cls, samples: Samples) -> Self:
+        """Learn it from a stretch where nothing else is heard."""
+        _check_samples(samples)
+        if len(samples) < _SHORTEST_NOISE * SAMPLE_RATE:
+            raise ValueError(f"the noise needs {_SHORTEST_NOISE} seconds or more by itself")
+        pieces = np.lib.stride_tricks.sliding_window_view(samples, _NOISE_WINDOW, axis=0)[::_HOP]
+        window = np.hanning(_NOISE_WINDOW)
+        power = np.abs(np.fft.rfft(pieces * window, axis=2)) ** 2 / (window**2).sum()
+        return cls(np.asarray(power.mean(axis=(0, 1))))
+
+    @classmethod
+    def in_file(cls, path: str | os.PathLike[str], where: tuple[float, float]) -> Self:
+        """Learn it from a file, from where it starts and for how many seconds."""
+        start, seconds = where
+        if not (0 <= start < math.inf and _SHORTEST_NOISE <= seconds <= _LONGEST):
+            raise ValueError(
+                "noise is where it starts, 0 or more, and how long it lasts, "
+                f"{_SHORTEST_NOISE} to {_LONGEST} seconds"
+            )
+        return cls.of(_read(path, start, seconds))
+
+    def rest_of(self, recording: Samples) -> float:
+        """How much of its power, as people hear it, is not this noise."""
+        total = 10 ** (loudness(recording) / 10)
+        rest = total - self.power
+        # By chance, a stretch of noise is a little louder than the rest of it.
+        if rest < total / 4:
+            raise ValueError("the recording is hardly louder than its noise")
+        return rest
+
+    def under(self, samples: Samples, seed: int) -> Samples:
+        """The sound with such noise under it."""
+        return np.asarray(samples + _noise(self.spectrum.tobytes(), len(samples), seed))
+
+    @property
+    def power(self) -> float:
+        """The average square of its samples, as people hear it."""
+        hertz = np.asarray(np.fft.rfftfreq(_NOISE_WINDOW, 1 / SAMPLE_RATE), dtype=np.float64)
+        return float((self.spectrum * _audible(hertz)).mean())
+
+
+# Each round of a search puts the same noise under every sound that it tries.
+@functools.lru_cache(maxsize=8)
+def _noise(spectrum: bytes, frames: int, seed: int) -> Samples:
+    """Noise with that spectrum, for two ears."""
+    length = 2 ** frames.bit_length()
+    white = np.random.default_rng(seed).normal(size=(length, 2))
+    known = np.sqrt(np.frombuffer(spectrum))
+    shape = np.interp(np.fft.rfftfreq(length), np.fft.rfftfreq(_NOISE_WINDOW), known)
+    made = np.fft.irfft(np.fft.rfft(white, axis=0) * shape[:, None], length, axis=0)
+    return np.asarray(made[:frames])
 
 
 @dataclass(frozen=True)
@@ -70,6 +146,7 @@ class Recording:
     # One row for each frame, 48,000 to a second, with one column or two.
     samples: Samples
     settings: Mapping[str, float] = field(default_factory=dict)
+    noise: Noise | None = None
 
     def __post_init__(self) -> None:
         """Refuse what cannot be compared."""
@@ -90,11 +167,17 @@ class Recording:
         start: float = 0,
         seconds: float = 15,
         settings: Mapping[str, float] | None = None,
+        noise: tuple[float, float] | None = None,
     ) -> Self:
-        """Read a stretch of an audio file, such as a WAV, FLAC or MP3."""
+        """Read a stretch of an audio file, such as a WAV, FLAC or MP3.
+
+        ``noise`` says where steady noise is heard by itself in that file: where it starts, and
+        for how many seconds.
+        """
         if not (0 <= start < math.inf and _SHORTEST <= seconds <= _LONGEST):
             raise ValueError(f"start must be 0 or more, and seconds from {_SHORTEST} to {_LONGEST}")
-        return cls(_read(path, start, seconds), settings or {})
+        behind = Noise.in_file(path, noise) if noise else None
+        return cls(_read(path, start, seconds), settings or {}, behind)
 
 
 @dataclass(frozen=True)
@@ -110,12 +193,14 @@ class Note:
     # How long it was held, in seconds. What is plucked or struck may ring on after that.
     held: float = math.inf
     settings: Mapping[str, float] = field(default_factory=dict)
+    noise: Noise | None = None
 
     def __post_init__(self) -> None:
         """Refuse what cannot be compared, and leave out the silence before the note."""
         _check_samples(self.samples)
         if len(self.samples) >= _SHORTEST_NOTE * SAMPLE_RATE:
-            object.__setattr__(self, "samples", _from_beginning(self.samples))
+            power = self.noise.power if self.noise else 0
+            object.__setattr__(self, "samples", _from_beginning(self.samples, power))
         length = len(self.samples) / SAMPLE_RATE
         if not _SHORTEST_NOTE <= length <= _LONGEST_NOTE:
             raise ValueError(f"a note needs {_SHORTEST_NOTE} to {_LONGEST_NOTE} seconds")
@@ -141,8 +226,12 @@ class Note:
         start: float = 0,
         seconds: float = 4,
         settings: Mapping[str, float] | None = None,
+        noise: tuple[float, float] | None = None,
     ) -> Self:
-        """Read one note from an audio file. Leave ``hertz`` out to have the pitch found."""
+        """Read one note from an audio file. Leave ``hertz`` out to have the pitch found.
+
+        ``noise`` is as for :meth:`Recording.open`.
+        """
         if not (0 <= start < math.inf and _SHORTEST_NOTE <= seconds <= _LONGEST_NOTE):
             raise ValueError(
                 f"start must be 0 or more, and seconds from {_SHORTEST_NOTE} to {_LONGEST_NOTE}"
@@ -150,9 +239,11 @@ class Note:
         # The silence before the note does not count.
         samples = _read(path, start, _LONGEST_NOTE + seconds)
         _check_samples(samples)
-        samples = _from_beginning(samples)[: int(seconds * SAMPLE_RATE)]
-        found = pitch(samples) if hertz is None else hertz
-        return cls(samples, found, force, held, settings or {})
+        behind = Noise.in_file(path, noise) if noise else None
+        samples = _from_beginning(samples, behind.power if behind else 0)
+        samples = samples[: int(seconds * SAMPLE_RATE)]
+        found = pitch(samples, behind) if hertz is None else hertz
+        return cls(samples, found, force, held, settings or {}, behind)
 
 
 @dataclass(frozen=True)
@@ -166,6 +257,10 @@ class Stretch:
         engine = _engine_with(sound, name, settings, seed)
         engine.render(2)
         return _rendered(engine, self.seconds)
+
+    def heard_through(self, samples: Samples, noise: float) -> Samples:
+        """All of it, because it has no beginning that noise could hide."""
+        return samples
 
     def describe(self, samples: Samples) -> Vector:
         """Say how the sound behaves. See :func:`describe`."""
@@ -192,6 +287,12 @@ class Stroke:
         # Some begin slowly, and what is before that does not count.
         heard = _from_beginning(_rendered(engine, self.seconds + 0.5))
         return heard[: int(self.seconds * SAMPLE_RATE)]
+
+    def heard_through(self, samples: Samples, noise: float) -> Samples:
+        """The note from where it comes out of the noise, as long as before."""
+        # A recording has the noise as well, so there it takes that much less of the note.
+        begun = _from_beginning(samples, noise * (1 - 1 / _ABOVE_NOISE))[: len(samples)]
+        return np.pad(begun, ((0, len(samples) - len(begun)), (0, 0)))
 
     def describe(self, samples: Samples) -> Vector:
         """Say how loud each pitch is as the note goes on, and how the whole of it begins.
@@ -274,7 +375,7 @@ def _audible(hertz: Vector) -> Vector:
     return np.asarray((1.2589 * curve) ** 2)
 
 
-def pitch(samples: Samples) -> float:
+def pitch(samples: Samples, noise: Noise | None = None) -> float:
     """Find the pitch of one note, in hertz, from 27 to 4,200.
 
     It is the lowest of the pitches whose whole row of overtones is there. A bell has no such
@@ -283,13 +384,18 @@ def pitch(samples: Samples) -> float:
     _check_samples(samples)
     if len(samples) < _SHORTEST_NOTE * SAMPLE_RATE:
         raise ValueError(f"a pitch needs {_SHORTEST_NOTE} seconds or more")
-    samples = _from_beginning(samples)
+    samples = _from_beginning(samples, noise.power if noise else 0)
     # Past the noise of the hammer or the bow.
     steady = samples[SAMPLE_RATE // 20 :][: 2 * SAMPLE_RATE].sum(axis=1)
     spectrum = np.abs(np.fft.rfft(steady * np.hanning(len(steady)), 2 * len(steady)))
     hertz = np.asarray(np.fft.rfftfreq(2 * len(steady), 1 / SAMPLE_RATE), dtype=np.float64)
     # Hiss and the noise of a room have no pitch, and a soft overtone tells as much as a loud one.
     spectrum[(hertz < 25) | (hertz > 6_000)] = 0
+    if noise:
+        expected = np.interp(hertz, np.fft.rfftfreq(_NOISE_WINDOW, 1 / SAMPLE_RATE), noise.spectrum)
+        # Both ears may have the same noise. The rest is so that none is above it by chance.
+        expected *= 14 * samples.shape[1] ** 2 * (np.hanning(len(steady)) ** 2).sum()
+        spectrum[spectrum**2 < expected] = 0
     # How alike the note is to itself after each delay, in steps finer than a frame, because
     # high notes repeat after very few of those.
     alike = np.fft.irfft(spectrum**0.7, 2 * _FINER * len(steady))[: len(steady) * _FINER]
@@ -302,14 +408,17 @@ def pitch(samples: Samples) -> float:
         raise ValueError("no pitch can be found. Give it as hertz")
     # Twice the delay fits as well, so the first that is nearly the best is the one.
     best = peaks[np.argmax(part[peaks] > 0.8 * part[peaks].max())]
-    rough = SAMPLE_RATE * _FINER / (first + best)
-    overtones = [_strongest_near(rough * number, hertz, spectrum) for number in range(1, 7)]
-    strengths = [spectrum[place] for place in overtones]
-    # With next to nothing on the odd ones, this is an octave too low.
-    octave = 2 if max(strengths[::2]) < 0.05 * max(strengths[1::2]) else 1
+    guess = SAMPLE_RATE * _FINER / (first + best)
+    while True:
+        overtones = [_strongest_near(guess * number, hertz, spectrum) for number in range(1, 7)]
+        strengths = spectrum[overtones]
+        if max(strengths[::2]) >= 0.05 * max(strengths[1::2]):
+            break
+        # With next to nothing on the odd ones, this is an octave too low.
+        guess *= 2
     # The delay is a little short for high notes. The strongest overtone knows better.
-    number = octave * (1 + int(np.argmax(strengths[octave - 1 :: octave][:3])))
-    return float(hertz[overtones[number - 1]] / number * octave)
+    strongest = int(np.argmax(strengths[:3]))
+    return float(hertz[overtones[strongest]] / (strongest + 1))
 
 
 def _strongest_near(wanted: float, hertz: Vector, spectrum: Vector) -> int:
@@ -324,6 +433,11 @@ def loudness(samples: Samples) -> float:
     hertz = np.asarray(np.fft.rfftfreq(len(samples), 1 / SAMPLE_RATE), dtype=np.float64)
     heard = 2 * float((_audible(hertz) @ power).mean()) / len(samples) ** 2
     return 10 * math.log10(heard + 1e-12)
+
+
+def with_power(samples: Samples, power: float) -> Samples:
+    """The same sound with that power, as people hear it."""
+    return np.asarray(samples * math.sqrt(power / 10 ** (loudness(samples) / 10)))
 
 
 def _check_samples(samples: Samples) -> None:
@@ -356,14 +470,23 @@ def _resampled(samples: Samples, rate: int) -> Samples:
     return np.asarray(np.fft.irfft(spectrum, frames, axis=0) * (frames / len(samples)))
 
 
-def _from_beginning(samples: Samples) -> Samples:
-    """A note without the silence before it."""
-    size = 64
-    power = (samples[: len(samples) // size * size] ** 2).reshape(-1, size * samples.shape[1])
-    # Over a few of them, because a low note takes long to swing.
-    smooth = np.convolve(power.mean(axis=1), np.ones(4) / 4, "same")
-    first = int(np.argmax(smooth > smooth.max() * 10 ** (_BEGINS_AT / 10)))
-    return samples[max(first * size - SAMPLE_RATE // 200, 0) :]
+def _from_beginning(samples: Samples, noise: float = 0) -> Samples:
+    """A note from just before it begins, whether silence or noise of that power came first."""
+    if noise:
+        # A rumble that people hardly hear would hide where the note begins.
+        spectrum = np.fft.rfft(samples, axis=0)
+        hertz = np.asarray(np.fft.rfftfreq(len(samples), 1 / SAMPLE_RATE), dtype=np.float64)
+        heard: Samples = np.fft.irfft(
+            spectrum * np.sqrt(_audible(hertz))[:, None], len(samples), axis=0
+        )
+    else:
+        heard = samples
+    # What begins at once gets the same lead as the rest, or the two would not line up.
+    padded = np.pad(samples, ((_LEAD, 0), (0, 0)))
+    total = np.pad(np.cumsum((np.pad(heard, ((_LEAD, 0), (0, 0))) ** 2).mean(axis=1)), (1, 0))
+    power = (total[_LEAD:] - total[:-_LEAD]) / _LEAD
+    loud = power.max() * 10 ** (_BEGINS_AT / 10)
+    return np.asarray(padded[int(np.argmax(power > max(loud, _ABOVE_NOISE * noise))) :])
 
 
 def _power_at(samples: Samples, window: int, moments: Vector) -> Vector:

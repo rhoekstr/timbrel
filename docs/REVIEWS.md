@@ -1042,3 +1042,20 @@ A fade of 0 takes 5 milliseconds, so it does not click. The largest step there w
 Rendering takes about three quarters of the time. Two processes make a search 1.5 times faster, and four 2.9 times.
 
 Left alone: a loud click before a note counts as its beginning. The guide says to cut it away. Not checked: how a fitted instrument sounds.
+
+## Noise behind recordings, December 29, 2026
+
+Taking the noise off a recording was tried first, and left marks that counted as part of the sound. So the same kind of noise goes under each sound that is tried. One reviewer tried odd input, other kinds of noise, the guide and the speed.
+
+| Found | Fixed |
+| --- | --- |
+| A hum came back as broad noise, 3.7 decibels too loud | It is learned in finer steps, and comes back within 1 decibel. It still swells a little, where a real one is steady |
+| A negative length, or a stretch that was all note, was taken as noise | Both are refused |
+| A rumble that people hardly hear hid where a note begins | Only what people hear counts there |
+| Noise by itself passed for a recording now and then | The sound has to be a quarter of what is heard |
+| Noise that was the same in both ears had a pitch | It has none |
+| The same noise was made again for every try, which was up to 40% of the time | It is kept for the whole round |
+
+A test for the hum found one more: a note could be read two octaves too low, because the check for that ran only once.
+
+Not checked: a real recording with noise of its own.

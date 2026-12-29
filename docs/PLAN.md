@@ -278,7 +278,7 @@ The PRD cleans and separates first. This turns it around: the steps before are w
 | 3.1 Fit a sound that goes on and on, such as wind | It finds numbers that were changed on purpose, and comes closer to recordings that it has not heard. Done: see [recordings](RECORDINGS.md) |
 | 3.2 Retune our own sounds where that helps | Closer to recordings that were left out, and Robert agrees by ear. Done for wind and fire, but for his ears. Rain and streams need new parts first |
 | 3.3 Fit an instrument to a recorded note | Its pitch, how it begins and how it dies away come out right for notes from an instrument of ours, and close for real ones. Done: on real notes that they had not heard, five of six came closer, three of them clearly. See [recordings](RECORDINGS.md) |
-| 3.4 Clean: take off steady noise behind it | A sound with noise added on purpose fits as well as without |
+| 3.4 Clean: take off steady noise behind it | A sound with noise added on purpose fits as well as without. Partly done: five of six sounds learned through noise that would have spoiled most of them, but not as well as from clean ones. See [recordings](RECORDINGS.md) |
 | 3.5 Separate: one stream for each instrument | Two of our instruments, mixed, come apart. If real mixes disappoint, stop here and say so |
 | **Listen 6** | **Robert says keep, change or drop for what came from recordings** |
 

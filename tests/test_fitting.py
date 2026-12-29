@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from timbrel import BUILT_IN_SOUNDS, Audio, Engine
 from timbrel.fitting import Note, Recording, SoundFile, fit
-from timbrel.recordings import Samples, Stretch, Stroke, describe, loudness, pitch
+from timbrel.recordings import Noise, Samples, Stretch, Stroke, describe, loudness, pitch
 
 HUM = json.dumps(
     {
@@ -195,3 +195,44 @@ def test_tables_are_tuned_too() -> None:
     bell = BUILT_IN_SOUNDS["bell"]
     assert 4.17 in SoundFile(bell).numbers
     assert 4.17 not in SoundFile(bell, keep=["ratios"]).numbers
+
+
+def test_noise_behind_a_recording_does_not_count(tmp_path: Path) -> None:
+    import soundfile
+
+    file = SoundFile(BUILT_IN_SOUNDS["marimba"])
+    chance = np.random.default_rng(4)
+    changed = file.with_factors(np.exp(chance.normal(0, 0.3, len(file.numbers))))
+    heard = note_of("marimba", 262)
+    hiss = chance.normal(size=(48_000 + len(heard), 2)) * np.sqrt((heard**2).mean() / 10)
+    hiss[48_000:] += heard
+    soundfile.write(tmp_path / "a.wav", hiss, 48_000, subtype="FLOAT")
+    noisy = Note.open(tmp_path / "a.wav", held=1.2, seconds=1.9, noise=(0, 0.9))
+    assert noisy.hertz == pytest.approx(262, rel=0.005)
+    # The right one is found to be right, though it has no noise.
+    assert fit(BUILT_IN_SOUNDS["marimba"], [noisy], rounds=1).before < 1.5
+    plain = Note(noisy.samples, 262, held=1.2)
+    assert fit(BUILT_IN_SOUNDS["marimba"], [plain], rounds=1).before > 5
+    fitted = fit(changed, [noisy], rounds=12)
+    assert fitted.after < 0.7 * fitted.before
+    for where in [(0, 0.1), (0, -1), (-1, 1), (math.nan, 1), (0, math.inf)]:
+        with pytest.raises(ValueError, match="noise is where it starts"):
+            Note.open(tmp_path / "a.wav", noise=where)
+    only = Note(hiss[:48_000], 262, noise=Noise.of(hiss[:48_000]))
+    with pytest.raises(ValueError, match="hardly louder"):
+        fit(changed, [only])
+
+
+def test_a_hum_and_a_rumble_are_known_too() -> None:
+    heard = note_of("marimba", 262)
+    seconds = np.arange(48_000 + len(heard))[:, None] / 48_000
+    for hertz, softer in ((60, 2), (30, 2)):
+        tone = np.repeat(np.sin(2 * np.pi * hertz * seconds), 2, axis=1)
+        tone *= 10 ** ((loudness(heard) - loudness(tone)) / 20) / softer
+        recording = tone.copy()
+        recording[48_000:] += heard
+        noise = Noise.of(tone[:43_000])
+        assert 10 * math.log10(noise.power) == pytest.approx(loudness(tone), abs=1)
+        note = Note(recording, 262, held=1.2, noise=noise)
+        assert abs(len(note.samples) - len(heard)) < 480
+        assert pitch(note.samples, noise) == pytest.approx(262, rel=0.005)

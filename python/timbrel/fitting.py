@@ -22,7 +22,7 @@ import itertools
 import json
 import math
 import re
-from collections.abc import Callable, Collection, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
 from typing import Any
@@ -30,7 +30,7 @@ from typing import Any
 import numpy as np
 
 from timbrel.engine import Engine
-from timbrel.recordings import Note, Recording, Trial, Vector, loudness
+from timbrel.recordings import Noise, Note, Recording, Trial, Vector, loudness, with_power
 
 __all__ = ["Fitted", "Note", "Recording", "SoundFile", "fit"]
 
@@ -164,18 +164,40 @@ _Try = tuple[str, str, tuple[dict[str, float], ...], int]
 
 
 @dataclass(frozen=True)
+class _Target:
+    """What a sound should come close to."""
+
+    trial: Trial
+    description: Vector
+    noise: Noise | None
+    # The power of the recording without that noise.
+    power: float
+
+    @classmethod
+    def of(cls, it: Recording | Note) -> _Target:
+        power = it.noise.rest_of(it.samples) if it.noise else 0
+        return cls(it.trial, it.trial.describe(it.samples), it.noise, power)
+
+    def distance_to(self, sound: str, name: str, settings: Mapping[str, float], seed: int) -> float:
+        heard = self.trial.render(sound, name, settings, seed)
+        if self.noise:
+            heard = self.trial.heard_through(with_power(heard, self.power), self.noise.power)
+            heard = self.noise.under(heard, seed)
+        return self.trial.distance(self.trial.describe(heard), self.description)
+
+
+@dataclass(frozen=True)
 class _Judge:
     """Says how far a sound is from the recordings."""
 
-    # How to try a sound against each recording, and what the recording is like.
-    targets: tuple[tuple[Trial, Vector], ...]
+    targets: tuple[_Target, ...]
 
     def __call__(self, attempt: _Try) -> float:
         sound, name, all_settings, seed = attempt
         try:
             distances = [
-                trial.distance(trial.describe(trial.render(sound, name, settings, seed)), target)
-                for (trial, target), settings in zip(self.targets, all_settings, strict=True)
+                target.distance_to(sound, name, settings, seed)
+                for target, settings in zip(self.targets, all_settings, strict=True)
             ]
         except ValueError:
             return math.inf
@@ -221,7 +243,7 @@ def fit(
             raise ValueError(f"{file.name} makes no sound by itself, as those that wait for notes")
     if not file.numbers:
         raise ValueError("its formulas have no numbers to change")
-    judge = _Judge(tuple((it.trial, it.trial.describe(it.samples)) for it in recordings))
+    judge = _Judge(tuple(_Target.of(it) for it in recordings))
     dials = [
         (index, name, file.range_of(name), float(value))
         for index, recording in enumerate(recordings)
@@ -292,9 +314,9 @@ def fit(
     fitted, _, settings, _ = attempt(mean, seed)
     louder = np.mean(
         [
-            loudness(trial.render(sound, file.name, now, seed))
-            - loudness(trial.render(fitted, file.name, now, seed))
-            for now, (trial, _) in zip(settings, judge.targets, strict=True)
+            loudness(it.trial.render(sound, file.name, now, seed))
+            - loudness(it.trial.render(fitted, file.name, now, seed))
+            for now, it in zip(settings, recordings, strict=True)
         ]
     )
     fitted = scaled(fitted, 10 ** (float(louder) / 20))

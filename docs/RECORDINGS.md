@@ -31,6 +31,29 @@ fitted = fit(BUILT_IN_SOUNDS["marimba"], notes)
 
 `Note.open` finds the pitch, and leaves out the silence before the note. Cut away clicks and breaths before it yourself. A bell has no clear pitch, and an organ often sounds an octave lower as well, and drums play another drum for each pitch, so give those as `hertz`. `held` is how long it was held, and `force` how hard it was played.
 
+## Noise behind a recording
+
+Hiss, a hum or a fan would be learned as part of the sound. Say where it can be heard by itself, as the second where that starts and how many seconds it lasts:
+
+```python
+note = Note.open("middle.wav", held=1.5, noise=(0, 0.9))
+```
+
+`Recording.open` takes `noise` as well. It has to be in the same file, 0.3 to 60 seconds long, and steady. If the noise is most of what is heard, the recording is refused.
+
+Nothing is taken off the recording, because that leaves marks, and what the noise covers would still be missing. Instead, the same kind of noise goes under each sound that is tried, so that both have it. Six sounds had their numbers changed at random, and learned from their own recordings with hiss 10 decibels softer than the sound, in 15 rounds. Then they were compared with clean ones that they had not heard:
+
+| | Changed | Noise ignored | Noise known |
+| --- | --- | --- | --- |
+| Rain | 2.6 | 0.5 | 0.4 |
+| Fire | 1.9 | 3.0 | 1.1 |
+| Stream | 2.8 | 2.3 | 1.9 |
+| Marimba | 4.0 | 6.7 | 1.2 |
+| Guitar | 4.3 | 4.2 | 1.5 |
+| Flute | 2.4 | 5.5 | 3.0 |
+
+So this helps a lot, but a cleaner recording is better still. The flute came out worse than it went in.
+
 ## What works
 
 - **A recording suits what goes on and on,** such as rain, wind, water, fire or a machine. A note suits one note of an instrument. Neither can copy a tune or a voice.
