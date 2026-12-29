@@ -299,6 +299,15 @@ Robert asked for this on December 28, for when phase 3 works.
 
 Live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
 
+### Songs from sheet music
+
+Robert asked for this on December 29. Give it scans or photos of sheet music, one page or a whole set, and get a song that Timbrel can play.
+
+- **A set can have many parts.** It has to tell which page belongs to which instrument, and line the parts up into one song. A score with all the instruments on one page has to work too.
+- **It ends in what is there already.** Timbrel reads MusicXML and has a format for songs, so the new part is only from picture to notes. That part is a tool of its own, and the engine stays as it is.
+- **First, a short trial:** see how well free programs that read sheet music do on ten public domain pages, before writing one.
+- **It says what it is unsure of,** by page and bar, so that someone can correct it. No such reader is always right, and handwriting is harder than print.
+
 ## Main risks
 
 | Risk | What this plan does about it |
