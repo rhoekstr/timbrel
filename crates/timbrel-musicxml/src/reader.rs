@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::rc::Rc;
 
 use roxmltree::{Document, Node, ParsingOptions};
 use timbrel_notes::{
@@ -19,6 +20,15 @@ use crate::{TICKS, beats};
 
 /// More than in any score. A few signs can ask for a great many repeats.
 const MOST_MEASURES: usize = 20_000;
+
+/// How often a repeat with brackets can go around.
+const MOST_ROUNDS: usize = 100;
+
+/// Each part plays on a layer of its own, and no engine has more of those.
+const MOST_PARTS: usize = 64;
+
+/// How many letters there can be in a word, or in the name of a voice or a slur.
+const LONGEST_NAME: usize = 200;
 
 const MOST_TICKS: i64 = LONGEST_IN_BEATS as i64 * TICKS;
 
@@ -96,6 +106,10 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
     if xml.starts_with("PK") {
         return fail("this is a compressed file. Save it as uncompressed MusicXML");
     }
+    // A few of these can stand for gigabytes, and no sheet music needs them.
+    if xml.contains("<!ENTITY") {
+        return fail("it defines entities, which are not read. Save it again from a music program");
+    }
     // Every such file names its type at the top, which counts as a DTD.
     let options = ParsingOptions { allow_dtd: true, ..ParsingOptions::default() };
     let document = Document::parse_with_options(xml.trim_start_matches('\u{feff}'), options)
@@ -110,9 +124,13 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
     }
 
     let mut left_out = LeftOut::default();
-    let mut parts: Vec<Vec<Measure>> = children(score, "part")
+    if children(score, "part").nth(MOST_PARTS).is_some() {
+        return fail("it has more than 64 parts");
+    }
+    let drums = drums_of(score);
+    let parts: Vec<Vec<Measure>> = children(score, "part")
         .enumerate()
-        .map(|(index, part)| PartReader::new(index, &mut left_out).read(part))
+        .map(|(index, part)| PartReader::new(index, &drums, &mut left_out).read(part))
         .collect();
 
     // A measure is as long as its longest part.
@@ -128,22 +146,30 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
             endings.clone_from(&measure.signs.endings);
         }
     }
-    let order = unfold(&signs, MOST_MEASURES);
+    let too_long = "with its repeats, it is longer than a song can be, which is 100,000 notes and \
+                    marks, 100,000 beats or 20,000 measures";
+    let order = unfold(&signs, MOST_MEASURES + 1);
+    if order.len() > MOST_MEASURES {
+        return fail(too_long);
+    }
 
     let mut tempos = Vec::new();
     let mut played = Vec::new();
-    let mut note_count = 0;
-    for (index, measures) in parts.iter_mut().enumerate() {
+    let mut count = 0;
+    let end: i64 = order.iter().map(|which| lengths[*which]).fold(0, i64::saturating_add);
+    if end > MOST_TICKS {
+        return fail(too_long);
+    }
+    for (index, measures) in parts.iter().enumerate() {
         let (mut notes, mut marks, mut accents) = (Vec::new(), Vec::new(), BTreeSet::new());
-        measures.resize(count, Measure::default());
         let mut start = 0;
         for &which in &order {
-            let measure = &measures[which];
-            note_count += measure.notes.len();
-            if note_count > MOST_NOTES || start + lengths[which] > MOST_TICKS {
-                return fail(
-                    "with its repeats, it is longer than the 100,000 notes or beats of a song",
-                );
+            // Some parts are over before others.
+            let Some(measure) = measures.get(which) else { break };
+            let marks_count = measure.loudness.len() + measure.accents.len() + measure.tempos.len();
+            count += measure.notes.len() + marks_count;
+            if count > MOST_NOTES {
+                return fail(too_long);
             }
             notes.extend(
                 measure
@@ -176,6 +202,7 @@ pub fn read(xml: &str) -> Result<ReadScore, ReadError> {
         left_out.remark("who wrote it, and what else is printed around the music".into());
     }
 
+    tempos.retain(|(at, _)| *at < end);
     let (tempo, tempo_changes) = tempos_of(tempos, &mut left_out);
     let title = ["work", "movement-title"].iter().find_map(|name| child(score, name));
     let title = title.map(|title| text_of(child(title, "work-title").unwrap_or(title)));
@@ -276,8 +303,10 @@ fn song_notes(
     marks.sort_by_key(|mark| mark.at);
     written.sort_by(|one, other| (&one.voice, one.start).cmp(&(&other.voice, other.start)));
 
-    // Slurs that have begun, each with its voice. A note is slurred if one goes on after it.
-    let mut open: BTreeSet<(String, String)> = BTreeSet::new();
+    // Slurs that have begun, each with its voices, and how many each voice is under. A note is
+    // slurred if one goes on after it.
+    let mut open: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut slurs_over: BTreeMap<String, usize> = BTreeMap::new();
     let mut slurred: Vec<(Written, bool)> = Vec::new();
     let mut index = 0;
     while index < written.len() {
@@ -290,25 +319,36 @@ fn song_notes(
         let chord = &written[index..index + chord];
         for (number, starts) in chord.iter().flat_map(|note| &note.slurs) {
             if !starts {
-                open.retain(|(other, _)| other != number);
+                for voice in open.remove(number).unwrap_or_default() {
+                    slurs_over.entry(voice).and_modify(|count| *count -= 1);
+                }
             }
         }
         for note in chord {
             for (number, _) in note.slurs.iter().filter(|(_, starts)| *starts) {
-                open.insert((number.clone(), note.voice.clone()));
+                if open.entry(number.clone()).or_default().insert(note.voice.clone()) {
+                    *slurs_over.entry(note.voice.clone()).or_default() += 1;
+                }
             }
         }
-        let is_slurred = open.iter().any(|(_, voice)| *voice == first.voice);
+        let is_slurred = slurs_over.get(&first.voice).is_some_and(|count| *count > 0);
         slurred.extend(chord.iter().map(|note| (note.clone(), is_slurred)));
         index += chord.len();
     }
 
+    // The marks for each voice, and those for all, by their number in the order of time.
+    let mut marks_for: BTreeMap<Option<&str>, Vec<usize>> = BTreeMap::new();
+    for (number, mark) in marks.iter().enumerate() {
+        marks_for.entry(mark.voice.as_deref()).or_default().push(number);
+    }
     let loudness_at = |note: &Written| {
-        let before = marks.iter().take_while(|mark| mark.at <= note.start);
-        before
-            .filter(|mark| mark.voice.as_ref().is_none_or(|voice| *voice == note.voice))
-            .last()
-            .map_or(Loudness::Mf, |mark| mark.what)
+        let last = |voice: Option<&str>| {
+            let numbers = marks_for.get(&voice)?;
+            let before = numbers.partition_point(|number| marks[*number].at <= note.start);
+            numbers[..before].last().copied()
+        };
+        let number = last(None).max(last(Some(&note.voice)));
+        number.map_or(Loudness::Mf, |number| marks[number].what)
     };
 
     let mut notes: Vec<Note> = Vec::new();
@@ -386,6 +426,18 @@ fn joined(mut notes: Vec<(Written, bool)>) -> Vec<(Written, bool)> {
     notes
 }
 
+/// The MIDI number of each instrument that has one, for drums.
+fn drums_of(score: Node<'_, '_>) -> BTreeMap<String, usize> {
+    let listed = child(score, "part-list").into_iter().flat_map(|list| list.descendants());
+    let instruments = listed.filter(|node| node.has_tag_name("midi-instrument"));
+    instruments
+        .filter_map(|instrument| {
+            let key = child(instrument, "midi-unpitched").and_then(number_in)?;
+            Some((instrument.attribute("id")?.to_owned(), key as usize))
+        })
+        .collect()
+}
+
 /// Reads the measures of one part, as they are written.
 struct PartReader<'a> {
     index: usize,
@@ -395,33 +447,26 @@ struct PartReader<'a> {
     /// How many letters and how many half steps higher it sounds than it is written.
     transposed: (i32, f64),
     /// The MIDI number of each instrument that has one, for drums.
-    drums: BTreeMap<String, usize>,
+    drums: &'a BTreeMap<String, usize>,
     /// The bracket that goes on into the next measure.
-    endings: Option<Vec<usize>>,
+    endings: Option<Rc<BTreeSet<usize>>>,
     measure: String,
 }
 
 impl<'a> PartReader<'a> {
-    fn new(index: usize, left_out: &'a mut LeftOut) -> Self {
+    fn new(index: usize, drums: &'a BTreeMap<String, usize>, left_out: &'a mut LeftOut) -> Self {
         Self {
             index,
             left_out,
             divisions: 1.0,
             transposed: (0, 0.0),
-            drums: BTreeMap::new(),
+            drums,
             endings: None,
             measure: String::new(),
         }
     }
 
     fn read(mut self, part: Node<'_, '_>) -> Vec<Measure> {
-        let instruments = part.document().root_element().descendants();
-        for instrument in instruments.filter(|node| node.has_tag_name("midi-instrument")) {
-            let key = child(instrument, "midi-unpitched").and_then(number_in);
-            if let (Some(id), Some(key)) = (instrument.attribute("id"), key) {
-                self.drums.insert(id.into(), key as usize);
-            }
-        }
         children(part, "measure").map(|measure| self.read_measure(measure)).collect()
     }
 
@@ -445,7 +490,13 @@ impl<'a> PartReader<'a> {
                 "note" => {
                     let is_chord = child(item, "chord").is_some();
                     let start = if is_chord { before } else { now };
-                    if let Some(note) = self.read_note(item, start, &mut measure) {
+                    if let Some(mut note) = self.read_note(item, start, &mut measure) {
+                        let has_word = |other: &Written| !other.word.is_empty();
+                        if is_chord && has_word(&note) && measure.notes.last().is_some_and(has_word)
+                        {
+                            self.skip("a second word on a chord");
+                            note.word.clear();
+                        }
                         measure.notes.push(note);
                     }
                     let is_silent = child(item, "grace").is_some();
@@ -484,6 +535,12 @@ impl<'a> PartReader<'a> {
     fn read_attributes(&mut self, node: Node<'_, '_>) {
         let divisions = child(node, "divisions").and_then(number_in);
         self.divisions = divisions.filter(|divisions| *divisions > 0.0).unwrap_or(self.divisions);
+        for style in children(node, "measure-style").flat_map(elements) {
+            let is_repeat = ["measure-repeat", "beat-repeat"].contains(&style.tag_name().name());
+            if is_repeat && style.attribute("type") == Some("start") {
+                self.skip("a sign to play the same again");
+            }
+        }
         if let Some(transpose) = child(node, "transpose") {
             let number = |name| child(transpose, name).and_then(number_in).unwrap_or(0.0);
             let octaves = number("octave-change").clamp(-9.0, 9.0);
@@ -503,7 +560,8 @@ impl<'a> PartReader<'a> {
         {
             let numbers = ending.attribute("number").unwrap_or("1");
             let numbers = numbers.split([',', ' ']).filter_map(|number| number.trim().parse().ok());
-            self.endings = Some(numbers.collect());
+            let numbers = numbers.filter(|number| (1..=MOST_ROUNDS).contains(number));
+            self.endings = Some(Rc::new(numbers.collect()));
         }
         if let Some(repeat) = child(node, "repeat") {
             if repeat.attribute("direction") == Some("forward") {
@@ -527,7 +585,7 @@ impl<'a> PartReader<'a> {
         let offset = child(node, "offset").and_then(number_in).unwrap_or(0.0);
         let offset = (offset / self.divisions * TICKS as f64).clamp(-1e15, 1e15) as i64;
         let at = (now + offset).max(0);
-        let voice = child(node, "voice").map(text_of);
+        let voice = child(node, "voice").map(|voice| shortened(&text_of(voice)));
         let sound = child(node, "sound");
         let has_tempo = sound.is_some_and(|sound| sound.attribute("tempo").is_some());
         if let Some(sound) = sound {
@@ -568,6 +626,27 @@ impl<'a> PartReader<'a> {
         let jumps = ["dacapo", "dalsegno", "tocoda", "fine"];
         if jumps.iter().any(|name| node.has_attribute(*name)) {
             self.skip("a jump to a segno or a coda");
+        }
+        if node.has_attribute("forward-repeat") {
+            self.skip("a repeat without its sign");
+        }
+        if ["damper-pedal", "soft-pedal", "sostenuto-pedal"]
+            .iter()
+            .any(|it| node.has_attribute(*it))
+        {
+            self.skip("a pedal");
+        }
+        for (name, what) in [
+            ("swing", "swing"),
+            ("instrument-change", "a change of instrument"),
+            ("midi-instrument", "a change of instrument"),
+        ] {
+            if child(node, name).is_some() {
+                self.skip(what);
+            }
+        }
+        if node.has_attribute("pizzicato") {
+            self.skip("plucked strings");
         }
     }
 
@@ -627,7 +706,8 @@ impl<'a> PartReader<'a> {
             self.skip("a cue note");
             return None;
         }
-        let voice = child(node, "voice").map(text_of).unwrap_or_default();
+        let voice =
+            child(node, "voice").map(|voice| shortened(&text_of(voice))).unwrap_or_default();
         let mut note = Written {
             start,
             length: self.ticks(node),
@@ -645,6 +725,9 @@ impl<'a> PartReader<'a> {
             self.read_notation(notation, &mut note, measure);
         }
         if child(node, "rest").is_some() {
+            if child(node, "lyric").is_some() {
+                self.skip("a word on a rest");
+            }
             return None;
         }
         note.pitch = self.pitch_of(node)?;
@@ -668,7 +751,14 @@ impl<'a> PartReader<'a> {
                 children(lyric, "syllabic").last().map(text_of).as_deref(),
                 Some("begin" | "middle")
             );
-            note.word = words.join(" ") + if goes_on { "-" } else { "" };
+            let word = words.join(" ");
+            note.word = shortened(&word);
+            if note.word.len() < word.len() {
+                self.skip("the end of a very long word");
+            }
+            if goes_on {
+                note.word.push('-');
+            }
         }
         Some(note)
     }
@@ -702,7 +792,7 @@ impl<'a> PartReader<'a> {
     fn read_notation(&mut self, node: Node<'_, '_>, note: &mut Written, measure: &mut Measure) {
         match node.tag_name().name() {
             "slur" => {
-                let number = node.attribute("number").unwrap_or("1").to_owned();
+                let number = shortened(node.attribute("number").unwrap_or("1"));
                 match node.attribute("type") {
                     Some("start") => note.slurs.push((number, true)),
                     Some("stop") => note.slurs.push((number, false)),
@@ -731,6 +821,11 @@ impl<'a> PartReader<'a> {
             other => self.skip(&with_article(other)),
         }
     }
+}
+
+/// The first letters of a text, because it can come again with each repeat.
+fn shortened(text: &str) -> String {
+    text.chars().take(LONGEST_NAME).collect()
 }
 
 /// Such as `a trill mark`, from the name of an element.

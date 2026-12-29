@@ -14,6 +14,9 @@ use crate::tones::Tone;
 /// exact. For the sake of older programs, the format asks for no more than 16,383.
 const DIVISIONS: i64 = 8_400;
 
+/// Programs that read such files stop far below this.
+const MOST_VOICES: usize = 64;
+
 const MEASURE: i64 = 4 * DIVISIONS;
 
 /// A song as sheet music.
@@ -226,6 +229,10 @@ fn voices_of<'a>(index: usize, part: &'a Part, left_out: &mut LeftOut) -> Vec<Ve
             true => last,
             false => voices.iter().position(is_free).unwrap_or(voices.len()),
         };
+        if voice == MOST_VOICES {
+            left_out.add("a note under 64 others", || format!("part {}", index + 1));
+            continue;
+        }
         if voice == voices.len() {
             voices.push(Vec::new());
         }
@@ -284,6 +291,11 @@ fn write_part(xml: &mut String, index: usize, part: &Part, song: &Song, left_out
             );
         }
         for (voice, (chords, (next, loudness))) in voices.iter().zip(&mut places).enumerate() {
+            // The first voice fills every measure. The others come and go.
+            let has_none = chords.get(*next).is_none_or(|chord| chord.start >= start + MEASURE);
+            if voice > 0 && has_none {
+                continue;
+            }
             move_to(xml, &mut now, start);
             // One that began in an earlier measure can go on into this one.
             while let Some(chord) = chords.get(*next).filter(|chord| chord.start < start + MEASURE)

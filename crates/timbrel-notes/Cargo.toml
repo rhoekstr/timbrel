@@ -9,7 +9,8 @@ repository.workspace = true
 
 [dependencies]
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.145"
+# Otherwise a number that is saved and read again can come out a hair different.
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
 timbrel.workspace = true
 
 [dev-dependencies]

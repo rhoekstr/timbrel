@@ -289,3 +289,66 @@ fn nothing_in_a_file_can_hold_it_up() {
     let bomb = r#"<!DOCTYPE a [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;"><!ENTITY e "&d;&d;&d;&d;&d;&d;&d;&d;"><!ENTITY f "&e;&e;&e;&e;&e;&e;&e;&e;"><!ENTITY g "&f;&f;&f;&f;&f;&f;&f;&f;">]><a>&g;&g;&g;&g;&g;&g;&g;&g;</a>"#;
     assert!(read(bomb).is_err());
 }
+
+/// A score of one part from its measures.
+fn score_of(measures: &str) -> String {
+    format!(
+        "<score-partwise><part-list><score-part id=\"P1\"><part-name>piano</part-name>\
+         </score-part></part-list><part id=\"P1\">{measures}</part></score-partwise>"
+    )
+}
+
+const NOTE: &str = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>\
+                    <lyric><text>la</text></lyric></note>";
+
+const AGAIN: &str = "<barline><repeat direction=\"backward\" times=\"100000\"/></barline>";
+
+#[test]
+fn a_small_file_cannot_ask_for_a_huge_song() {
+    let marks = "<direction><direction-type><dynamics><p/></dynamics></direction-type></direction>";
+    let measure = format!("<measure>{NOTE}{}{AGAIN}</measure>", marks.repeat(1_000));
+    let brackets = format!(
+        "<measure><barline><ending type=\"start\" number=\"{}\"/></barline></measure>{}",
+        "9,".repeat(10_000),
+        "<measure/>".repeat(20_001),
+    );
+    let parts = format!("<score-partwise>{}</score-partwise>", "<part/>".repeat(65));
+    let entity = "<!DOCTYPE s [<!ENTITY a \"b\">]><score-partwise/>";
+    for (file, why) in [
+        (score_of(&measure), "longer than a song can be"),
+        (score_of(&brackets), "there are no notes to play"),
+        (parts, "more than 64 parts"),
+        (entity.into(), "entities"),
+    ] {
+        let error = read(&file).unwrap_err().to_string();
+        assert!(error.contains(why), "{error}");
+    }
+
+    // Words come again with every repeat.
+    let long = NOTE.replace("la", &"a".repeat(100_000));
+    let sheet = read(&score_of(&format!("<measure>{long}</measure>"))).unwrap();
+    assert_eq!(sheet.song.parts[0].notes[0].word.len(), 200);
+    assert!(sheet.left_out.iter().any(|line| line.ends_with("the end of a very long word")));
+}
+
+#[test]
+fn numbers_out_of_all_bounds_do_no_harm() {
+    let deep = NOTE.replace(">4<", ">-3000000000<");
+    let far = "<direction><offset>100000000</offset><sound tempo=\"90\"/></direction>";
+    let sheet = read(&score_of(&format!("<measure>{far}{deep}{NOTE}</measure>"))).unwrap();
+    assert_eq!(sheet.song.parts[0].notes.iter().filter(|note| !note.is_rest()).count(), 1);
+    assert!(sheet.song.tempo_changes.is_empty());
+}
+
+#[test]
+fn a_song_with_much_at_once_makes_a_short_sheet() {
+    let mut song: Song = SONGS[0].parse().unwrap();
+    song.parts.truncate(1);
+    let mut note = song.parts[0].notes[0].clone();
+    note.at = Some(0.0);
+    song.parts[0].notes = vec![note.clone(); 2_000];
+    song.parts[0].notes.push(timbrel_notes::Note { at: Some(20_000.0), ..note });
+    let sheet = write(&song).unwrap();
+    assert!(sheet.xml.len() < 1_000_000, "{} bytes", sheet.xml.len());
+    assert!(sheet.left_out.iter().any(|line| line.contains("a note under 64 others")));
+}

@@ -17,7 +17,11 @@ pub(crate) struct Tone {
 impl Tone {
     pub(crate) fn new(letter: &str, alter: f64, octave: i32) -> Option<Self> {
         let letter = LETTERS.iter().position(|(name, _)| letter == name.to_string())?;
-        (alter.abs() <= 12.0 && octave.abs() <= 12).then_some(Self { letter, alter, octave })
+        (alter.abs() <= 12.0 && (-12..=12).contains(&octave)).then_some(Self {
+            letter,
+            alter,
+            octave,
+        })
     }
 
     pub(crate) fn letter(self) -> char {

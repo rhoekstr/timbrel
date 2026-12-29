@@ -1,5 +1,8 @@
 //! Finds the order in which measures are played.
 
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
 /// What a measure says about it.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Signs {
@@ -8,7 +11,7 @@ pub(crate) struct Signs {
     /// How often it is played up to here, if there is a repeat sign at its end.
     pub(crate) times: Option<usize>,
     /// Which times around it is played, if it is under a bracket.
-    pub(crate) endings: Option<Vec<usize>>,
+    pub(crate) endings: Option<Rc<BTreeSet<usize>>>,
 }
 
 /// The measures in the order in which they are played, `most` at the most.
@@ -63,8 +66,9 @@ mod tests {
             Signs {
                 starts_repeat: text.starts_with("|:"),
                 times: text.ends_with(":|").then_some(2),
-                endings: (!numbers.is_empty())
-                    .then(|| numbers.split(',').map(|number| number.parse().unwrap()).collect()),
+                endings: (!numbers.is_empty()).then(|| {
+                    Rc::new(numbers.split(',').map(|number| number.parse().unwrap()).collect())
+                }),
             }
         });
         unfold(&signs.collect::<Vec<_>>(), 100)

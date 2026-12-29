@@ -127,6 +127,8 @@ Save the score as uncompressed MusicXML in UTF-8, as most programs do. It ends i
 
 **Drums are written as drums:** each has its own line, and the number that other programs know it by.
 
+**A sheet can have up to 64 parts,** and 20,000 measures with its repeats. One part of a song can have 64 notes sound at once on a sheet, and `left_out` counts those beyond that.
+
 **A song has no measures and no key,** so a sheet that Timbrel writes has four beats to a measure, and its sharps and flats stand beside the notes.
 
 ## What to know
