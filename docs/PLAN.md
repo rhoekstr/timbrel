@@ -145,9 +145,9 @@ Formulas take longer to work out than plain Rust would, and Robert accepted that
 
 | Sound | Against the recordings |
 | --- | --- |
-| Wind | Too bright. Above 3,000 Hz it has 5 to 20 decibels more than any of the three, at every strength |
+| Wind | It was too bright. Above 3,000 Hz it had 5 to 20 decibels more than any of the three. Retuned in [phase 3](#phase-3-recordings) |
 | Rain, stream | The balance of low and high is close, mostly within 3 decibels. But both are too even. In real ones, a few single drops and splashes in ten seconds stand 20 to 30 decibels above the rest, and ours stop at about 18 |
-| Fire | The number of crackles can be matched. Real fires have more of a low roar, and their loudest cracks are sharper |
+| Fire | The number of crackles could be matched, but real fires had more of a low roar. Retuned in [phase 3](#phase-3-recordings) |
 | Crickets | One recorded cricket has four pulses a chirp, about 50 milliseconds apart, twice a second. One of ours does nearly the same |
 | Surf, fan | Close below 3,000 Hz. Ours are brighter above it than most of the recordings |
 
@@ -260,15 +260,32 @@ An app sends notes, and Timbrel plays them on an instrument. A whole song is pla
 | --- | --- |
 | 2.1 Notes reach a sound: a command, and a `note` list in the file | A tune sent as notes plays the same in Rust, Python and the browser, and so many notes at once cannot hold up the sound. Done: see [instruments](SOUNDS.md#instruments) |
 | 2.2 Twelve instruments: piano, electric piano, organ, guitar, bass, violin, flute, clarinet, bell, marimba, pad and drums | Each is a file, and has a box on the console with keys to play. Done |
-| **Listen 4** | **Robert says keep, change or drop for each** |
+| **Listen 4** | **Robert says keep, change or drop for each. Done on December 28: he keeps them all** |
 | 2.3 Songs: a file of notes in beats, with tempo, loudness, slurs and words | The same song file gives the same samples everywhere. Done: see [songs](SONGS.md). The console has a box for them |
 | 2.4 Expression: leaning into a phrase, slowing at the end, and the connected timing from phase 1b | It can be turned off and up. What the score asks for comes first. Done: see [expression](SONGS.md#expression) |
 | 2.5 MusicXML 4.0, read and written | Notes, ties, slurs, loudness and articulations survive a round trip. Anything that is left out is listed, never dropped in silence. Done, and tried with 48 scores from MuseScore: see [sheet music](SONGS.md#sheet-music) |
 | **Listen 5** | **Ten people hear a piece played flat and played with expression. Most prefer the second** |
 
+## Phase 3: recordings
+
+Someone gives Timbrel a recording, and gets a sound file that behaves like it. This runs in Python only, on their own computer. It keeps the sound and never the recording.
+
+The PRD cleans and separates first. This turns it around: the steps before are worth nothing until a sound can be fitted, and one clean sound is the easiest to test. Fitting is also most of what the [realism round](#later-a-realism-round) needs.
+
+| Step | Done when |
+| --- | --- |
+| 3.1 Fit a sound that goes on and on, such as wind | It finds numbers that were changed on purpose, and comes closer to recordings that it has not heard. Done: see [recordings](RECORDINGS.md) |
+| 3.2 Retune our own sounds where that helps | Closer to recordings that were left out, and Robert agrees by ear. Done for wind and fire, but for his ears. Rain and streams need new parts first |
+| 3.3 Fit an instrument to a recorded note | Its pitch, how it begins and how it dies away come out right for notes from an instrument of ours, and close for real ones |
+| 3.4 Clean: take off steady noise behind it | A sound with noise added on purpose fits as well as without |
+| 3.5 Separate: one stream for each instrument | Two of our instruments, mixed, come apart. If real mixes disappoint, stop here and say so |
+| **Listen 6** | **Robert says keep, change or drop for what came from recordings** |
+
+Good results can be expected from one instrument, fair ones from a few distinct ones, and poor ones from a finished pop song.
+
 ## Later phases
 
-Recordings, live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
+Live control, pictures and data, one voice, several voices, in the PRD's order. The C interface and the Swift version, which iPhone and Mac apps would need, are parked. Robert asked for that on December 27. The apps that will use them live elsewhere. Each gets its own short plan when it is next. Nothing for them is built early, with two exceptions that would be costly to add later: per-event seeds and commands stamped with a sample number.
 
 ## Main risks
 

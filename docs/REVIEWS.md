@@ -982,3 +982,31 @@ Two small models with nothing but a draft of this and the documents it links to 
 | The default of `loop` was missing | It is in the table |
 
 One try with each job shows where a reader can stumble, and not how often.
+
+## Sounds from recordings, December 28, 2026
+
+`fit` brings a sound closer to recordings, and wind and fire were retuned with it. One reviewer looked at all of it: hardening, code, documentation, speed and the two sounds. Tests that were already here found two of the problems.
+
+| Found | Fixed |
+| --- | --- |
+| The first comparison counted the rumble of wind on a microphone as much as the rustle of leaves, so sounds went dark | Pitches count as much as ears hear them |
+| Ten seconds cannot show gusts, so the search flattened them: from a swing of 11 decibels to 7. A test noticed | `keep` leaves lines alone. The gusts are as they were |
+| No recording of wind howls, and the search moved the howl up an octave | The howl is as it was |
+| Nine built-in sounds could not be fitted, because some of their numbers must be whole | Such numbers stay. A test moves the numbers of every sound at random |
+| Very small numbers were written as 1e-05, which formulas do not know, so good versions were thrown away | They are written out |
+| An instrument that waits for notes came back unchanged, as if it had worked | It is refused, with the reason |
+| A file with few samples a second would have made any sound dull | It is refused below 28,000 |
+| Wrong stretches, settings, rounds and channels ended in odd errors or were accepted, and a long recording took a gigabyte | Each is checked, and a stretch has 60 seconds at most |
+| The guide could be read as if the fitted settings measured the weather | It says that they do not |
+
+The search does what the published method, separable CMA-ES, says. Most of its time goes into rendering: 15 seconds of sound take about 45 milliseconds, and describing them 13. Four processes make it 2.9 times faster.
+
+### Left alone, and why
+
+| Suggestion | Reason |
+| --- | --- |
+| Use several processes unless told otherwise | On a Mac or Windows, that breaks any script without a main guard. The guide says how |
+| Compare shorter stretches first, and longer ones later | It would save up to 40 percent. **Look again** if fits take longer than people want to wait |
+| Stop one part of the search from growing while its steps are large | A small safeguard that made no difference here |
+
+Not checked: how the new wind and fire sound, and recordings made with a phone.

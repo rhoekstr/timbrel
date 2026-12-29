@@ -28,6 +28,7 @@ engine.render(seconds=30).save("night.wav")
 | Mix sounds, and fade them in and out | [`mix_nature_sounds.py`](examples/mix_nature_sounds.py) |
 | Play music | [`play_a_song.py`](examples/play_a_song.py), and [the song file](docs/SONGS.md), which can also come from sheet music |
 | Make a sound that is not there | [`make_a_new_sound.py`](examples/make_a_new_sound.py), and [the sound file](docs/SOUNDS.md) |
+| Bring a sound closer to a recording | [From recordings to sounds](docs/RECORDINGS.md) |
 | Check the result in numbers, if you cannot hear it | [`check_the_result.py`](examples/check_the_result.py) |
 
 [Try it in your browser](https://timbrel.awrylabs.com/), with a dial for every setting and the Python to match · [Every sound and its settings](docs/BUILT_IN.md) · [Scene files](docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](docs/LISTENING.md) · [The plan](docs/PLAN.md)

@@ -27,8 +27,12 @@ Repository = "https://github.com/rhoekstr/timbrel"
 Documentation = "https://github.com/rhoekstr/timbrel/tree/main/docs"
 Issues = "https://github.com/rhoekstr/timbrel/issues"
 
+[project.optional-dependencies]
+# For bringing sounds closer to recordings, which most people never do.
+recordings = ["numpy>=2", "soundfile>=0.13"]
+
 [dependency-groups]
-dev = ["mypy==1.18.2", "numpy==2.4.6", "pytest==8.4.2", "ruff==0.14.0"]
+dev = ["mypy==1.18.2", "numpy==2.4.6", "pytest==8.4.2", "ruff==0.14.0", "soundfile==0.13.1"]
 # For making the listening test. It reads recordings and writes MP3 files.
 listening = ["numpy==2.4.6", "soundfile==0.13.1"]
 
