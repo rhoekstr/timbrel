@@ -13,10 +13,10 @@ These play by themselves:
 | `rain` | `intensity` 0–1 (0.45), `distance` 0–1 (0.1) | -37 |
 | `crickets` | `count` 1–24 (6), `temperature` 10–35 (20) | -38 |
 | `brown_noise` | `brightness` 0–1 (0.3), `swell` 0–1 (0) | -25 |
-| `wind` | `strength` 0–1 (0.4), `gustiness` 0–1 (0.5) | -42 |
+| `wind` | `strength` 0–1 (0.4), `gustiness` 0–1 (0.5) | -37 |
 | `surf` | `size` 0–1 (0.5) | -38 |
 | `stream` | `flow` 0–1 (0.4) | -36 |
-| `fire` | `size` 0–1 (0.4), `crackle` 0–1 (0.5) | -44 |
+| `fire` | `size` 0–1 (0.4), `crackle` 0–1 (0.5) | -35 |
 | `fan` | `speed` 0–1 (0.4) | -34 |
 | `drone` | `warmth` 0–1 (0.6), `movement` 0–1 (0.4) | -26 |
 | `chimes` | `pace` 0–1 (0.4), `size` 0–1 (0.3) | -32 |

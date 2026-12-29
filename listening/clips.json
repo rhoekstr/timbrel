@@ -104,7 +104,7 @@
     "start": 100,
     "settings": {
       "strength": 1.0,
-      "gustiness": 0.5
+      "gustiness": 0.0
     }
   },
   {
@@ -117,8 +117,8 @@
     "sha256": "99c01be96dea5aa960175cad7ce7ac7f0d232a6d8a6fe9c03f88e3f73fb95146",
     "start": 100,
     "settings": {
-      "strength": 0.88,
-      "gustiness": 0.75
+      "strength": 1.0,
+      "gustiness": 0.2
     }
   },
   {
@@ -131,8 +131,8 @@
     "sha256": "64fe456de76c29144b10f6a25a3199e1cca3ef8800454af3ee286073a6646020",
     "start": 10,
     "settings": {
-      "strength": 0.88,
-      "gustiness": 0.25
+      "strength": 0.6,
+      "gustiness": 0.2
     }
   },
   {
@@ -223,8 +223,8 @@
     "sha256": "5c74ddab1fc42c6ca698d4cff598eca1a701b51e2887b5508e69ffa5530281e8",
     "start": 160,
     "settings": {
-      "size": 0.4,
-      "crackle": 1.0
+      "size": 1.0,
+      "crackle": 0.6
     }
   },
   {
@@ -237,8 +237,8 @@
     "sha256": "8df0e94fda0312e7de4f532e902f5388081fabdc62758abcf30b193c8c95e9c0",
     "start": 1,
     "settings": {
-      "size": 0.4,
-      "crackle": 0.8
+      "size": 0.6,
+      "crackle": 0.4
     }
   },
   {
@@ -251,8 +251,8 @@
     "sha256": "d9ef970f444a4e9ad776c9c41efd6f5f8dd83947024910b75cc935a1e7d5ed4f",
     "start": 30,
     "settings": {
-      "size": 0.2,
-      "crackle": 0.3
+      "size": 0.0,
+      "crackle": 0.15
     }
   },
   {

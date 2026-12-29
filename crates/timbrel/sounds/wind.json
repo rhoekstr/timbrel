@@ -47,20 +47,21 @@
     "gusty = 0.8 * gust - 0.27 + 0.1 * quick",
     "flow = max(1 + 0.1 * slow + 0.03 * quick + gustiness * gusty, 0.1)",
     "speed = (0.2 + 0.7 * strength) * flow",
-    "speeds = speed + 0.05 * pair(drift(0.35, flutter_left), drift(0.35, flutter_right))",
-    "roar_corner = 110 * exp2(2.4 * min(speeds, 1.6))",
-    "over = max(4.2 * (speeds - 1), -20)",
-    "roar_gain = 2.1 * exp2(if(over <= 0, over, over / (1 + 0.5 * over))) * exp2(-1.2 * speeds)",
-    "rustle_over = max(5.2 * (speeds - 1), -20)",
-    "rustle_gain = exp2(if(rustle_over <= 0, rustle_over, rustle_over / (1 + 0.5 * rustle_over)))"
+    "speeds = speed + 0.1 * pair(drift(0.41, flutter_left), drift(0.34, flutter_right))",
+    "roar_corner = 120 * exp2(2.2 * min(speeds, 2.1))",
+    "over = max(2.6 * (speeds - 1), -21)",
+    "roar_gain = 1.9 * exp2(if(over <= 0, over, over / (1 + 0.34 * over))) * exp2(-0.69 * speeds)",
+    "rustle_over = max(6.8 * (speeds - 1), -21)",
+    "rustle_gain = exp2(if(rustle_over <= 0, rustle_over, rustle_over / (1 + 0.67 * rustle_over)))"
   ],
   "play": [
     "air = noise()",
-    "deep = 0.894 * air + 0.447 * swap(air)",
+    "deep = 0.66 * air + 0.6 * swap(air)",
     "both = left(air) + right(air)",
-    "roar = band(deep, 35, roar_corner) * glide(roar_gain)",
-    "out = roar + band(grains(air), 450, 3500) * glide(rustle_gain)",
-    "out += howl"
+    "roar = band(deep, 26, roar_corner) * glide(roar_gain)",
+    "out = roar + band(grains(air), 360, 1500) * glide(rustle_gain)",
+    "out += howl",
+    "out = 1.1 * out"
   ],
   "voices": {
     "howl": {

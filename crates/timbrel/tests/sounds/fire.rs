@@ -32,8 +32,9 @@ fn it_crackles_in_clusters() {
     });
     let total = |seconds: &[usize]| seconds.iter().sum::<usize>();
     assert_eq!(total(&none), 0, "{none:?}");
-    // Nor a single pop, which is too deep to count as a crackle.
-    assert!(raw_peak(sound("fire", &[("size", 0.5), ("crackle", 0.0)]), 120) < 0.15);
+    // Nor a single pop, which is too deep to count as a crackle. The roar alone stays under 0.3,
+    // and pops reach 0.5.
+    assert!(raw_peak(sound("fire", &[("size", 0.5), ("crackle", 0.0)]), 120) < 0.35);
     assert!(total(&some) > 60 && total(&lots) > 2 * total(&some), "{some:?} {lots:?}");
     // If each came by itself, a second would vary by about the square root of the average.
     let average = total(&some) as f32 / some.len() as f32;

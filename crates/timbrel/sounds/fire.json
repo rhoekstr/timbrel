@@ -23,18 +23,18 @@
     "to_pop = 3 * updates"
   ],
   "update": [
-    "heat = 1 + 0.45 * drift(0.07, lick) + 0.35 * drift(1.7, breath)",
-    "flames_corner = (130 + 170 * size) * (0.6 + 0.4 * heat)",
-    "flames_gain = 0.4 * exp2(-1.9 * (1 - size)) * heat",
-    "hiss = 1 + 0.7 * pair(drift(0.8, hiss_left), drift(0.8, hiss_right))",
-    "hiss_gain = 0.05 * exp2(-1.4 * (1 - size)) * hiss * heat",
-    "unrest = unrest * (1 - 1 / (0.18 * updates))",
+    "heat = 1 + 0.23 * drift(0.058, lick) + 0.15 * drift(1.9, breath)",
+    "flames_corner = (52 + 140 * size) * (0.42 + 0.4 * heat)",
+    "flames_gain = 0.67 * exp2(-0.73 * (1 - size)) * heat",
+    "hiss = 1 + 0.43 * pair(drift(1, hiss_left), drift(1.1, hiss_right))",
+    "hiss_gain = 0.031 * exp2(-1.1 * (1 - size)) * hiss * heat",
+    "unrest = unrest * (1 - 1 / (0.25 * updates))",
     "to_cluster = max(to_cluster - 1, 0)",
     {
       "when": "to_cluster == 0",
       "do": [
-        "to_cluster = whole(between(0.2, 1.8) * 1.8 * exp2(-2.5 * crackle) * updates)",
-        "strength = between(0.2, 1)",
+        "to_cluster = whole(between(0.29, 1.4) * 2.9 * exp2(-2.2 * crackle) * updates)",
+        "strength = between(0.17, 1)",
         "unrest = max(unrest, strength * strength)"
       ]
     },
@@ -42,21 +42,22 @@
     {
       "when": "to_pop == 0",
       "do": [
-        "to_pop = whole(between(0.3, 1.7) * 14 * exp2(-1.8 * crackle) * updates)",
+        "to_pop = whole(between(0.27, 2) * 10 * exp2(-1.5 * crackle) * updates)",
         "start snap(is_pop = 1) from stream()",
         "unrest = 1"
       ]
     },
-    "snap_chance = crackle * (5 + 14 * crackle + 400 * unrest * unrest) / samples"
+    "snap_chance = crackle * (6.4 + 17 * crackle + 400 * unrest * unrest) / samples"
   ],
   "often": { "chance": "snap_chance", "do": ["start snap(is_pop = 0) from stream()"] },
   "play": [
     "burning = noise(air)",
-    "deep = 0.894 * burning + 0.447 * swap(burning)",
-    "flames = smooth(smooth(deep, flames_corner), 6 * flames_corner)",
-    "flutter = (flames - smooth(flames, 40)) * glide(flames_gain)",
-    "out = flutter + band(burning, 1800, 6500) * glide(hiss_gain)",
-    "out += snap"
+    "deep = 1.1 * burning + 1.5 * swap(burning)",
+    "flames = smooth(smooth(deep, flames_corner), 3 * flames_corner)",
+    "flutter = (flames - smooth(flames, 30)) * glide(flames_gain)",
+    "out = flutter + band(burning, 1500, 4200) * glide(hiss_gain)",
+    "out += snap",
+    "out = 1.2 * out"
   ],
   "voices": {
     "snap": {
@@ -72,25 +73,25 @@
         {
           "when": "is_pop",
           "do": [
-            "loudness = between(0.2, 0.42)",
-            "hertz = 380 * exp2(between(0, 1.4))",
-            "ring_seconds = between(0.001, 0.0025)",
-            "splash = between(2, 4)",
-            "splash_seconds = between(0.004, 0.012)",
-            "direction = between(0.3, 0.7)"
+            "loudness = between(0.25, 0.34)",
+            "hertz = 380 * exp2(between(0, 1.8))",
+            "ring_seconds = between(0.001, 0.0022)",
+            "splash = between(2, 4.8)",
+            "splash_seconds = between(0.0047, 0.0096)",
+            "direction = between(0.28, 0.75)"
           ],
           "else": [
-            "loudness = 0.45 * 0.08 / between(0.08, 1)",
-            "hertz = 1300 * exp2(between(0, 2.9))",
-            "ring_seconds = 0.0002 * exp2(between(0, 2))",
-            "splash = between(2, 6)",
-            "splash_seconds = 0.0004 * exp2(between(0, 3))",
-            "direction = between(0.2, 0.8)"
+            "loudness = 0.38 * 0.073 / between(0.085, 1)",
+            "hertz = 1100 * exp2(between(0, 3.4))",
+            "ring_seconds = 0.00013 * exp2(between(0, 2))",
+            "splash = between(2, 5.8)",
+            "splash_seconds = 0.0004 * exp2(between(0, 3.4))",
+            "direction = between(0.35, 0.87)"
           ]
         },
         "ears = loudness * place(direction)",
         "fade = fading(splash_seconds)",
-        "life = 4 * (ring_seconds + splash_seconds) * samples"
+        "life = 4.7 * (ring_seconds + splash_seconds) * samples"
       ],
       "play": ["out = ring(leak(0, fade, splash) * left(noise()), hertz, ring_seconds, 1) * ears"]
     }
