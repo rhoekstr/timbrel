@@ -1136,3 +1136,19 @@ The address of the author's mail is no longer in the packages. Links in the READ
 Left alone: a tag builds the packages again instead of publishing the ones that were tried, and the crates do not carry the text of the license, only its name.
 
 Not checked: the Release workflow on GitHub, and publishing itself.
+
+## Files that loop, December 29, 2026
+
+The session that looks after our website gave a new agent only the name of Timbrel and a job: a loop of surf and piano for a game. It finished, but the file had a hole at its start, and one error sent it the wrong way. Two reviewers checked the repair: one the code, and one the example, by measuring where the end of a file meets its start.
+
+| Found | Fixed |
+| --- | --- |
+| A saved loop drops out each time it starts over, because its first round fades in | The README says so, and an example makes a loop that does not |
+| `start` with a loop or a pan said that the sound has none, though `set` takes both | It says to start the sound and then set it |
+| A loop that is too long was called too long, even for a sound that has no loop at all | It says that there is none |
+| The first advice in the README made loud clicks if the sounds of a scene had different loops, or none, or a loop was not in whole seconds | It says that all need the same one, in whole seconds |
+| The example broke with another length | It makes as many notes as fit |
+| The last note of a pad can jump where the file starts over | The example says how much room to leave |
+| One number for the loudness of the surf, which changes by 14 decibels with its size | The list says so |
+
+The end of the example meets its start as smoothly as the sound around it, with five seeds. Nobody has listened to it.

@@ -2,7 +2,7 @@
 
 Every sound that comes with Timbrel, with its settings, and how loud it is. Any sound can also `set` its `pan` from -1 for left to 1 for right, its `distance` and `echo` from 0 to 1, and, if it needs no notes and is not a `tone`, a `loop` from 1 to 600 seconds.
 
-The usual value of a setting is in parentheses. **The last column says how loud each one is on average at a level of 0.5, with its usual settings, in decibels, where 0 is as loud as can be.** They differ a lot: at the same level, `noise` drowns `rain`. Half the `level` is 6 decibels less. To an ear, 10 less is about half as loud. Animals, thunder and drips come and go, so a short piece can differ by a few.
+The usual value of a setting is in parentheses. **The last column says how loud each one is on average at a level of 0.5, with its usual settings, in decibels, where 0 is as loud as can be.** They differ a lot: at the same level, `noise` drowns `rain`. Settings change it too: `surf` is 14 decibels louder at its largest than at its smallest. Half the `level` is 6 decibels less. To an ear, 10 less is about half as loud. Animals, thunder and drips come and go, so a short piece can differ by a few.
 
 These play by themselves:
 

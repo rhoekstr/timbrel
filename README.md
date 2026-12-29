@@ -28,6 +28,7 @@ engine.render(seconds=30).save("night.wav")
 | To | Start from |
 | --- | --- |
 | Mix sounds, and fade them in and out | [`mix_nature_sounds.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/mix_nature_sounds.py) |
+| Make a file that loops, as for a game | [`make_a_loop.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/make_a_loop.py) |
 | Play music | [`play_a_song.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/play_a_song.py), and [the song file](https://github.com/rhoekstr/timbrel/blob/main/docs/SONGS.md), which can also come from sheet music |
 | Make a sound that is not there | [`make_a_new_sound.py`](https://github.com/rhoekstr/timbrel/blob/main/examples/make_a_new_sound.py), and [the sound file](https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md) |
 | Bring a sound closer to a recording | [From recordings to sounds](https://github.com/rhoekstr/timbrel/blob/main/docs/RECORDINGS.md) |
@@ -43,6 +44,7 @@ engine.render(seconds=30).save("night.wav")
 
 - **Levels are not evened out.** At the same level, white noise is about 26 decibels louder than rain. [The list](https://github.com/rhoekstr/timbrel/blob/main/docs/BUILT_IN.md) says how loud each sound is.
 - **`at` counts frames, not seconds:** 48,000 to a second, from the first one that the engine rendered. `render` goes on where the last call ended.
+- **The first round of a loop fades in from silence.** To save a file that loops, give every sound that plays by itself the same `loop`, in whole seconds from 2 up. This goes for scene files too. Then `render` one round and leave it out, and save the next one.
 - **`set` does nothing to a silent layer,** so `start` the sound first.
 - **Another sound on a busy layer does not start.** `engine.refused_starts` counts those. Take a free layer, or `stop` that one and wait 1.5 seconds, or less after `set_fade`.
 - **Thunder and animals choose their own moments.** For a sound at a moment that you choose, write one that takes notes, as the instruments do.
@@ -53,7 +55,7 @@ engine.render(seconds=30).save("night.wav")
 
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md), and the console has a box to try it in.
-- **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
+- **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time after the first, before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
 - **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 152 KB to download, or 97 for the twelve sounds of weather and water.
 - **Private by design.** No server and no tracking.
 
