@@ -47,8 +47,8 @@
 //! | `echo` | The echo, which is 127 kilobytes of memory. Without it, `echo` and `SetSpace` are still accepted but nothing echoes, and distant sounds are only softer and duller |
 //! | `scenes` | `Engine::open_scene` |
 //! | `noises` | The sounds `tone`, `noise`, `brown_noise` and `fan` |
-//! | `weather` | `rain`, `thunder`, `wind`, `surf`, `stream` and `fire` |
-//! | `animals` | `crickets`, `birds`, `frogs`, `owls`, `loons` and `cicadas` |
+//! | `weather` | `rain`, `tin_roof`, `thunder`, `wind`, `leaves`, `surf`, `stream`, `waterfall`, `drips`, `geyser`, `mud_pots` and `fire` |
+//! | `animals` | `crickets`, `birds`, `frogs`, `owls`, `loons`, `cicadas`, `wolves`, `geese`, `ravens` and `bees` |
 //! | `music` | `drone`, `chimes` and `strings` |
 //! | `instruments` | `piano`, `electric_piano`, `organ`, `guitar`, `bass`, `violin`, `flute`, `clarinet`, `bell`, `marimba`, `pad`, `drums`, `double_bass`, `cello`, `trumpet`, `trombone`, `french_horn`, `tuba`, `oboe`, `saxophone`, `timpani` and `marching_drums` |
 //!

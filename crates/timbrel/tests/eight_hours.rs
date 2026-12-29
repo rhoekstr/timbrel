@@ -150,6 +150,16 @@ nights! {
     owls: sound("owls", &[("kind", 0.0), ("pace", 0.4)]), 1.0;
     loons: sound("loons", &[("pace", 0.4), ("laughter", 0.3)]), 2.0;
     cicadas: sound("cicadas", &[("count", 5.0), ("heat", 0.6)]), 1.0;
+    waterfall: sound("waterfall", &[("size", 0.5)]), 0.5;
+    tin_roof: sound("tin_roof", &[("intensity", 0.45), ("ringing", 0.4)]), 0.5;
+    geyser: sound("geyser", &[("power", 0.5)]), 1.0;
+    mud_pots: sound("mud_pots", &[("pace", 0.45), ("thickness", 0.5)]), 1.5;
+    drips: sound("drips", &[("pace", 0.4), ("cave", 0.5)]), 1.5;
+    leaves: sound("leaves", &[("breeze", 0.45), ("dryness", 0.35)]), 1.5;
+    wolves: sound("wolves", &[("count", 3.0), ("pace", 0.4)]), 2.0;
+    geese: sound("geese", &[("count", 5.0), ("excitement", 0.4)]), 1.5;
+    ravens: sound("ravens", &[("pace", 0.4), ("hoarseness", 0.5)]), 2.0;
+    bees: sound("bees", &[("count", 7.0), ("temper", 0.25)]), 1.0;
 }
 
 /// They play the same tune all night, so only their loudness is checked, and that no block is

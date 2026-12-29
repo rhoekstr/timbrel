@@ -2,7 +2,7 @@
 
 Every sound that comes with Timbrel, with its settings, and how loud it is. Any sound can also `set` its `pan` from -1 for left to 1 for right, its `distance` and `echo` from 0 to 1, and, if it needs no notes and is not a `tone`, a `loop` from 1 to 600 seconds.
 
-The usual value of a setting is in parentheses. **The last column says how loud each one is on average at a level of 0.5, with its usual settings, in decibels, where 0 is as loud as can be.** They differ a lot: at the same level, `noise` drowns `rain`. Half the `level` is 6 decibels less. To an ear, 10 less is about half as loud. Animals and thunder come and go, so a short piece can differ by a few.
+The usual value of a setting is in parentheses. **The last column says how loud each one is on average at a level of 0.5, with its usual settings, in decibels, where 0 is as loud as can be.** They differ a lot: at the same level, `noise` drowns `rain`. Half the `level` is 6 decibels less. To an ear, 10 less is about half as loud. Animals, thunder and drips come and go, so a short piece can differ by a few.
 
 These play by themselves:
 
@@ -27,6 +27,16 @@ These play by themselves:
 | `owls` | `kind` 0–2 (0), `pace` 0–1 (0.4) | -34 |
 | `loons` | `pace` 0–1 (0.4), `laughter` 0–1 (0.3) | -37 |
 | `cicadas` | `count` 1–12 (5), `heat` 0–1 (0.6) | -37 |
+| `waterfall` | `size` 0–1 (0.5) | -30 |
+| `tin_roof` | `intensity` 0–1 (0.45), `ringing` 0–1 (0.4) | -34 |
+| `geyser` | `power` 0–1 (0.5) | -32 |
+| `mud_pots` | `pace` 0–1 (0.45), `thickness` 0–1 (0.5) | -29 |
+| `drips` | `pace` 0–1 (0.4), `cave` 0–1 (0.5) | -38 |
+| `leaves` | `breeze` 0–1 (0.45), `dryness` 0–1 (0.35) | -38 |
+| `wolves` | `count` 1–6 (3), `pace` 0–1 (0.4) | -30 |
+| `geese` | `count` 1–12 (5), `excitement` 0–1 (0.4) | -36 |
+| `ravens` | `pace` 0–1 (0.4), `hoarseness` 0–1 (0.5) | -36 |
+| `bees` | `count` 1–16 (7), `temper` 0–1 (0.25) | -32 |
 
 These wait for notes. Their loudness is that of one middle C after the other. Those that are at home far below it are louder there:
 
@@ -61,4 +71,4 @@ These wait for notes. Their loudness is that of one middle C after the other. Th
 
 `marching_drums` also has one for each pair: C4 bass drum, D4 snare, E4 snare with the rim, F#4 low tenor, G#4 high tenor, A#4 cymbals that are choked, C5 cymbals that ring on.
 
-Each one from `double_bass` to `timpani` says in its `about` which pitches it is at home with, and is in tune there. All of the ten newest but `saxophone` learned from real notes.
+Each one from `double_bass` to `timpani` says in its `about` which pitches it is at home with, and is in tune there. All of the instruments from `double_bass` on but `saxophone` learned from real notes.

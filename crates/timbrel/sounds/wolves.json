@@ -1,0 +1,71 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "wolves",
+  "about": "Wolves that howl together, each at a pitch of its own, rising, holding and falling away.",
+  "settings": {
+    "count": {
+      "from": 1,
+      "to": 6,
+      "usual": 3,
+      "about": "How many. A part of one is a softer wolf."
+    },
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From long quiet between howls to a pack that never stops. Each wolf follows a change after its next howl."
+    }
+  },
+  "start": [
+    "start all wolf from stream()"
+  ],
+  "play": [
+    "out = pair(0, 0)",
+    "out += wolf"
+  ],
+  "voices": {
+    "wolf": {
+      "room": 6,
+      "start": [
+        "ears = 0.16 / (1 + 0.25 * index) * place(between(0.1, 0.9))",
+        "own = between(-0.3, 0.3)",
+        "held = 400",
+        "start_share = 0.75",
+        "jump = 1",
+        "breaks_at = 1",
+        "fall_depth = 0.2",
+        "frames = 48000",
+        "loud = 0",
+        "wobble = 5",
+        "again after (0.2 + 2.2 * index) * samples"
+      ],
+      "struck": [
+        "held = 395 * exp2(own + between(-0.12, 0.12))",
+        "start_share = between(0.62, 0.85)",
+        "jump = if(between(0, 1) < 0.3, between(1.12, 1.3), 1)",
+        "breaks_at = between(0.2, 0.6)",
+        "fall_depth = between(0.12, 0.38)",
+        "seconds = between(2.4, 6.5)",
+        "frames = whole(seconds * samples)",
+        "life = frames",
+        "loud = between(0.6, 1)",
+        "wobble = between(3.5, 6)",
+        "rise = 1 / between(0.05, 0.16)",
+        "again after frames + whole(between(0.5, 1.5) * 9 * exp2(-3 * pace) * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "up = ease(min(along * rise, 1))",
+        "broken = ease(clamp((along - breaks_at) * 40, 0, 1)) * ease(clamp((0.8 - along) * 12, 0, 1))",
+        "falling = along * along * along * along",
+        "shake = 1 + 0.006 * sine(phase(wobble / samples)) + 0.018 * sine(phase(0.13 * wobble / samples))",
+        "pitch = held * (start_share + (1 - start_share) * up) * (1 + (jump - 1) * broken) * (1 - fall_depth * falling) * shake",
+        "throat = phase(pitch / samples)",
+        "shape = ease(min(along * rise * 0.8, 1)) * ease(min(4 * (1 - along), 1))",
+        "voice = sine(throat) + shape * (0.42 * sine(throat, 2) + 0.24 * sine(throat, 3) + 0.06 * sine(throat, 4))",
+        "out = loud * shape * voice * clamp(count - index, 0, 1) * ears"
+      ]
+    }
+  }
+}

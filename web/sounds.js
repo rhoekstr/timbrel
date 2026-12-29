@@ -318,6 +318,104 @@ export const SOUNDS = [
     ],
   },
   {
+    name: "waterfall",
+    label: "Waterfall",
+    switchStyle: "sluice",
+    settings: [
+      { name: "size", label: "Size", ends: ["Small", "Great"], value: 0.5, show: percent },
+      level(0.3),
+    ],
+  },
+  {
+    name: "tin_roof",
+    label: "Tin roof",
+    switchStyle: "shutter",
+    settings: [
+      { name: "intensity", label: "Intensity", ends: ["Few drops", "Drumming"], value: 0.45, show: percent },
+      { name: "ringing", label: "Ringing", ends: ["Dull", "Rings"], value: 0.4, show: percent },
+      level(0.4),
+    ],
+  },
+  {
+    name: "geyser",
+    label: "Geyser",
+    switchStyle: "whistle",
+    settings: [
+      { name: "power", label: "Power", ends: ["Steam", "Eruption"], value: 0.5, show: percent },
+      level(0.4),
+    ],
+  },
+  {
+    name: "mud_pots",
+    label: "Mud pots",
+    switchStyle: "plunger",
+    settings: [
+      { name: "pace", label: "Pace", ends: ["Lazy", "Boiling"], value: 0.45, show: percent },
+      { name: "thickness", label: "Thickness", ends: ["Thin", "Thick"], value: 0.5, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "drips",
+    label: "Drips",
+    switchStyle: "dropper",
+    settings: [
+      { name: "pace", label: "Pace", ends: ["Now and then", "Patter"], value: 0.4, show: percent },
+      { name: "cave", label: "Cave", ends: ["Small", "Great hall"], value: 0.5, show: percent },
+      level(0.6),
+    ],
+  },
+  {
+    name: "leaves",
+    label: "Leaves",
+    switchStyle: "leaf",
+    settings: [
+      { name: "breeze", label: "Breeze", ends: ["Still", "Restless"], value: 0.45, show: percent },
+      { name: "dryness", label: "Dryness", ends: ["Green", "Dry"], value: 0.35, show: percent },
+      level(0.7),
+    ],
+  },
+  {
+    name: "wolves",
+    label: "Wolves",
+    switchStyle: "moon",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "6"], value: 3, show: String, ...wholeNumbers(1, 6) },
+      { name: "pace", label: "Pace", ends: ["Now and then", "Often"], value: 0.4, show: percent },
+      level(0.4),
+    ],
+  },
+  {
+    name: "geese",
+    label: "Geese",
+    switchStyle: "horn",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "12"], value: 5, show: String, ...wholeNumbers(1, 12) },
+      { name: "excitement", label: "Excitement", ends: ["Calm", "Take-off"], value: 0.4, show: percent },
+      level(0.5),
+    ],
+  },
+  {
+    name: "ravens",
+    label: "Ravens",
+    switchStyle: "padlock",
+    settings: [
+      { name: "pace", label: "Pace", ends: ["Now and then", "Arguing"], value: 0.4, show: percent },
+      { name: "hoarseness", label: "Hoarseness", ends: ["Clear", "Rasping"], value: 0.5, show: percent },
+      level(0.5),
+    ],
+  },
+  {
+    name: "bees",
+    label: "Bees",
+    switchStyle: "comb",
+    settings: [
+      { name: "count", label: "How many", ends: ["1", "16"], value: 7, show: String, ...wholeNumbers(1, 16) },
+      { name: "temper", label: "Temper", ends: ["Calm", "Angry"], value: 0.25, show: percent },
+      level(0.4),
+    ],
+  },
+  {
     name: "piano",
     label: "Piano",
     switchStyle: "pedal",

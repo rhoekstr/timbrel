@@ -1,0 +1,59 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "bees",
+  "about": "Bees around flowers or a hive. Each one hums at its own pitch and wanders past.",
+  "settings": {
+    "count": {
+      "from": 1,
+      "to": 16,
+      "usual": 7,
+      "about": "How many. A part of one is a softer bee."
+    },
+    "temper": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.25,
+      "about": "From calm bees to angry ones, which hum higher and come closer."
+    }
+  },
+  "start": [
+    "hive = stream()",
+    "started = 0"
+  ],
+  "update": [
+    "# A bee starts when it is first needed, so that a few take less time than a swarm",
+    {
+      "repeat": 16,
+      "as": "n",
+      "do": [{ "when": "n >= started and n < count", "do": ["start bee[n] from stream()"] }]
+    },
+    "started = max(started, whole(count + 0.999))",
+    "hum_gain = 0.01 * count"
+  ],
+  "play": [
+    "out = glide(hum_gain) * band(noise(hive), 200, 1100)",
+    "out += bee"
+  ],
+  "voices": {
+    "bee": {
+      "room": 16,
+      "start": [
+        "way = stream()",
+        "nearness = stream()",
+        "flutter = stream()",
+        "own = between(-0.25, 0.35)",
+        "turns = 230 / samples",
+        "gain = pair(0, 0)"
+      ],
+      "update": [
+        "turns = 225 * exp2(own + 0.55 * temper + 0.05 * drift(0.8, flutter) + 0.03 * drift(0.07, flutter)) / samples",
+        "near = exp2(2.2 * drift(2.5 - 1.6 * temper, nearness) - 1.6 + 1.2 * temper)",
+        "gain = 0.042 * near * clamp(count - index, 0, 1) * place(0.5 + 0.45 * drift(3, way))"
+      ],
+      "play": [
+        "wings = phase(turns)",
+        "out = glide(gain) * (0.6 * sine(wings) + sine(wings, 2) + 0.5 * sine(wings, 3) + 0.4 * sine(wings, 4) + 0.3 * sine(wings, 5) + 0.2 * sine(wings, 7))"
+      ]
+    }
+  }
+}

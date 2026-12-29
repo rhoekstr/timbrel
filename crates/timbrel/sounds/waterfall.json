@@ -1,0 +1,56 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "waterfall",
+  "about": "A waterfall: a low roar, the wash of falling water, and slaps where it lands.",
+  "settings": {
+    "size": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a small fall over stones to a great one that you feel in your chest."
+    }
+  },
+  "start": [
+    "roar = stream()",
+    "wash = stream()",
+    "spray = stream()",
+    "left_sway = stream()",
+    "right_sway = stream()",
+    "timing = stream()"
+  ],
+  "update": [
+    "sway = pair(drift(0.4, left_sway), drift(0.4, right_sway))",
+    "roar_gain = 0.5 * exp2(4 * size - 2) * (1 + 0.15 * sway)",
+    "wash_gain = 0.35 * exp2(1.2 * size - 0.6) * (1 + 0.12 * sway)",
+    "spray_gain = 0.25 * (1 + 0.12 * swap(sway))",
+    "slap_chance = (24 - 14 * size) / samples"
+  ],
+  "play": [
+    "out = glide(roar_gain) * band(noise(roar), 35, 260) + glide(wash_gain) * band(noise(wash), 280, 2200) + glide(spray_gain) * band(grains(noise(spray)), 2200, 9000)",
+    "out += slap"
+  ],
+  "often": {
+    "chance": "slap_chance",
+    "stream": "timing",
+    "do": [
+      "start slap from stream()"
+    ]
+  },
+  "voices": {
+    "slap": {
+      "room": 12,
+      "start": [
+        "loud = between(0.2, 1)",
+        "low = between(200, 500) * exp2(-1.2 * size)",
+        "rise = fading(0.012)",
+        "seconds = between(0.03, 0.12) * exp2(size)",
+        "fade = fading(seconds)",
+        "ears = 0.7 * exp2(1.2 * size) * loud * loud * place(between(0.1, 0.9))",
+        "life = 5 * seconds * samples"
+      ],
+      "play": [
+        "out = (leak(0, fade, 1) - leak(0, rise, 1)) * band(noise(), low, 7 * low) * ears"
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "ravens",
+  "about": "Ravens: a few hoarse calls in a row, then quiet.",
+  "settings": {
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From long quiet between calls to birds that argue. Each follows a change after its next calls."
+    },
+    "hoarseness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From a clear call to a rasp."
+    }
+  },
+  "start": [
+    "start all raven from stream()"
+  ],
+  "play": [
+    "out = pair(0, 0)",
+    "out += raven"
+  ],
+  "voices": {
+    "raven": {
+      "room": 3,
+      "start": [
+        "ears = 0.5 / (1 + 0.7 * index) * place(0.35 + 0.25 * index)",
+        "own = between(-0.18, 0.18)",
+        "calls_left = 0",
+        "gap = 0.7",
+        "base = 520",
+        "frames = 9000",
+        "loud = 0",
+        "rasp = 80",
+        "again after (0.3 + 4 * index) * samples"
+      ],
+      "struck": [
+        {
+          "when": "calls_left == 0",
+          "do": [
+            "calls_left = whole(between(2, 5.99))",
+            "gap = between(0.45, 0.85)",
+            "base = 520 * exp2(own + between(-0.2, 0.12))"
+          ]
+        },
+        "calls_left += -1",
+        "seconds = between(0.17, 0.3)",
+        "frames = whole(seconds * samples)",
+        "life = frames",
+        "loud = between(0.7, 1)",
+        "rasp = between(65, 95)",
+        "silence = gap * between(0.9, 1.1)",
+        {
+          "when": "calls_left == 0",
+          "do": [
+            "silence = between(0.6, 1.4) * 22 * exp2(-3 * pace) * (1 + 0.5 * index)"
+          ]
+        },
+        "again after frames + whole(silence * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "arch = 4 * along * (1 - along)",
+        "air = noise()",
+        "buzz = sine(phase(rasp / samples))",
+        "throat = phase(base * (0.86 + 0.24 * arch) * (1 + 0.07 * hoarseness * buzz) / samples)",
+        "grit = 1 - 0.8 * hoarseness * (0.5 + 0.5 * buzz)",
+        "shape = ease(min(along * 8, 1)) * ease(min(4 * (1 - along), 1))",
+        "voice = 0.4 * sine(throat) + sine(throat, 2) + 0.8 * sine(throat, 3) + 0.35 * sine(throat, 4) + 0.2 * sine(throat, 5)",
+        "out = loud * shape * (grit * voice * 0.5 * (1.2 - 0.5 * hoarseness) + 2.4 * hoarseness * grit * band(air, 850, 2200)) * ears"
+      ]
+    }
+  }
+}

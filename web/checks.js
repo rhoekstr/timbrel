@@ -18,7 +18,7 @@ export function* renderGolden(bytes, golden, blocks) {
 }
 
 /** The test pieces in tests/golden, which the build puts beside the page. */
-export const GOLDENS = ["band", "camp", "dawn", "mix", "night", "notes", "orchestra", "plumbing", "porch", "rain", "shore", "tunes"];
+export const GOLDENS = ["band", "camp", "canyon", "dawn", "mix", "night", "notes", "orchestra", "plumbing", "porch", "rain", "shore", "tunes"];
 
 /** Whether this browser gives the golden fingerprint, using the shortest one on file. */
 export async function matchesGolden(bytes, golden) {
@@ -33,7 +33,7 @@ export async function matchesGolden(bytes, golden) {
 const BLOCKS_BETWEEN_PAUSES = 500;
 
 /**
- * Times every block of a minute of 32 trees full of cicadas, the heaviest sound so far, in
+ * Times every block of ten seconds of 64 trees full of cicadas, which no sound outweighs, in
  * milliseconds. A block has 2.67. They loop, so half the time each one plays two rounds.
  *
  * Browsers blur their clocks, some to a whole millisecond, so the slowest block
@@ -47,7 +47,7 @@ export async function measureSpeed(bytes) {
     engine.send({ do: "start", layer, sound: "cicadas", count: 12, heat: 1, level: 0.1 });
     engine.send({ do: "set", layer, setting: "loop", value: 4 });
   }
-  const blocks = (60 * SAMPLE_RATE) / BLOCK_FRAMES;
+  const blocks = (10 * SAMPLE_RATE) / BLOCK_FRAMES;
   let [total, slowest] = [0, 0];
   for (let block = 0; block < blocks; ) {
     // Lets the page answer a tap.

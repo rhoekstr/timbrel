@@ -1083,3 +1083,33 @@ Microseconds for a block with 64 notes on 16 layers, of the 2,667 that there are
 Left alone: the lowest and the highest notes of the cello, the double bass and the timpani are 13 decibels apart in loudness, where our other instruments have 2 to 9. Some of that is how the real ones are. **Look again** once Robert has heard them.
 
 Not checked: how nine of the ten sound. Robert likes the double bass.
+
+## Ten sounds of nature, December 29, 2026
+
+Three reviewers: one tried to break the sounds and timed them, one read the code and the documentation, and one looked at the page.
+
+| Found | Fixed |
+| --- | --- |
+| The ravens clicked if Hoarseness was changed in the middle of a call, and the mud ticked with Thickness | Both glide |
+| Green leaves were 7 decibels louder than dry ones, and the test for peaks only tried the dry end | They are equally loud, and the test tries the loudest end |
+| A downpour on a roof that rings was no louder than medium rain, because long rings left no room for three drops in four | Rings get shorter as the rain grows, and the drumming grows faster |
+| The slaps of the waterfall could not be told from the rest, and a third of them never began | They are louder, and make way as soon as they have faded |
+| A geyser at full power was the loudest sound there is | It is 2 decibels softer, a compromise between that and Old Faithful |
+| "Every few seconds" was not true of drips and mud | Drips wait that long now. For mud, the words say what it does |
+| One cave could be 5 decibels louder than another, by its seed alone | The seven places have set distances, so it is less than 3 |
+| Six settings could have stopped working without any test noticing | Each has a test |
+| The Song box showed the stickers of the guitar, and three long names pushed their switch to the right | The row of stickers follows from the number of sounds, and every switch and lamp lines up |
+| Two switches did not show that the keyboard had reached them | They do |
+| Checking a device took 42 seconds, not a few | It times ten seconds of sound instead of a minute, and takes 8 |
+| The plan said that all ten were fitted to recordings, and the small engine was said to have six sounds where it has twelve | Both are right, and the small one is tested with all twelve |
+| Nine sticker pictures and nine slogans were hard to make out, and one looked like a soldier | Drawn again |
+
+Two recordings turned out not to be what their file names said. The ravens of Sussex were crows, so only one raven was compared. Both recordings of leaves were of dry ones, and the sound had them at the green end of its dial.
+
+Microseconds for a block with 16 layers, of the 2,667 that there are: ravens take 20, the tin roof 245, bees 289, and the rest 72 to 130. Cicadas take 230. A bee now starts only when it is needed, so a single one takes a sixth of a swarm.
+
+All ten play for eight hours without a change in loudness or a repeat.
+
+Left alone: the answer of a cave is cut if the same place drips again within half a second. It is 35 decibels below the drop. Many older stickers are as faint as those that were drawn again.
+
+Not checked: how any of the ten sound.

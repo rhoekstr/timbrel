@@ -140,3 +140,45 @@ Wind and fire learned from the three recordings of wind and the three of fire in
 | [A fireplace in Neuffen, Germany](https://archive.org/details/aporee_51595_58873) | Hoerma | Public Domain Mark 1.0 |
 | [A small fireplace in Voverynė, Lithuania](https://archive.org/details/aporee_48276_54907) | alas23/sala | Public Domain Mark 1.0 |
 | [The Maple Fire, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLMapleFire20160814T04ms3.mp3) | National Park Service and MSU Acoustic Atlas | Public domain, U.S. National Park Service |
+
+**Ten more sounds of nature** began as drafts written from what recordings show: how loud each pitch is, how a howl or a honk bends, and how long the calls last. Six of them go on and on, so they could learn. In this test, one recording was kept back each time:
+
+| | Draft | After learning |
+| --- | --- | --- |
+| Geyser, four recordings in turn | 5.3 to 12.8 | 1.7 to 4.4 |
+| Mud pots, three stretches of two recordings | 3.6 to 5.5 | 1.9 to 2.8 |
+| Leaves, three stretches of two recordings | 6.4 to 7.5 | 4.0 to 4.8 |
+| Bees | 6.6 to 9.9 | 3.4 to 5.4 |
+| Waterfall | 2.3 to 2.6 | 2.0 to 2.9 |
+| Tin roof | 1.9 to 4.3 | 2.6 to 3.7 |
+
+**A better number is not always a better sound.** The bees came closer by falling almost silent under a steady rush of noise. So ours are the draft, with bees that differ more from each other, at 5.3 to 7.2. The waterfall and the roof gained nothing on what they had not heard, so they were only changed by hand, and are now at 2.4 to 2.9 and at 2.6 to 4.1. The geyser had learned a rumble that would have been far too loud at full power, so that was set by hand, and it is now at 3.0 to 6.6. The mud pots ship with what they learned from all of their recordings, and so do the leaves, except for one dial: both recordings are of dry leaves, so that is the end that was compared. The green end is a guess.
+
+Wolves, geese, ravens and drips come and go, which `fit` cannot follow. Their pitches and lengths were set by hand to be like those in the recordings.
+
+| Recording | By | License |
+| --- | --- | --- |
+| [A small waterfall in Selce, Slovenia](https://archive.org/details/aporee_47314_53761) | Bojan Marusic | Public Domain Mark 1.0 |
+| [A waterfall in Mizarai, Lithuania](https://archive.org/details/aporee_58153_66678) | alas23/sala | Public Domain Mark 1.0 |
+| [A waterfall in Swindale, England](https://archive.org/details/aporee_64815_74846) | Justin Bennett | Public Domain Mark 1.0 |
+| [Rain on an old shed in Halls Gap, Australia](https://archive.org/details/aporee_66172_76498) | Duane Null | Public Domain Mark 1.0 |
+| [Rain on a tin roof in Paarl, South Africa](https://archive.org/details/aporee_32732_37616) | See the page | Public Domain Mark 1.0 |
+| [Rain on a rail bridge in Auckland, New Zealand](https://archive.org/details/aporee_33479_38513) | See the page | Public Domain Mark 1.0 |
+| [Dry leaves in the wind in Utena, Lithuania](https://archive.org/details/aporee_12911_15132) | alas23/sala | Public Domain Mark 1.0 |
+| [Dry leaves up close, also in Utena](https://archive.org/details/aporee_52016_59395) | alas23/sala | Public Domain Mark 1.0 |
+| [Water dripping in an empty hotel in the Azores, Portugal](https://archive.org/details/aporee_44162_50232) | RorySmith | Public Domain Mark 1.0 |
+| [Drips in a lava cave in Auckland](https://archive.org/details/aporee_51675_58977) | eleanor.l.cooper | Public Domain Mark 1.0 |
+| [A bee hive](https://archive.org/details/aporee_56887_65067) | abyssence | Public Domain Mark 1.0 |
+| [A bee hive in Lekkerkerk, Netherlands](https://archive.org/details/aporee_67365_77954) | Josue Amador | Public Domain Mark 1.0 |
+| [Wild bees on Duburys Island, Lithuania](https://archive.org/details/aporee_32387_37237) | alas23/sala | Public Domain Mark 1.0 |
+| [Geese that take off from a lake in Bredenbury, England](https://archive.org/details/aporee_53156_60742) | david.j.pitt | Public Domain Mark 1.0 |
+| [Old Faithful, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLOldFaithful20150322T02ms.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Beehive Geyser, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLBeehiveGeyser20150322T03ms01.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Castle Geyser, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-CastleGeyser.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Sawmill Geyser, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-SawmillGeyser2.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Artist Paintpots, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLArtistPaintPots141124.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Fountain Paint Pot, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-FountainPaintPot.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Wolves, January 2016, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLWolves20160111T20ms2.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Wolves, December 2013, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLWolvesDec252013.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [Canada geese, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLCAGE20160914T04ms.mp3) | National Park Service | Public domain, U.S. National Park Service |
+| [A raven, Yellowstone](https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-RavenBlackSandBasin.mp3) | National Park Service | Public domain, U.S. National Park Service |

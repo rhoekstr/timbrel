@@ -125,6 +125,6 @@ test("bad seeds are refused", () => {
   }
 });
 
-test("the engine stays under 150 KB compressed", () => {
-  assert.ok(gzipSync(bytes).length < 150_000);
+test("the engine stays under 160 KB compressed", () => {
+  assert.ok(gzipSync(bytes).length < 160_000);
 });

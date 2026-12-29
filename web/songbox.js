@@ -31,6 +31,8 @@ async function readAfterBoxes(file, dial) {
  */
 export function addSongBox(song, { buildDial, check, onSwitch, save }) {
   const [box, power, text] = [find("#song"), find("#song-on"), find("#song-text")];
+  // The last row of stickers, below those of your own sound.
+  box.style.setProperty("--row", 3 + FIRST_LAYER);
   find("#modules").append(box);
   const dial = { expression: EXPRESSION.value };
   const problem = (words) => (find("#song-problem").textContent = words);

@@ -11,7 +11,9 @@
  *                a pickup selector, a string, a bow, a flute's key, a reed, a bell rope,
  *                a mallet, a rubber pad, a drum's beater, a finger on a string, a spike,
  *                a trumpet's valve, a trombone's slide, a rotary valve, a plug, a reed
- *                in its tube, a pearl key, a treadle, a drum's lever, a jack or a record
+ *                in its tube, a pearl key, a treadle, a drum's lever, a sluice, a shutter,
+ *                a whistle, a plunger, a dropper, a leaf, a moon, a horn, a padlock,
+ *                a honeycomb, a jack or a record
  *   fader        sets how much
  *   knob         tunes, like the pitch of a tone
  *   small knob   mixes: where a sound is, whether it loops, and the volume, space, key
@@ -502,6 +504,11 @@ button:disabled {
   outline-offset: 0;
 }
 
+/* These two are cut to a shape, which would cut off their outline as well. */
+.switch:has(.cuckoo:focus-visible, .comb:focus-visible) {
+  outline: 3px solid var(--focus, var(--amber));
+}
+
 /* Amber would be lost on the paler paints, so there the ring matches the lettering. */
 .module,
 .mix,
@@ -685,6 +692,14 @@ details.panel {
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+@media (64rem <= width) {
+  /* So that a long name does not move the switch */
+  .switch {
+    justify-self: start;
+    width: 7rem;
+  }
 }
 
 /* In front of the glow of a lit button */
@@ -1045,7 +1060,6 @@ details.panel {
 }
 
 .rotor:checked::before {
-  filter: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2172,6 +2186,407 @@ details.panel {
   transform: none;
 }
 
+/* A sluice: a wooden gate in a frame of iron. On, it is up, and the water runs through. */
+.sluice {
+  width: 3.3rem;
+  height: 4.25rem;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(90deg, #6f6b62, #d8d4c8 50%, #55514a) 0 0 / 0.5rem 100% no-repeat,
+    linear-gradient(90deg, #6f6b62, #d8d4c8 50%, #55514a) 100% 0 / 0.5rem 100% no-repeat,
+    #17120f;
+  box-shadow: 0 0.3rem 0.4rem #00000090;
+}
+
+/* The water */
+.sluice::before {
+  right: 0.5rem;
+  bottom: 0;
+  left: 0.5rem;
+  height: 0;
+  background: repeating-linear-gradient(90deg, #bfe9f5 0 0.12rem, #3a9fd6 0.2rem 0.4rem, #1f6fa8 0.5rem);
+  transition: height 180ms ease-in;
+}
+
+.sluice::after {
+  top: 0.9rem;
+  right: 0.5rem;
+  left: 0.5rem;
+  height: 3.1rem;
+  background:
+    linear-gradient(#55514a, #b9b4a8, #55514a) 50% 0.35rem / 100% 0.3rem no-repeat,
+    linear-gradient(#55514a, #b9b4a8, #55514a) 50% 2.4rem / 100% 0.3rem no-repeat,
+    repeating-linear-gradient(90deg, #9a6236 0 0.55rem, #4c2c16 0.56rem 0.62rem);
+  box-shadow: 0 0.15rem 0.2rem #000000b0;
+  transition: transform 180ms ease-in-out;
+}
+
+.sluice:checked::before {
+  height: 2.1rem;
+}
+
+.sluice:checked::after {
+  transform: translateY(-1.9rem);
+}
+
+/* A shutter of corrugated tin. On, it is rolled up, and there is light behind it. */
+.shutter {
+  width: 3.7rem;
+  height: 4rem;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(#0000 85%, #55514a 0),
+    radial-gradient(circle at 50% 60%, #fff6c8, #ffc23c 45%, #b5651d);
+  box-shadow: 0 0.3rem 0.4rem #00000090;
+}
+
+.shutter::before {
+  inset: 0;
+  background:
+    linear-gradient(#17120f, #17120f) 50% calc(100% - 0.35rem) / 1.1rem 0.25rem no-repeat,
+    radial-gradient(ellipse at 20% 80%, #8a431690, #0000 1rem),
+    repeating-linear-gradient(#e9e6dc 0, #b9b4a8 0.16rem, #6f6b62 0.36rem, #55514a 0.4rem);
+  box-shadow: 0 0.15rem 0.2rem #000000b0;
+  transition: transform 200ms ease-in-out;
+}
+
+/* The roll that it hangs from */
+.shutter::after {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0.7rem;
+  border-bottom: 2px solid var(--edge);
+  background: linear-gradient(#55514a, #d8d4c8 40%, #55514a);
+}
+
+.shutter:checked::before {
+  transform: translateY(-2.5rem);
+}
+
+/* A steam whistle of brass, with a chain. On, the chain is down, and it blows. */
+.whistle {
+  width: 3.7rem;
+  height: 4.25rem;
+  background:
+    radial-gradient(circle at 1.85rem 0.95rem, #fff3c4 0, #d9a82e 0.2rem, #7a5410 0.3rem, #0000 0.32rem),
+    linear-gradient(90deg, #7a5410, #ffe9a0 35%, #d9a82e 60%, #7a5410) 50% 1.15rem / 1.35rem 1.2rem no-repeat,
+    linear-gradient(#17120f, #17120f) 50% 2.35rem / 1.1rem 0.35rem no-repeat,
+    linear-gradient(90deg, #7a5410, #ffe9a0 35%, #d9a82e 60%, #7a5410) 50% 2.7rem / 1.35rem 0.45rem no-repeat,
+    linear-gradient(90deg, #7a5410, #ffe9a0 35%, #7a5410) 50% 3.15rem / 0.55rem 0.7rem no-repeat,
+    linear-gradient(#b9b4a8, #55514a) 50% 100% / 2.4rem 0.42rem no-repeat;
+}
+
+/* The chain and its ring */
+.whistle::before {
+  top: 1.2rem;
+  right: 0.15rem;
+  width: 0.7rem;
+  height: 2rem;
+  background:
+    radial-gradient(circle at 50% 1.65rem, #0000 0.14rem, #d4232d 0.17rem 0.3rem, #0000 0.33rem),
+    repeating-linear-gradient(#e9e6dc 0 0.12rem, #55514a 0.13rem 0.2rem) 50% 0 / 0.12rem 1.35rem no-repeat;
+  transition: transform 110ms ease-out;
+}
+
+/* The steam */
+.whistle::after {
+  top: 0;
+  left: 0;
+  width: 1.3rem;
+  height: 2.8rem;
+  background:
+    radial-gradient(circle at 0.95rem 2.35rem, #fff 0.12rem, #ffffffb0 0.22rem, #0000 0.34rem),
+    radial-gradient(circle at 0.6rem 1.75rem, #fff 0.16rem, #ffffffa0 0.34rem, #0000 0.46rem),
+    radial-gradient(circle at 0.75rem 0.8rem, #fff 0.2rem, #ffffff90 0.42rem, #0000 0.55rem);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.whistle:checked::before {
+  transform: translateY(0.65rem);
+}
+
+.whistle:checked::after {
+  opacity: 1;
+}
+
+/* A plunger over a drain. On, it is pushed down flat. */
+.plunger {
+  width: 3.4rem;
+  height: 4.25rem;
+  background: linear-gradient(#e9e6dc, #55514a) 50% 100% / 3.2rem 0.45rem no-repeat;
+}
+
+/* The stick */
+.plunger::before {
+  top: 0;
+  left: calc(50% - 0.2rem);
+  width: 0.4rem;
+  height: 2.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: linear-gradient(90deg, #8a5a34, #f0c890 40%, #8a5a34);
+  transition: transform 110ms ease-in;
+}
+
+/* The rubber cup */
+.plunger::after {
+  bottom: 0.4rem;
+  left: calc(50% - 1.1rem);
+  box-sizing: border-box;
+  width: 2.2rem;
+  height: 1.7rem;
+  border: 2px solid var(--edge);
+  border-radius: 1.1rem 1.1rem 0.25rem 0.25rem;
+  background:
+    linear-gradient(#0000 72%, #7a1420 0 80%, #0000 0),
+    radial-gradient(ellipse at 35% 20%, #ff9a8a, #d4232d 40%, #7a1420);
+  transform-origin: 50% 100%;
+  transition: transform 110ms ease-in;
+}
+
+.plunger:checked::before {
+  transform: translateY(0.85rem);
+}
+
+.plunger:checked::after {
+  transform: scale(1.25, 0.5);
+}
+
+/* A dropper with a rubber top. On, it is squeezed, and a drop hangs from the glass. */
+.dropper {
+  width: 3rem;
+  height: 4.25rem;
+  background:
+    linear-gradient(90deg, #fff, #bfe9f5 30%, #e8f8fc 60%, #7fb8cc) 50% 1.7rem / 0.7rem 1.25rem no-repeat,
+    linear-gradient(90deg, #fff, #7fb8cc) 50% 2.9rem / 0.3rem 0.55rem no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 50% 1.7rem / 0.86rem 1.33rem no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 50% 3rem / 0.46rem 0.53rem no-repeat;
+}
+
+.dropper::before {
+  top: 0;
+  left: calc(50% - 0.75rem);
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.8rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.75rem 0.75rem 0.2rem 0.2rem;
+  background:
+    linear-gradient(#0000 76%, #17120f 0 82%, #0000 0),
+    linear-gradient(90deg, #7a1420, #ff8a7a 35%, #d4232d 60%, #5a0f18);
+  transition: transform 110ms ease-out;
+}
+
+.dropper::after {
+  bottom: 0;
+  left: calc(50% - 0.28rem);
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 0 50% 50%;
+  background: radial-gradient(circle at 60% 65%, #fff, #5fb4ff 40%, #1f6fa8);
+  transform: rotate(45deg) scale(0);
+  transition: transform 160ms ease-in;
+}
+
+.dropper:checked::before {
+  transform: scaleX(0.62);
+}
+
+.dropper:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+/* A leaf on a twig. On, it has turned over to its bright side. */
+.leaf {
+  width: 3.7rem;
+  height: 3.7rem;
+  background: linear-gradient(135deg, #0000 45%, #4c2c16 0 55%, #0000 0) 0 100% / 1.25rem 1.25rem no-repeat;
+}
+
+.leaf::before {
+  inset: 0.25rem 0.25rem 0.75rem 0.75rem;
+  border: 2px solid var(--edge);
+  border-radius: 0 100% 0 100%;
+  background:
+    linear-gradient(45deg, #0000 48.5%, #3a1c08 0 51.5%, #0000 0),
+    repeating-linear-gradient(0deg, #0000 0 0.42rem, #3a1c0880 0.43rem 0.48rem),
+    linear-gradient(135deg, #a8642a, #6b3712);
+  box-shadow: 0 0.2rem 0.3rem #00000080;
+  transform: rotate(90deg) scale(0.86);
+  transition: transform 200ms ease-in-out;
+}
+
+.leaf:checked::before {
+  background:
+    linear-gradient(45deg, #0000 48.5%, #f4ffc8 0 51.5%, #0000 0),
+    repeating-linear-gradient(0deg, #0000 0 0.42rem, #f4ffc880 0.43rem 0.48rem),
+    linear-gradient(135deg, #c8f05a, #4c9a2a);
+  transform: rotate(90deg) scale(1.04);
+}
+
+/* The moon in a window at night. On, the cloud has moved, and it is full. */
+.moon {
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 0.7rem 1.1rem, #fff 0.05rem, #0000 0.08rem),
+    radial-gradient(circle at 3rem 2.7rem, #fff 0.05rem, #0000 0.08rem),
+    radial-gradient(circle at 1rem 2.9rem, #fff 0.04rem, #0000 0.07rem),
+    linear-gradient(#0f1f4a, #2f4a8a);
+  box-shadow: 0 0 0 0.12rem #b9b4a8, 0 0 0 0.2rem var(--edge), 0 0.4rem 0.5rem #00000090;
+}
+
+.moon::before {
+  top: 0.55rem;
+  left: 0.55rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 0.7rem 0.75rem, #c8b878 0.2rem, #0000 0.24rem),
+    radial-gradient(circle at 1.4rem 1.35rem, #c8b878 0.28rem, #0000 0.32rem),
+    radial-gradient(circle at 1.55rem 0.55rem, #c8b878 0.13rem, #0000 0.17rem),
+    #fff3c4;
+  opacity: 0.6;
+  transition: opacity 200ms, box-shadow 200ms;
+}
+
+/* The cloud */
+.moon::after {
+  top: 0.75rem;
+  left: -0.15rem;
+  width: 3.6rem;
+  height: 2.2rem;
+  background:
+    radial-gradient(circle at 1rem 1.2rem, #55607a 0.65rem, #0000 0.68rem),
+    radial-gradient(circle at 1.9rem 0.95rem, #6f7a94 0.85rem, #0000 0.88rem),
+    radial-gradient(circle at 2.7rem 1.35rem, #55607a 0.6rem, #0000 0.63rem),
+    linear-gradient(#4a546c, #3a435a) 50% 100% / 2.6rem 0.55rem no-repeat;
+  transition: transform 220ms ease-in-out;
+}
+
+.moon:checked::before {
+  box-shadow: 0 0 0.6rem 0.15rem #fff3c490;
+  opacity: 1;
+}
+
+.moon:checked::after {
+  transform: translate(2.6rem, 0.6rem);
+}
+
+/* A bulb horn from an old car. On, the rubber bulb is squeezed. */
+.horn {
+  width: 3.7rem;
+  height: 3rem;
+  filter: drop-shadow(0 0 1px var(--edge)) drop-shadow(0 0 1px var(--edge));
+}
+
+/* The brass */
+.horn::before {
+  top: 0.1rem;
+  right: 0;
+  width: 2.3rem;
+  height: 2.8rem;
+  background:
+    radial-gradient(0.3rem 1.1rem at calc(100% - 0.42rem) 50%, #17120f 82%, #ffe9a0 84% 98%, #0000),
+    linear-gradient(#4c3208, #fff0b0 38%, #c08a18 58%, #4c3208);
+  clip-path: polygon(0 40%, 40% 37%, 68% 18%, 76% 3%, 84% 0, 94% 12%, 100% 50%, 94% 88%, 84% 100%, 76% 97%, 68% 82%, 40% 63%, 0 60%);
+}
+
+/* The bulb */
+.horn::after {
+  top: 0.65rem;
+  left: 0;
+  box-sizing: border-box;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 2px solid var(--edge);
+  border-radius: 50% 40% 40% 50%;
+  background: radial-gradient(circle at 35% 25%, #b9b4a8, #3a362f 45%, #17120f);
+  box-shadow: 0 0.2rem 0.3rem #00000080;
+  transition: transform 110ms ease-out;
+}
+
+.horn:checked::after {
+  transform: scale(0.92, 0.5);
+}
+
+/* A padlock with its key in it. On, the key has turned, and the lock is open. */
+.padlock {
+  width: 3.2rem;
+  height: 4.1rem;
+}
+
+/* The shackle, and the body in front of it */
+.padlock::before {
+  inset: 0;
+  background:
+    linear-gradient(135deg, #ffe9a0, #d9a82e 45%, #7a5410) 0 100% / 100% 2.35rem no-repeat,
+    radial-gradient(circle at 50% 100%, #0000 0.68rem, #55514a 0.7rem, #f4f1e6 0.86rem, #55514a 1.05rem, #0000 1.08rem) 0 0.5rem / 100% 1.1rem no-repeat,
+    linear-gradient(90deg, #55514a, #f4f1e6 45%, #55514a) 0.54rem 1.58rem / 0.36rem 0.7rem no-repeat,
+    linear-gradient(90deg, #55514a, #f4f1e6 45%, #55514a) calc(100% - 0.54rem) 1.58rem / 0.36rem 0.2rem no-repeat;
+  transition: background-position 160ms ease-out;
+}
+
+/* The key, seen from its end */
+.padlock::after {
+  bottom: 0.3rem;
+  left: calc(50% - 0.85rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  background:
+    linear-gradient(#17120f, #17120f) 50% 0.12rem / 0.14rem 0.35rem no-repeat,
+    linear-gradient(90deg, #6f6b62, #fff 45%, #6f6b62) 50% 50% / 0.5rem 1.5rem no-repeat,
+    radial-gradient(circle, #17120f 0.6rem, #7a5410 0.64rem 0.72rem, #0000 0.75rem);
+  transition: transform 160ms ease-out;
+}
+
+.padlock:checked::before {
+  background-position: 0 100%, 0 0, 0.54rem 1.08rem, calc(100% - 0.54rem) 1.08rem;
+}
+
+.padlock:checked::after {
+  transform: rotate(90deg);
+}
+
+/* Three cells of a honeycomb. On, they are full of honey. */
+.comb {
+  width: 3.7rem;
+  height: 3.7rem;
+  background: linear-gradient(135deg, #b5742a, #6b3a10);
+  clip-path: polygon(25% 2%, 75% 2%, 100% 50%, 75% 98%, 25% 98%, 0 50%);
+}
+
+.comb::before,
+.comb::after {
+  inset: 0.18rem;
+  clip-path: polygon(27% 6%, 46% 6%, 56% 27%, 46% 48%, 27% 48%, 17% 27%, 27% 6%, 27% 52%, 46% 52%, 56% 73%, 46% 94%, 27% 94%, 17% 73%, 27% 52%, 27% 6%, 60% 29%, 79% 29%, 89% 50%, 79% 71%, 60% 71%, 50% 50%, 60% 29%);
+}
+
+.comb::before {
+  background: #3a1c08;
+}
+
+.comb::after {
+  background: linear-gradient(150deg, #fff3a0, #ffc23c 35%, #e08a1a);
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 200ms ease-in;
+}
+
+.comb:checked::after {
+  opacity: 1;
+}
+
 /* A jack: a patch cable that hangs loose. On, it is plugged in. */
 .jack {
   width: 3.4rem;
@@ -2360,8 +2775,6 @@ details.panel {
 
 /* The song, which has a sheet to type on where others have dials. */
 .song {
-  --row: 35;
-
   flex-basis: 100%;
 }
 

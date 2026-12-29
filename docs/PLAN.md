@@ -197,17 +197,18 @@ Robert asked for this on December 27: an app that only needs simple sounds shoul
 
 | | Download, compressed | Memory |
 | --- | --- | --- |
-| All of it | 147 KB | 871 KB |
+| All of it | 152 KB | 871 KB |
 | The echo | 1 KB | 127 KB |
 | Each of the 64 layers | 0 | 8 KB |
 | Room for each of the 64 sounds | 0 | 3 KB |
 | The files of the drone, chimes and strings | 2 KB | 0 |
-| The files of the six animals | 4 KB | 0 |
+| The files of the first six animals | 4 KB | 0 |
+| The ten newest sounds of nature | 4 KB | 0 |
 | The files of the twenty-two instruments | 7 KB | 0 |
 | Scene files | 4 KB | 0 |
 | The reader of sound files | 40 KB | 0 |
 | Being built for speed, not size | 26 KB | 0 |
-| **A small one:** 4 layers, 6 sounds, no echo, no scenes, built for size | **95 KB** | **96 KB** |
+| **A small one:** 4 layers, the 12 sounds of weather and water with room for 6 at a time, no echo, no scenes, built for size | **97 KB** | **96 KB** |
 
 **It works out four numbers at once** with SIMD, a part of WebAssembly that every major browser has had since March 2023. That adds 6 KB, and makes drones and strings nearly twice as fast.
 
@@ -219,13 +220,13 @@ A page also needs room for the file that is being read and for work in progress.
 | --- | --- | --- | --- | --- | --- |
 | Eight instruments, mixed | 164 | 407 | 655 | 1,311 | 2,652 |
 | Pads, the heaviest instrument | 306 | 762 | 1,229 | 2,438 | 4,944 |
-| Cicadas, the heaviest sound | 296 | 742 | 1,184 | 2,369 | 4,806 |
+| Cicadas or bees, the heaviest sounds | 296 | 742 | 1,184 | 2,369 | 4,806 |
 | Rain | 84 | 210 | 337 | 669 | 1,350 |
 | Memory of a page with that many, in KB | 768 | 960 | 1,152 | 1,600 | 2,560 |
 
 So on this computer 128 mixed instruments take half of the time there is, and 64 of the heaviest nearly half. A phone three times slower, which is a guess until one is measured, would reach half with about 43 mixed or 23 heavy ones. Without real time to keep up with, as in Python, only memory sets a limit.
 
-So an engine has 64 layers unless its type says otherwise. That is what a computer can play with half of its time to spare, even if all of them are pads. An app for phones should play fewer, and one that renders files can have more. To make room for them, what the sounds remember lies in one place, and each takes only what it needs. The most a sound can need is 1,408 numbers, but only four of ours need more than 700. A loop needs twice as many while one round fades into the next, and an instrument never does. There are 1,600 for each layer, so 56 layers of rain can loop at once.
+So an engine has 64 layers unless its type says otherwise. That is what a computer can play with half of its time to spare, even if all of them are pads. An app for phones should play fewer, and one that renders files can have more. To make room for them, what the sounds remember lies in one place, and each takes only what it needs. The most a sound can need is 1,408 numbers, but only five of ours need more than 700. A loop needs twice as many while one round fades into the next, and an instrument never does. There are 1,600 for each layer, so 56 layers of rain can loop at once.
 
 Music costs almost nothing yet, because its sounds are files as well. Notes, recordings and voices will cost far more, so the split came before them.
 
@@ -234,7 +235,7 @@ Music costs almost nothing yet, because its sounds are files as well. Notes, rec
 3. **An app chooses its size.** Done: the type of an engine says how many layers and sounds there is room for, with 64 of each if it says nothing.
 4. **Sounds made ready ahead of time,** so that an app which never reads a file can leave the reader out. This comes last, once the format holds still.
 
-Every push builds the small one, holds it to 97 KB to download and 320 KB of memory, and compares its samples with the full one.
+Every push builds the small one, holds it to 100 KB to download and 320 KB of memory, and compares its samples with the full one.
 
 ## Later: a realism round
 
@@ -290,7 +291,7 @@ Robert asked for this on December 28, for when phase 3 works.
 
 | Step | Done when |
 | --- | --- |
-| Ten more nature sounds | Each has a box on the console, and is fitted to public domain or CC0 recordings where there are any |
+| Ten more nature sounds | Each has a box on the console, and is compared with public domain or CC0 recordings where there are any. Built, but not yet heard by Robert: waterfall, tin roof, geyser, mud pots, drips, leaves, wolves, geese, ravens and bees. Three of them [learned from the recordings](RECORDINGS.md), and the others were set by hand to be like them |
 | Ten more instruments, first those that the songs below need, such as brass, more strings and marching drums | The same, with notes that are in tune from one end of its range to the other. Done, but for Robert's ears: double bass, cello, trumpet, trombone, French horn, tuba, oboe, saxophone, timpani and marching drums. He likes the double bass |
 | More songs: classical, orchestral, marching band, and big band or swing | Each comes with Timbrel and names its source. The music and the edition are both in the public domain. Where the famous tunes are not, older ones are arranged in that style |
 | **Listen 7** | **Robert says keep, change or drop for each** |

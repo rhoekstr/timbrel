@@ -17,6 +17,7 @@ mod stream;
 mod strings;
 mod surf;
 mod thunder;
+mod water;
 mod wind;
 
 use timbrel::{BLOCK_FRAMES, Command, Engine, SAMPLE_RATE};
@@ -132,6 +133,10 @@ fn every_change_is_gentle() {
         (sound("stream", &[("flow", 0.0)]), "flow"),
         (sound("fire", &[("size", 0.0), ("crackle", 0.0)]), "size"),
         (sound("fan", &[("speed", 0.0)]), "speed"),
+        (sound("waterfall", &[("size", 0.0)]), "size"),
+        (sound("tin_roof", &[("intensity", 0.0), ("ringing", 0.0)]), "intensity"),
+        (sound("geyser", &[("power", 0.0)]), "power"),
+        (sound("leaves", &[("breeze", 0.0), ("dryness", 0.0)]), "breeze"),
     ] {
         assert_changes_gently(sound, setting, 1.0);
     }

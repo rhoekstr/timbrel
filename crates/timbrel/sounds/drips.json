@@ -1,0 +1,69 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "drips",
+  "about": "Water that drips in a cave. Each place has a beat of its own, and the rock answers.",
+  "settings": {
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From a drop every few seconds to a steady patter. Each place follows a change after its next drop."
+    },
+    "cave": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "at_once": true,
+      "about": "From a small damp corner to a great hall of rock that answers for a second."
+    }
+  },
+  "start": [
+    "start all spot from stream()"
+  ],
+  "play": [
+    "out = pair(0, 0)",
+    "out += spot"
+  ],
+  "voices": {
+    "spot": {
+      "room": 7,
+      "start": [
+        "beat = between(0.6, 1.7)",
+        "own = between(-0.8, 0.8)",
+        "near = between(0.8, 1) / (1 + 0.45 * index)",
+        "ears = near * place(between(0.05, 0.95))",
+        "turns = 0.03",
+        "growth = 0",
+        "fade = fading(0.02)",
+        "tail = fading(0.2)",
+        "answer = 0.1",
+        "low = 1000",
+        "loud = 0",
+        "# The first one is heard at once",
+        "again after between(0, 2) * samples * min(index, 1)"
+      ],
+      "struck": [
+        "loud = between(0.8, 1.6)",
+        "pitch = 2500 * exp2(1.4 * own + between(-0.3, 0.3))",
+        "seconds = between(0.012, 0.035)",
+        "turns = pitch / samples",
+        "growth = turns * between(0, 5) / samples",
+        "fade = fading(seconds)",
+        "rock = 0.05 + 0.45 * cave * cave",
+        "tail = fading(rock)",
+        "answer = 0.16 * cave",
+        "low = 0.8 * pitch",
+        "period = beat * 18 * exp2(-5.4 * pace) * between(0.94, 1.06)",
+        "life = min(period, 6 * rock + 0.2) * samples",
+        "again after period * samples"
+      ],
+      "play": [
+        "air = noise()",
+        "plink = sine(phase(line(turns, growth))) * leak(0, fade, 1)",
+        "tick = leak(0, 0.97, 1) * air",
+        "out = loud * (0.55 * plink + 0.6 * tick) * ears + loud * near * answer * leak(0, tail, 1) * (1 - leak(0, 0.998, 1)) * band(air, low, 2.6 * low)"
+      ]
+    }
+  }
+}

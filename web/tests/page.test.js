@@ -214,7 +214,7 @@ test("an instrument starts with a note, and its keys play more", async (t) => {
   assert.doesNotMatch(python(), /play_note/);
   const layer = SOUNDS.findIndex(({ name }) => name === "piano");
   flip(layer, true);
-  assert.match(python(), /\nengine\.play_note\(19, hertz=261\.63, force=0\.7, seconds=0\.5\)\n/);
+  assert.ok(python().includes(`\nengine.play_note(${layer}, hertz=261.63, force=0.7, seconds=0.5)\n`));
   await press("#play");
   told = [];
   const [octave] = modules[layer].querySelector(".touch").children.map((dial) => dial.querySelector("input"));

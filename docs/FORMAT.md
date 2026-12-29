@@ -76,6 +76,16 @@ Every sound needs its `sound`, its `level` from 0 to 1, and all of its own setti
 | `owls` | `kind` 0 great horned, 1 barred, 2 saw-whet, `pace` |
 | `loons` | `pace`, `laughter` |
 | `cicadas` | `count` from 1 to 12, `heat` |
+| `waterfall` | `size` |
+| `tin_roof` | `intensity`, `ringing` |
+| `geyser` | `power` |
+| `mud_pots` | `pace`, `thickness` |
+| `drips` | `pace`, `cave` |
+| `leaves` | `breeze`, `dryness` |
+| `wolves` | `count` from 1 to 6, `pace` |
+| `geese` | `count` from 1 to 12, `excitement` |
+| `ravens` | `pace`, `hoarseness` |
+| `bees` | `count` from 1 to 16, `temper` |
 | `piano` | `brightness` |
 | `electric_piano` | `bark` |
 | `organ` | `stops`, `turning` |

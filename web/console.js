@@ -455,6 +455,7 @@ async function openScene({ target }) {
 
 async function runCheck({ currentTarget: button }) {
   button.disabled = true;
+  showResults([]);
   try {
     const [bytes, ...goldens] = await Promise.all([
       fetchBytes("timbrel.wasm"),

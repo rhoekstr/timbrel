@@ -55,6 +55,26 @@ pub const BUILT_IN_SOUNDS: &[(&str, &str)] = &[
     ("loons", include_str!("../sounds/loons.json")),
     #[cfg(feature = "animals")]
     ("cicadas", include_str!("../sounds/cicadas.json")),
+    #[cfg(feature = "weather")]
+    ("waterfall", include_str!("../sounds/waterfall.json")),
+    #[cfg(feature = "weather")]
+    ("tin_roof", include_str!("../sounds/tin_roof.json")),
+    #[cfg(feature = "weather")]
+    ("geyser", include_str!("../sounds/geyser.json")),
+    #[cfg(feature = "weather")]
+    ("mud_pots", include_str!("../sounds/mud_pots.json")),
+    #[cfg(feature = "weather")]
+    ("drips", include_str!("../sounds/drips.json")),
+    #[cfg(feature = "weather")]
+    ("leaves", include_str!("../sounds/leaves.json")),
+    #[cfg(feature = "animals")]
+    ("wolves", include_str!("../sounds/wolves.json")),
+    #[cfg(feature = "animals")]
+    ("geese", include_str!("../sounds/geese.json")),
+    #[cfg(feature = "animals")]
+    ("ravens", include_str!("../sounds/ravens.json")),
+    #[cfg(feature = "animals")]
+    ("bees", include_str!("../sounds/bees.json")),
     #[cfg(feature = "instruments")]
     ("piano", include_str!("../sounds/piano.json")),
     #[cfg(feature = "instruments")]

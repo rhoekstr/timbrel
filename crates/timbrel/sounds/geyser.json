@@ -1,0 +1,57 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "geyser",
+  "about": "A geyser as it erupts: a deep rumble, jets of water that surge, hissing steam, and drops that rain down again.",
+  "settings": {
+    "power": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From steam with a few splashes to a tall eruption."
+    }
+  },
+  "start": [
+    "rumble = stream()",
+    "steam = stream()",
+    "rain = stream()",
+    "slow = stream()",
+    "quick = stream()",
+    "start all jet from stream()"
+  ],
+  "update": [
+    "surge = 0.6 * drift(5, slow) + 0.4 * drift(0.6, quick)",
+    "# Set by hand: what it learned was far too loud at full power",
+    "rumble_gain = 1.1 * exp2(4 * power - 2) * exp2(surge)",
+    "steam_gain = 0.14 * exp2(0.4 * power - 0.2) * exp2(0.83 * surge)",
+    "rain_gain = 0.1 * exp2(1.4 * power - 0.7) * exp2(-0.37 * surge)"
+  ],
+  "play": [
+    "out = glide(rumble_gain) * band(noise(rumble), 45, 200) + glide(steam_gain) * band(noise(steam), 610, 2300) + glide(rain_gain) * band(grains(noise(rain)), 860, 3200)",
+    "out += jet"
+  ],
+  "voices": {
+    "jet": {
+      "room": 4,
+      "start": [
+        "loud = 0",
+        "low = 200",
+        "rise = fading(0.05)",
+        "fade = fading(0.4)",
+        "ears = place(0.2 + 0.2 * index)",
+        "again after between(0, 1) * samples"
+      ],
+      "struck": [
+        "loud = between(0.43, 1) * exp2(2 * power - 1)",
+        "low = between(75, 155) * exp2(-0.6 * power)",
+        "rise = fading(between(0.02, 0.08))",
+        "seconds = between(0.18, 0.3)",
+        "fade = fading(seconds)",
+        "life = 7.7 * seconds * samples",
+        "again after (6.2 * seconds + between(0, 2.6) * exp2(-1.9 * power)) * samples"
+      ],
+      "play": [
+        "out = 0.5 * loud * (leak(0, fade, 1) - leak(0, rise, 1)) * band(noise(), low, 9.7 * low) * ears"
+      ]
+    }
+  }
+}

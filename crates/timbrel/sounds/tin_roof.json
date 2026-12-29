@@ -1,0 +1,62 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "tin_roof",
+  "about": "Rain on a metal roof, heard from below: single drops that ring the sheet, over the drumming of the rest.",
+  "settings": {
+    "intensity": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.45,
+      "about": "From a few drops, about 25 a second, to a drumming downpour."
+    },
+    "ringing": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "about": "From a roof that swallows each drop to thin sheets that ring."
+    }
+  },
+  "start": [
+    "drumming = stream()",
+    "timing = stream()",
+    "left_sway = stream()",
+    "right_sway = stream()"
+  ],
+  "update": [
+    "sway = pair(drift(0.7, left_sway), drift(0.7, right_sway))",
+    "chance = 25 * exp2(4.2 * intensity) * (1 + 0.3 * left(sway)) / samples",
+    "drum_gain = 0.6 * exp2(5 * intensity - 4.4) * (1 + 0.15 * sway)",
+    "drop_gain = 0.25 * exp2(-0.6 * intensity)"
+  ],
+  "play": [
+    "wet = noise(drumming)",
+    "out = glide(drum_gain) * (band(grains(wet), 420, 3200) + 0.5 * band(wet, 90, 420))",
+    "out += drop"
+  ],
+  "often": {
+    "chance": "chance",
+    "stream": "timing",
+    "do": [
+      "start drop"
+    ]
+  },
+  "voices": {
+    "drop": {
+      "room": 32,
+      "start": [
+        "luck = between(0, 1)",
+        "loud = drop_gain * (0.06 + 0.94 * luck * luck * luck)",
+        "pitch = 480 * exp2(between(0, 2.4))",
+        "turns = pitch / samples",
+        "other_turns = pitch * between(1.4, 1.9) / samples",
+        "seconds = between(0.006, 0.014) * exp2(2.6 * ringing * (1 - 0.75 * intensity))",
+        "fade = fading(seconds)",
+        "ears = loud * place(between(0.05, 0.95))",
+        "life = 4 * seconds * samples"
+      ],
+      "play": [
+        "out = leak(0, fade, 1) * (sine(phase(turns)) + 0.6 * sine(phase(other_turns))) * ears"
+      ]
+    }
+  }
+}

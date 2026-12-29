@@ -1,0 +1,73 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "geese",
+  "about": "Geese on the water or overhead: honks that crack upward in the middle.",
+  "settings": {
+    "count": {
+      "from": 1,
+      "to": 12,
+      "usual": 5,
+      "about": "How many. A part of one is a softer goose."
+    },
+    "excitement": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.4,
+      "at_once": true,
+      "about": "From a honk now and then to a flock that takes off. Each goose follows a change after its next honk."
+    }
+  },
+  "start": [
+    "flock = stream()",
+    "start all goose from stream()"
+  ],
+  "update": [
+    "keen = clamp(0.6 + 0.6 * drift(5, flock), 0.05, 1)"
+  ],
+  "play": [
+    "out = pair(0, 0)",
+    "out += goose"
+  ],
+  "voices": {
+    "goose": {
+      "room": 12,
+      "start": [
+        "ears = 0.34 / (1 + 0.15 * index) * between(0.6, 1) * place(between(0.05, 0.95))",
+        "own = between(-0.22, 0.22)",
+        "low = 290",
+        "high = 540",
+        "split = 0.4",
+        "frames = 12000",
+        "loud = 0",
+        "# The first one is heard at once",
+        "again after between(0, 2.5) * min(index, 1) * samples"
+      ],
+      "struck": [
+        "low = 285 * exp2(own + between(-0.06, 0.06))",
+        "high = low * between(1.75, 2.05)",
+        "split = between(0.25, 0.5)",
+        "seconds = between(0.18, 0.32)",
+        "frames = whole(seconds * samples)",
+        "life = frames",
+        "loud = between(0.5, 1)",
+        "silence = between(0.12, 0.6) + between(0.3, 1.6) * exp2(2 - 4 * excitement)",
+        {
+          "when": "between(0, 1) > keen",
+          "do": [
+            "silence += between(1, 5) * (1.2 - excitement)"
+          ]
+        },
+        "again after frames + whole(silence * samples)"
+      ],
+      "play": [
+        "along = min(line(1 / frames, 1 / frames), 1)",
+        "cracked = ease(clamp((along - split) * 14, 0, 1))",
+        "pitch = low * (0.85 + 0.35 * along) * (1 - cracked) + high * (1.12 - 0.22 * along) * cracked",
+        "throat = phase(pitch / samples)",
+        "shape = ease(min(along * 9, 1)) * ease(min(5 * (1 - along), 1)) * (0.45 + 0.55 * cracked)",
+        "voice = (0.12 + 0.5 * cracked) * sine(throat) + sine(throat, 2) + 0.75 * sine(throat, 3) + 0.4 * sine(throat, 4) + 0.22 * sine(throat, 5) + 0.12 * sine(throat, 6) + 0.07 * sine(throat, 8)",
+        "out = 0.55 * loud * shape * voice * clamp(count - index, 0, 1) * ears"
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "leaves",
+  "about": "Leaves in a tree as the breeze comes and goes: each branch moves by itself.",
+  "settings": {
+    "breeze": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.45,
+      "about": "From a leaf now and then to a tree that will not sit still."
+    },
+    "dryness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.35,
+      "about": "From the soft hiss of green leaves to dry ones that rattle."
+    }
+  },
+  "start": [
+    "slow = stream()",
+    "quick = stream()",
+    "timing = stream()",
+    "start all branch from stream()"
+  ],
+  "update": [
+    "gust = clamp(breeze + 0.3 * drift(7, slow) + 0.15 * drift(1.3, quick), 0, 1.2)",
+    "tick_chance = 70 * dryness * gust * gust / samples"
+  ],
+  "play": [
+    "out = pair(0, 0)",
+    "out += branch",
+    "out += tick"
+  ],
+  "often": {
+    "chance": "tick_chance",
+    "stream": "timing",
+    "do": [
+      "start tick from stream()"
+    ]
+  },
+  "voices": {
+    "branch": {
+      "room": 5,
+      "start": [
+        "sway = stream()",
+        "flutter = stream()",
+        "ears = place(0.1 + 0.2 * index)",
+        "own = between(-0.4, 0.2)",
+        "gain = 0",
+        "low = 1050",
+        "high = 3600"
+      ],
+      "update": [
+        "busy = clamp(gust * (1 + 0.8 * drift(1, sway)) + 0.16 * drift(0.05, flutter), 0, 1.1)",
+        "gain = 2.6 * exp2(-1.2 * (1 - dryness)) * busy * busy * exp2(0.9 * drift(0.03, flutter))",
+        "low = 880 * exp2(own + 0.8 * (1 - dryness))",
+        "high = 1100 * exp2(own + 1.8 * (1 - dryness) + 0.25 * gust)"
+      ],
+      "play": [
+        "out = glide(gain) * band(grains(noise()), low, high) * ears"
+      ]
+    },
+    "tick": {
+      "room": 20,
+      "start": [
+        "luck = between(0, 1)",
+        "low = 800 * exp2(between(0, 2.1))",
+        "fade = fading(between(0.002, 0.008))",
+        "ears = 1.3 * (0.12 + 0.8 * luck * luck) * place(between(0.05, 0.95))",
+        "life = 0.05 * samples"
+      ],
+      "play": [
+        "out = leak(0, fade, 1) * band(noise(), low, 2.2 * low) * ears"
+      ]
+    }
+  }
+}

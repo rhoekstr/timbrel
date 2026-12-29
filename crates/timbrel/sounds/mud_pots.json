@@ -1,0 +1,82 @@
+{
+  "format": "timbrel-sound/0.1",
+  "name": "mud_pots",
+  "about": "Hot mud that bubbles: slow blobs that swell and burst with a plop, alone or a few in a row.",
+  "settings": {
+    "pace": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.45,
+      "at_once": true,
+      "about": "From two or three plops a second to mud that boils. Each spot follows a change after its next plop."
+    },
+    "thickness": {
+      "from": 0,
+      "to": 1,
+      "usual": 0.5,
+      "about": "From thin and quick to thick and deep."
+    }
+  },
+  "start": [
+    "simmer = stream()",
+    "slow = stream()",
+    "start all pot from stream()"
+  ],
+  "update": [
+    "simmer_gain = 0.28 * exp2(1.5 * pace - 2) * (1 + 0.36 * drift(1.3, slow))",
+    "simmer_high = 2300 * exp2(-1.1 * thickness)"
+  ],
+  "play": [
+    "out = glide(simmer_gain) * band(noise(simmer), 50, simmer_high)",
+    "out += pot"
+  ],
+  "voices": {
+    "pot": {
+      "room": 6,
+      "start": [
+        "own = between(-0.57, 0.92)",
+        "ears = place(between(0.1, 0.9))",
+        "pitch = 100",
+        "bend = 1",
+        "loud = 0",
+        "fade = fading(0.03)",
+        "burst = fading(0.01)",
+        "blobs_left = 0",
+        "again after (0.14 + 0.9 * index) * samples"
+      ],
+      "struck": [
+        "# A few blobs in a row, then a rest",
+        {
+          "when": "blobs_left == 0",
+          "do": [
+            "blobs_left = whole(between(1, 7.9))"
+          ]
+        },
+        "blobs_left += -1",
+        "luck = between(0, 1)",
+        "loud = 0.2 + 0.6 * luck * luck",
+        "pitch = 147 * exp2(own - 1.3 * thickness - 0.6 * luck + between(-0.1, 0.2))",
+        "seconds = 0.03 * exp2(thickness)",
+        "bend = between(0.3, 3.2)",
+        "fade = fading(seconds)",
+        "burst = fading(0.39 * seconds)",
+        "life = 13 * seconds * samples",
+        "silence = between(0.05, 0.2)",
+        {
+          "when": "blobs_left == 0",
+          "do": [
+            "silence = between(0.5, 1.5) * 6.5 * exp2(-3.6 * pace)"
+          ]
+        },
+        "again after (10 * seconds + silence) * samples"
+      ],
+      "play": [
+        "swell = leak(0, fade, 1)",
+        "splat = leak(0, burst, 1)",
+        "gone = 1 - swell",
+        "blob = sine(phase(pitch * (1 + bend * gone * gone) / samples))",
+        "out = 2.7 * loud * (0.67 * (swell - splat) * blob + splat * band(noise(), 1.7 * pitch, 14 * pitch)) * ears"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 4600" width="600" height="4600">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 5600" width="600" height="5600">
   <!--
     Stickers from bands that never existed. Each fills a square of 100 and is drawn only once:
     no sticker appears twice on the page. Each panel has a row of its own, and each sound's row
@@ -310,7 +310,147 @@
       <!-- Back from underground -->
       <g transform="translate(500)"><circle cx="50" cy="50" r="46" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><path d="M8 62H92A46 46 0 0 1 8 62Z" fill="#7a4a12" stroke="#1b1511" stroke-width="3" /><ellipse cx="50" cy="63" rx="22" ry="7" fill="#1b1511" /><path d="M44 64V38Q44 32 50 32T56 38V64Z" fill="#a9d23c" stroke="#1b1511" stroke-width="3" /><path d="M44 42Q32 42 34 28M56 42Q66 42 66 30" fill="none" stroke="#1b1511" stroke-width="7" /><path d="M44 42Q32 42 34 28M56 42Q66 42 66 30" fill="none" stroke="#a9d23c" stroke-width="3" /><path d="M28 28L31 16M34 26V13M40 28L37 16M62 30L60 18M67 29V16" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M20 74L26 80M72 76L80 72M48 82H56" fill="none" stroke="#f1ead9" stroke-width="3" /></g>
     </g>
-    <g id="piano" transform="translate(0 2200)">
+    <g id="waterfall" transform="translate(0 2200)">
+      <!-- Go Over the Edge -->
+      <g><path d="M8 10H92V50Q88 82 50 96Q12 82 8 50Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="40" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">GO OVER</text><text x="50" y="62" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 18px">THE EDGE</text></g></g>
+      <!-- A barrel with eyes -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M28 26Q50 18 72 26Q82 52 72 80Q50 88 28 80Q18 52 28 26Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M23 40H77M23 66H77" fill="none" stroke="#d9a82e" stroke-width="5" /><circle cx="42" cy="53" r="6" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="60" cy="53" r="6" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="43" cy="54" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="59" cy="54" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- What Did You Say -->
+      <g transform="translate(200)"><path d="M4 22H96L84 49L96 78H4Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="45" y="45" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 18px">WHAT DID</text><text x="45" y="67" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 20px">YOU SAY?</text></g></g>
+      <!-- A salmon with a ladder -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><path d="M22 90V14M44 90V14M22 26H44M22 42H44M22 58H44M22 74H44" fill="none" stroke="#d9a82e" stroke-width="4" /><path d="M54 74L44 88L70 86L64 72Q82 58 82 36Q82 22 74 14Q56 26 52 48Q50 62 54 74Z" fill="#e0407f" stroke="#1b1511" stroke-width="3" /><circle cx="72" cy="30" r="5" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="73" cy="29" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M80 22L70 21" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M58 52Q66 48 70 54M56 62Q64 58 68 64" fill="none" stroke="#f1ead9" stroke-width="2" /></g>
+      <!-- Gravity Always Wins -->
+      <g transform="translate(400)"><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="49" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 19px">GRAVITY</text><text x="50" y="69" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 15px">ALWAYS WINS</text></g></g>
+      <!-- An umbrella giving up -->
+      <g transform="translate(500)"><path d="M50 3L97 50L50 97L3 50Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M22 50Q30 28 50 26Q70 28 78 50L66 44L58 52L50 44L40 52L34 44Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="3" /><path d="M50 44V72Q50 80 42 78" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M34 60V72M66 60V74M26 58V66" fill="none" stroke="#bfe9f5" stroke-width="4" /></g>
+    </g>
+    <g id="tin_roof" transform="translate(0 2300)">
+      <!-- Noise From Above -->
+      <g><path d="M50 5L95 38V94H5V38Z" fill="#55514a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="58" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 21px">NOISE</text><text x="50" y="79" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">FROM ABOVE</text></g></g>
+      <!-- A saucepan drummer -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><path d="M20 40H72V62Q70 74 60 74H32Q22 74 20 62Z" fill="#55514a" stroke="#1b1511" stroke-width="3" /><path d="M72 46H94" fill="none" stroke="#1b1511" stroke-width="7" /><circle cx="38" cy="55" r="3.5" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="54" cy="55" r="3.5" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M40 65H52" fill="none" stroke="#f1ead9" stroke-width="3" /><path d="M30 18L38 34M62 16L54 34" fill="none" stroke="#d4232d" stroke-width="5" /></g>
+      <!-- Leak First Ask Later -->
+      <g transform="translate(200)"><path d="M4 24H96V42A8 8 0 0 0 96 58V76H4V58A8 8 0 0 0 4 42Z" fill="#d4232d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">LEAK FIRST</text><text x="50" y="69" textLength="68" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 16px">ASK LATER</text></g></g>
+      <!-- A nail with a headache -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M38 18H66V28H56L52 78L48 78L46 28H38Z" fill="#8d897e" stroke="#1b1511" stroke-width="3" /><path d="M20 24L30 28M18 40L30 38M82 22L72 28M84 40L72 38" fill="none" stroke="#d4232d" stroke-width="4" /><path d="M47 40L51 44M51 40L47 44M54 40L56 44" fill="none" stroke="#1b1511" stroke-width="2" /></g>
+      <!-- Rust Never Sleeps In -->
+      <g transform="translate(400)"><path d="M4 28L95 22L97 72L6 78Z" fill="#8a4a16" stroke="#1b1511" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="50" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 22px">RUST</text><text x="50" y="68" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 15px">SLEEPS IN</text></g></g>
+      <!-- A bucket at work -->
+      <g transform="translate(500)"><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><path d="M26 34H74L66 78H34Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M26 34Q50 8 74 34" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M50 6Q58 20 50 24Q42 20 50 6Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><path d="M36 50H64" fill="none" stroke="#f1ead9" stroke-width="4" /></g>
+    </g>
+    <g id="geyser" transform="translate(0 2400)">
+      <!-- Old Unfaithful -->
+      <g><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="46" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 22px">OLD</text><text x="50" y="66" textLength="76" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 16px">UNFAITHFUL</text></g></g>
+      <!-- A kettle in a volcano -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><path d="M18 84L36 48H64L82 84Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M34 48Q36 30 50 30Q64 30 66 48Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M64 40L78 30" fill="none" stroke="#d4232d" stroke-width="6" /><path d="M50 22Q42 16 50 8M62 20Q56 14 62 6" fill="none" stroke="#f1ead9" stroke-width="4" /></g>
+      <!-- Every 90 Minutes Ish -->
+      <g transform="translate(200)"><path d="M24 16H96V84H24L4 50Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="59" y="48" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 17px">EVERY 90</text><text x="59" y="69" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 15px">MINUTES-ISH</text></g></g>
+      <!-- A gopher surprised -->
+      <g transform="translate(300)"><path d="M12 12H88V70L70 90H12Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><circle cx="33" cy="30" r="8" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><circle cx="67" cy="30" r="8" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M22 76Q20 28 50 28Q80 28 78 76Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><circle cx="39" cy="46" r="7" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="61" cy="46" r="7" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="39" cy="46" r="2.5" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="61" cy="46" r="2.5" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="56" r="4" fill="#e0407f" stroke="#1b1511" stroke-width="3" /><path d="M45 62H55V72H45Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M50 62V71" fill="none" stroke="#1b1511" stroke-width="2" /><path d="M34 58L16 54M34 62L16 64M66 58L84 54M66 62L84 64" fill="none" stroke="#1b1511" stroke-width="2" /><path d="M10 74H90V88H10Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Let Off Steam -->
+      <g transform="translate(400)"><path d="M50 2L60 20L80 10L79 32L98 40L83 54L94 74L72 74L64 96L50 80L36 96L28 74L6 74L17 54L2 40L21 32L20 10L40 20Z" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="47" textLength="46" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 15px">LET OFF</text><text x="50" y="65" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 18px">STEAM</text></g></g>
+      <!-- A bathtub on a jet -->
+      <g transform="translate(500)"><path d="M50 3L97 50L50 97L3 50Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><path d="M22 40H78Q77 60 62 60H38Q23 60 22 40Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M18 40H82" fill="none" stroke="#f1ead9" stroke-width="6" /><path d="M30 60L24 68H34ZM70 60L76 68H66Z" fill="#d9a82e" stroke="#1b1511" stroke-width="3" /><path d="M70 38V24H60V30" fill="none" stroke="#8d897e" stroke-width="5" /><path d="M40 62H60L68 84Q50 96 32 84Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><circle cx="38" cy="32" r="6" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><circle cx="48" cy="27" r="5" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><circle cx="47" cy="36" r="4" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="mud_pots" transform="translate(0 2500)">
+      <!-- Bloop -->
+      <g><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#8a4a16" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="58" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 28px">BLOOP</text></g></g>
+      <!-- A pig at the spa -->
+      <g transform="translate(100)"><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M8 58Q50 46 92 58Q84 82 50 84Q16 82 8 58Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="46" r="17" fill="#e0407f" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="51" r="7" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="47.5" cy="51" r="1.2" fill="#1b1511" stroke="#1b1511" stroke-width="1" /><circle cx="52.5" cy="51" r="1.2" fill="#1b1511" stroke="#1b1511" stroke-width="1" /><path d="M39 41H46M54 41H61" fill="none" stroke="#a9d23c" stroke-width="5" /></g>
+      <!-- Dirty Rotten Goodness -->
+      <g transform="translate(200)"><path d="M4 28L95 22L97 72L6 78Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(2 50 50)"><text x="50" y="49" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 21px">DIRTY</text><text x="50" y="69" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#8a4a16" style="font-size: 16px">GOODNESS</text></g></g>
+      <!-- A boot left behind -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M14 66Q50 56 86 66V94H14Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M36 22H56V48L74 56V68H36Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="3" /><path d="M36 32H56" fill="none" stroke="#f1ead9" stroke-width="5" /><circle cx="28" cy="74" r="4" fill="#d9a82e" stroke="#1b1511" stroke-width="3" /><circle cx="70" cy="80" r="5" fill="#d9a82e" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Slow Burp Society -->
+      <g transform="translate(400)"><path d="M8 10H92V50Q88 82 50 96Q12 82 8 50Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="38" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 14px">SLOW BURP</text><text x="50" y="60" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 17px">SOCIETY</text></g></g>
+      <!-- A chef with doubts -->
+      <g transform="translate(500)"><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M32 34Q20 14 40 18Q50 6 60 18Q80 14 68 34V46H32Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="58" r="17" fill="#f2c39a" stroke="#1b1511" stroke-width="3" /><circle cx="44" cy="55" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="56" cy="55" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M42 68Q50 60 58 68" fill="none" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="drips" transform="translate(0 2600)">
+      <!-- Not My Pipe -->
+      <g><path d="M4 30H64V12L97 50L64 88V70H4Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="36" y="49" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">NOT MY</text><text x="36" y="66" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 20px">PIPE</text></g></g>
+      <!-- A bat with an umbrella -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><path d="M50 44Q36 34 14 48Q24 52 26 62Q38 54 44 66H56Q62 54 74 62Q76 52 86 48Q64 34 50 44Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="45" cy="52" r="2" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><circle cx="55" cy="52" r="2" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><path d="M28 28Q50 4 72 28Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M50 28V42" fill="none" stroke="#f1ead9" stroke-width="3" /></g>
+      <!-- Plink Plonk Punk -->
+      <g transform="translate(200)"><path d="M50 3L97 50L50 97L3 50Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="47" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 12px">PLINK PLONK</text><text x="50" y="68" textLength="48" lengthAdjust="spacingAndGlyphs" fill="#e0407f" style="font-size: 22px">PUNK</text></g></g>
+      <!-- A clock that melts water -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><circle cx="50" cy="42" r="26" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><path d="M50 42V24M50 42L62 48" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M42 68Q50 84 46 90Q38 90 42 68Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="3" /><path d="M60 66Q68 78 64 82Q57 82 60 66Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Leak Freely -->
+      <g transform="translate(400)"><path d="M4 24H96V42A8 8 0 0 0 96 58V76H4V58A8 8 0 0 0 4 42Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 24px">LEAK</text><text x="50" y="69" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 19px">FREELY</text></g></g>
+      <!-- A stalactite with a nose drip -->
+      <g transform="translate(500)"><path d="M12 12H88V70L70 90H12Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M12 12H88V28L78 40L70 28L62 32L50 74L38 32L30 28L22 44L12 28Z" fill="#8d897e" stroke="#1b1511" stroke-width="3" /><circle cx="45" cy="34" r="3" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="56" cy="34" r="3" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M45 46Q50 42 55 46" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M50 76Q57 86 50 90Q43 86 50 76Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="leaves" transform="translate(0 2700)">
+      <!-- Leaf Me Alone -->
+      <g><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="64" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 20px">LEAF ME</text><text x="50" y="70" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 22px">ALONE</text></g></g>
+      <!-- A squirrel with a megaphone -->
+      <g transform="translate(100)"><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M28 78Q10 60 20 38Q30 20 40 34Q30 48 44 58V78Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M40 80V52Q44 38 58 42Q68 46 62 58V80Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M62 52L88 38V68L62 58Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><circle cx="55" cy="50" r="2.5" fill="#1b1511" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Shhh Happens -->
+      <g transform="translate(200)"><path d="M24 16H96V84H24L4 50Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="59" y="48" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 26px">SHHH</text><text x="59" y="69" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#7d4bb0" style="font-size: 16px">HAPPENS</text></g></g>
+      <!-- A maple leaf in boots -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><path d="M50 14L56 28L70 22L66 38L82 42L68 52L72 62L54 60V68H46V60L28 62L32 52L18 42L34 38L30 22L44 28Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M44 68V84H36M56 68V84H64" fill="none" stroke="#1b1511" stroke-width="5" /></g>
+      <!-- Rake Is a Four Letter Word -->
+      <g transform="translate(400)"><path d="M4 22H96L84 49L96 78H4Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="44" y="45" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">RAKE IS A</text><text x="44" y="64" textLength="64" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 13px">4 LETTER WORD</text></g></g>
+      <!-- A tree doing windmills -->
+      <g transform="translate(500)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><path d="M44 90V56H56V90Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="42" r="20" fill="#a9d23c" stroke="#1b1511" stroke-width="3" /><path d="M32 34L10 22M68 34L90 22M32 50L12 60M68 50L88 60" fill="none" stroke="#8a4a16" stroke-width="5" /><circle cx="44" cy="40" r="2.5" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="56" cy="40" r="2.5" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M44 50H56" fill="none" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="wolves" transform="translate(0 2800)">
+      <!-- Howl Yes -->
+      <g><path d="M50 2L60 20L80 10L79 32L98 40L83 54L94 74L72 74L64 96L50 80L36 96L28 74L6 74L17 54L2 40L21 32L20 10L40 20Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="48" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 20px">HOWL</text><text x="50" y="66" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">YES</text></g></g>
+      <!-- A wolf in a sheep suit -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><circle cx="77.0" cy="52.0" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="71.8437529306069" cy="66.6942565131452" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="58.34441052543686" cy="75.7761265757115" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="41.65796868933373" cy="75.7768423436458" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="28.157717556816404" cy="66.69613043351748" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="23.000000115893283" cy="52.002316339741526" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="28.154776769491594" cy="37.307617533372664" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="41.653210331426706" cy="28.224589396333432" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="58.33965202428195" cy="28.222442092536657" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="71.84081176825111" cy="37.30199577227194" r="11" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M28 52Q30 30 50 30Q70 30 72 52Q70 76 50 76Q30 76 28 52Z" fill="#f1ead9" stroke="#1b1511" stroke-width="0.1" /><path d="M34 42L30 24L44 34H56L70 24L66 42L62 54L50 68L38 54Z" fill="#8d897e" stroke="#1b1511" stroke-width="3" /><circle cx="43" cy="45" r="3" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><circle cx="57" cy="45" r="3" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><path d="M45 58H55L50 65Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M50 72V92" fill="none" stroke="#1b1511" stroke-width="2" /><path d="M46 76H54M46 81H54M46 86H54" fill="none" stroke="#1b1511" stroke-width="2" /></g>
+      <!-- Pack Light -->
+      <g transform="translate(200)"><path d="M4 28L95 22L97 72L6 78Z" fill="#8d897e" stroke="#1b1511" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="48" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 22px">PACK</text><text x="50" y="67" textLength="48" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 19px">LIGHT</text></g></g>
+      <!-- The moon howling back -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><circle cx="50" cy="46" r="26" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><circle cx="41" cy="40" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="57" cy="38" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M46 52Q52 46 58 52Q58 66 52 66Q46 66 46 52Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M18 80H82" fill="none" stroke="#2f6b3c" stroke-width="8" /></g>
+      <!-- Granny Was Delicious -->
+      <g transform="translate(400)"><path d="M4 24H96V42A8 8 0 0 0 96 58V76H4V58A8 8 0 0 0 4 42Z" fill="#d4232d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 15px">GRANNY WAS</text><text x="50" y="69" textLength="68" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 18px">DELICIOUS</text></g></g>
+      <!-- A wolf in a hoodie -->
+      <g transform="translate(500)"><path d="M8 10H92V50Q88 82 50 96Q12 82 8 50Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M24 78V44Q26 18 50 18Q74 18 76 44V78Q50 92 24 78Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M34 40L38 28L48 36H52L62 28L66 40L60 62L50 72L40 62Z" fill="#8d897e" stroke="#1b1511" stroke-width="3" /><circle cx="43" cy="48" r="2.5" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><circle cx="57" cy="48" r="2.5" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="64" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="geese" transform="translate(0 2900)">
+      <!-- Honk If You Bite -->
+      <g><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="47" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 20px">HONK IF</text><text x="50" y="68" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 18px">YOU BITE</text></g></g>
+      <!-- A goose with a knife -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><path d="M34 88Q22 62 42 56V26Q44 14 58 18Q66 22 60 32L54 34V54Q76 60 70 88Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M60 24L76 28L60 32Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><circle cx="55" cy="24" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M72 30L92 14L94 20L78 34Z" fill="#8d897e" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Peace Was Never an Option -->
+      <g transform="translate(200)"><path d="M12 12H88V70L70 90H12Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="44" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 15px">PEACE WAS</text><text x="50" y="64" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 15px">NO OPTION</text></g></g>
+      <!-- Five geese in a V -->
+      <g transform="translate(300)"><path d="M50 3L97 50L50 97L3 50Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M41 67Q47 64 50 72Q53 64 59 67M32 55Q37 52 39 60Q41 52 46 55M54 55Q59 52 61 60Q63 52 68 55M21 41Q26 38 28 46Q30 38 35 41M65 41Q70 38 72 46Q74 38 79 41" fill="none" stroke="#1b1511" stroke-width="5" /><circle cx="50" cy="30" r="8" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- V for Vandals -->
+      <g transform="translate(400)"><path d="M4 30H64V12L97 50L64 88V70H4Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="37" y="48" textLength="38" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 16px">V FOR</text><text x="37" y="65" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">VANDALS</text></g></g>
+      <!-- An egg that bites -->
+      <g transform="translate(500)"><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M50 18Q74 46 70 64Q64 84 50 84Q36 84 30 64Q26 46 50 18Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M29 56L38 48L46 58L54 48L62 58L71 50L70 64L62 72L54 62L46 72L38 62L30 66Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M44 60L72 65L46 71Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><circle cx="41" cy="64" r="2.5" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /></g>
+    </g>
+    <g id="ravens" transform="translate(0 3000)">
+      <!-- Nevermore Than Four -->
+      <g><path d="M10 6H90V94H10Z" fill="#1b1511" stroke="#f1ead9" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 22px">NEVER</text><text x="50" y="68" textLength="68" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 15px">MORE THAN 4</text></g></g>
+      <!-- A raven stealing a spoon -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><path d="M18 66Q26 34 54 34Q60 22 74 28L90 36L74 42Q74 70 44 72L26 82Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="68" cy="33" r="2.5" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><path d="M86 34L92 56" fill="none" stroke="#8d897e" stroke-width="4" /><circle cx="92" cy="60" r="5" fill="#8d897e" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Caw and Order -->
+      <g transform="translate(200)"><path d="M8 10H92V50Q88 82 50 96Q12 82 8 50Z" fill="#d4232d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="38" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 18px">CAW AND</text><text x="50" y="62" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 22px">ORDER</text></g></g>
+      <!-- A scarecrow on strike -->
+      <g transform="translate(300)"><path d="M12 12H88V70L70 90H12Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M50 40V86M22 54H78" fill="none" stroke="#8a4a16" stroke-width="6" /><circle cx="50" cy="32" r="13" fill="#d9a82e" stroke="#1b1511" stroke-width="3" /><path d="M30 24H70L58 8H42Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><circle cx="45" cy="32" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="55" cy="32" r="2" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M58 56H88V76H58Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M63 66H83" fill="none" stroke="#d4232d" stroke-width="4" /></g>
+      <!-- Shiny Things Wanted -->
+      <g transform="translate(400)"><path d="M4 30Q27 16 50 28T96 26V70Q73 84 50 72T4 74Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="45" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 15px">SHINY THINGS</text><text x="50" y="63" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 18px">WANTED</text></g></g>
+      <!-- A feather that writes back -->
+      <g transform="translate(500)"><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><path d="M74 14Q34 26 30 70L38 74Q76 58 74 14Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="3" /><path d="M66 26L28 80" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M22 86Q34 80 44 86T66 86" fill="none" stroke="#d4232d" stroke-width="4" /></g>
+    </g>
+    <g id="bees" transform="translate(0 3100)">
+      <!-- Hive Mind Your Business -->
+      <g><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="47" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 16px">HIVE MIND</text><text x="50" y="65" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#1f3f7a" style="font-size: 15px">YOUR BUSINESS</text></g></g>
+      <!-- A bee in a bad mood -->
+      <g transform="translate(100)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><path d="M50 34Q58 8 72 18Q74 30 62 38Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><path d="M44 34Q34 8 50 12Q60 20 52 36Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><path d="M18 54Q18 36 44 34H66Q84 38 88 54L96 56L88 60Q82 74 66 74H44Q18 72 18 54Z" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><path d="M46 35V73M60 35V73M74 38V71" fill="none" stroke="#1b1511" stroke-width="6" /><path d="M20 44L36 50" fill="none" stroke="#1b1511" stroke-width="4" /><circle cx="31" cy="55" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M22 66Q28 60 36 65" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M30 34L22 20M24 38L12 28" fill="none" stroke="#1b1511" stroke-width="3" /></g>
+      <!-- Sting Quartet -->
+      <g transform="translate(200)"><path d="M4 28L95 22L97 72L6 78Z" fill="#1b1511" stroke="#d9a82e" stroke-width="4" /><g transform="rotate(2 50 50)"><text x="50" y="49" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 22px">STING</text><text x="50" y="67" textLength="64" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 17px">QUARTET</text></g></g>
+      <!-- A honey jar under arrest -->
+      <g transform="translate(300)"><path d="M10 6H90V94H10Z" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><path d="M14 26H86M14 42H86M14 58H86M14 74H86" fill="none" stroke="#8d897e" stroke-width="3" /><path d="M32 32H68V82Q50 88 32 82Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><path d="M30 22H70V34H30Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="43" cy="46" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="57" cy="46" r="3" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M44 55H56" fill="none" stroke="#1b1511" stroke-width="3" /><path d="M26 62H74V78H26Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><path d="M32 70H37M41 70H46M50 70H55M59 70H64" fill="none" stroke="#f1ead9" stroke-width="5" /></g>
+      <!-- Will Work for Pollen -->
+      <g transform="translate(400)"><path d="M4 24H96V42A8 8 0 0 0 96 58V76H4V58A8 8 0 0 0 4 42Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 17px">WILL WORK</text><text x="50" y="69" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 16px">FOR POLLEN</text></g></g>
+      <!-- A flower with sunglasses -->
+      <g transform="translate(500)"><path d="M50 3L97 50L50 97L3 50Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><circle cx="68.0" cy="46.0" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="58.999961826905825" cy="61.58847930730378" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="40.99992365397355" cy="61.5884131894717" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="32.00000000048573" cy="45.99986776461629" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="41.000152692700524" cy="30.411454575705456" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="59.00019086466134" cy="30.41165292920168" r="9" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="46" r="13" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /><path d="M41 44H48M53 44H60M48 43H53" fill="none" stroke="#1b1511" stroke-width="5" /><path d="M50 60V86" fill="none" stroke="#2f6b3c" stroke-width="5" /></g>
+    </g>
+    <g id="piano" transform="translate(0 3200)">
       <!-- Eighty-Eight Problems -->
       <g><path d="M6 16L94 10L96 84L4 90Z" fill="#1b1511" stroke="#f1ead9" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="52" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 42px">88</text><text x="50" y="76" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#e0407f" style="font-size: 19px">PROBLEMS</text></g></g>
       <!-- A grand piano with teeth -->
@@ -324,7 +464,7 @@
       <!-- A hammer with a felt hat -->
       <g transform="translate(500)"><path d="M50 3L96 42L50 97L4 42Z" fill="#7d4bb0" stroke="#f1ead9" stroke-width="4" /><path d="M46 90L54 40H46L38 88Z" fill="#e8dcb8" stroke="#1b1511" stroke-width="3" /><path d="M30 40Q28 18 50 16Q74 18 72 40Z" fill="#e0407f" stroke="#1b1511" stroke-width="3.5" /><path d="M24 40H78" fill="none" stroke="#1b1511" stroke-width="6" /><circle cx="44.6" cy="28" r="2.4000000000000004" fill="#1b1511" /><circle cx="57.4" cy="28" r="2.4000000000000004" fill="#1b1511" /><path d="M45.4 34.4Q51 40.0 56.6 34.4" fill="none" stroke="#1b1511" stroke-width="2.0" /></g>
     </g>
-    <g id="electric_piano" transform="translate(0 2300)">
+    <g id="electric_piano" transform="translate(0 3300)">
       <!-- Suitcase Full of Forks -->
       <g><path d="M50 5L96 36V92H4V36Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 16px">SUITCASE</text><text x="50" y="64" textLength="34" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 13px">FULL OF</text><text x="50" y="85" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 22px">FORKS</text></g></g>
       <!-- A fork that hums -->
@@ -338,7 +478,7 @@
       <!-- A coffee that plays -->
       <g transform="translate(500)"><path d="M50 4L92 18V54Q90 82 50 97Q10 82 8 54V18Z" fill="#3a9fd6" stroke="#f1ead9" stroke-width="4" /><path d="M24 40H68V66Q66 80 46 80T24 66ZM68 46Q84 46 80 58T66 66" fill="#f1ead9" stroke="#1b1511" stroke-width="3.5" /><path d="M36 32Q30 24 36 14M50 32Q44 24 50 14M62 32Q56 24 62 14" fill="none" stroke="#1b1511" stroke-width="3" /><circle cx="38" cy="54" r="3" fill="#1b1511" /><circle cx="54" cy="54" r="3" fill="#1b1511" /><path d="M39 62Q46 69 53 62" fill="none" stroke="#1b1511" stroke-width="2.5" /></g>
     </g>
-    <g id="organ" transform="translate(0 2400)">
+    <g id="organ" transform="translate(0 3400)">
       <!-- All Stops Out -->
       <g><path d="M4 26H66V10L97 50L66 90V74H4Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="44" y="48" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 25px">ALL STOPS</text><text x="40" y="68" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 20px">OUT</text></g></g>
       <!-- Pipes with faces -->
@@ -352,7 +492,7 @@
       <!-- A bat in the loft -->
       <g transform="translate(500)"><path d="M4 50L28 8H72L96 50L72 92H28Z" fill="#1f2f55" stroke="#f1ead9" stroke-width="4" /><path d="M50 40L58 32V44Q74 26 90 48Q78 46 76 58Q68 50 60 62L50 76L40 62Q32 50 24 58Q22 46 10 48Q26 26 42 44V32Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="3" /><circle cx="46" cy="50" r="2.5" fill="#ffe34d" /><circle cx="54" cy="50" r="2.5" fill="#ffe34d" /></g>
     </g>
-    <g id="guitar" transform="translate(0 2500)">
+    <g id="guitar" transform="translate(0 3500)">
       <!-- Three Chords and a Bus -->
       <g><path d="M6 16L94 10L96 84L4 90Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="44" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 20px">3 CHORDS</text><text x="50" y="72" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 22px">&amp; A BUS</text></g></g>
       <!-- A guitar on fire -->
@@ -366,13 +506,13 @@
       <!-- A van that broke down -->
       <g transform="translate(500)"><rect x="4" y="14" width="92" height="72" rx="0" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M12 66V40Q12 34 18 34H64L82 50V66Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3.5" /><path d="M60 40V50H76M20 40H34V50H20ZM40 40H54V50H40Z" fill="#f1ead9" stroke="#1b1511" stroke-width="2.5" /><circle cx="28" cy="68" r="7" fill="#1b1511" stroke="#f1ead9" stroke-width="3" /><circle cx="68" cy="68" r="7" fill="#1b1511" stroke="#f1ead9" stroke-width="3" /><path d="M80 34Q88 28 82 22T88 12" fill="none" stroke="#8d897e" stroke-width="4" /></g>
     </g>
-    <g id="bass" transform="translate(0 2600)">
+    <g id="bass" transform="translate(0 3600)">
       <!-- Shakes the Fridge -->
       <g><path d="M6 8H94L80 92H20Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="40" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 22px">SHAKES</text><text x="50" y="56" textLength="24" lengthAdjust="spacingAndGlyphs" fill="#a9d23c" style="font-size: 13px">THE</text><text x="50" y="80" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">FRIDGE</text></g></g>
       <!-- A whale with headphones -->
       <g transform="translate(100)"><circle cx="50" cy="50" r="46" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><path d="M10 56Q12 30 44 32Q70 34 74 54L86 40L92 54L80 66Q66 82 40 80Q12 78 10 56Z" fill="#1f2f55" stroke="#f1ead9" stroke-width="3" /><path d="M14 66Q38 74 62 66" fill="none" stroke="#f1ead9" stroke-width="2.5" /><circle cx="28" cy="52" r="3.5" fill="#f1ead9" /><path d="M20 34Q30 14 46 34" fill="none" stroke="#d4232d" stroke-width="5" /><rect x="34" y="32" width="16" height="18" rx="5" fill="#d4232d" stroke="#1b1511" stroke-width="3" /></g>
-      <!-- Low and Behold -->
-      <g transform="translate(200)"><path d="M30 12H95V88H30L4 50Z" fill="#ffb43c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="60" y="46" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 28px">LOW</text><text x="60" y="68" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#7a1f3c" style="font-size: 15px">&amp; BEHOLD</text></g></g>
+      <!-- Low Standards -->
+      <g transform="translate(200)"><path d="M30 12H95V88H30L4 50Z" fill="#ffb43c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="60" y="46" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 28px">LOW</text><text x="60" y="68" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#7a1f3c" style="font-size: 15px">STANDARDS</text></g></g>
       <!-- A boot on a pedal -->
       <g transform="translate(300)"><path d="M50 3L96 42L50 97L4 42Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M36 18H56V48L72 58V70H34Z" fill="#1b1511" stroke="#f1ead9" stroke-width="3" /><path d="M24 72H78L72 84H30Z" fill="#d4232d" stroke="#1b1511" stroke-width="3.5" /><circle cx="68" cy="77" r="3" fill="#ffe34d" /></g>
       <!-- Felt Not Heard -->
@@ -380,7 +520,7 @@
       <!-- A speaker with a mouth -->
       <g transform="translate(500)"><rect x="14" y="5" width="72" height="90" rx="5" fill="#1b1511" stroke="#e0407f" stroke-width="4" /><circle cx="50" cy="62" r="25" fill="#8d897e" stroke="#f1ead9" stroke-width="3" /><path d="M32 60Q50 52 68 60Q64 80 50 80T32 60Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M36 60L41 66L46 59L51 66L56 59L61 66L65 60" fill="#f1ead9" stroke="#1b1511" stroke-width="1.5" /><circle cx="36" cy="22" r="7" fill="#ffe34d" /><circle cx="64" cy="22" r="7" fill="#ffe34d" /><circle cx="36" cy="22" r="3" fill="#1b1511" /><circle cx="64" cy="22" r="3" fill="#1b1511" /></g>
     </g>
-    <g id="violin" transform="translate(0 2700)">
+    <g id="violin" transform="translate(0 3700)">
       <!-- Fiddle Sticks -->
       <g><path d="M6 12L95 22L84 50L95 78L6 88Z" fill="#7a1f3c" stroke="#ffb43c" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="46" y="46" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#e8dcb8" style="font-size: 24px">FIDDLE</text><text x="46" y="70" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#ffb43c" style="font-size: 22px">STICKS</text></g></g>
       <!-- A fox with a bow -->
@@ -394,7 +534,7 @@
       <!-- Two f-holes and a wink -->
       <g transform="translate(500)"><path d="M50 4L92 18V54Q90 82 50 97Q10 82 8 54V18Z" fill="#f07a2e" stroke="#1b1511" stroke-width="4" /><path d="M32 26Q24 22 26 32L36 66Q38 78 28 74M22 48H36" fill="none" stroke="#1b1511" stroke-width="4.5" /><path d="M78 26Q70 22 68 32L64 66Q62 78 72 74M60 48H74" fill="none" stroke="#1b1511" stroke-width="4.5" /><path d="M42 82Q50 88 58 82" fill="none" stroke="#1b1511" stroke-width="3.5" /></g>
     </g>
-    <g id="flute" transform="translate(0 2800)">
+    <g id="flute" transform="translate(0 3800)">
       <!-- Out of Breath -->
       <g><path d="M4 26H66V10L97 50L66 90V74H4Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="42" y="48" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 23px">OUT OF</text><text x="42" y="68" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#3a9fd6" style="font-size: 21px">BREATH</text></g></g>
       <!-- A snake charmed by itself -->
@@ -408,7 +548,7 @@
       <!-- A goat on a hill -->
       <g transform="translate(500)"><path d="M50 3L96 42L50 97L4 42Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M12 58Q50 40 88 58L50 94Z" fill="#a9d23c" stroke="#1b1511" stroke-width="3" /><path d="M30 54V40H56L64 26L74 30L70 40L64 44V54H58V46H38V54Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M66 26Q62 16 54 18" fill="none" stroke="#1b1511" stroke-width="3.5" /><circle cx="67" cy="32" r="1.8" fill="#1b1511" /></g>
     </g>
-    <g id="clarinet" transform="translate(0 2900)">
+    <g id="clarinet" transform="translate(0 3900)">
       <!-- Squeak First -->
       <g><path d="M6 16L94 10L96 84L4 90Z" fill="#a8e0c8" stroke="#1b1511" stroke-width="4" /><g transform="rotate(4 50 50)"><text x="50" y="49" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 27px">SQUEAK</text><text x="50" y="74" textLength="46" lengthAdjust="spacingAndGlyphs" fill="#7a1f3c" style="font-size: 21px">FIRST</text></g></g>
       <!-- A duck in a black tie -->
@@ -422,7 +562,7 @@
       <!-- A moth at a lamp -->
       <g transform="translate(500)"><path d="M50 4L92 18V54Q90 82 50 97Q10 82 8 54V18Z" fill="#1f2f55" stroke="#ffe34d" stroke-width="4" /><circle cx="50" cy="34" r="13" fill="#ffe34d" /><path d="M50 60Q28 40 20 62Q26 78 48 70L50 82L52 70Q74 78 80 62Q72 40 50 60Z" fill="#e8dcb8" stroke="#1b1511" stroke-width="3" /><circle cx="33" cy="62" r="4" fill="#7a1f3c" /><circle cx="67" cy="62" r="4" fill="#7a1f3c" /><path d="M48 56Q44 48 38 50M52 56Q56 48 62 50" fill="none" stroke="#e8dcb8" stroke-width="2.5" /></g>
     </g>
-    <g id="bell" transform="translate(0 3000)">
+    <g id="bell" transform="translate(0 4000)">
       <!-- Ask Not for Whom -->
       <g><path d="M8 10H92V68H40L22 92V68H8Z" fill="#1b1511" stroke="#d99a2c" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="36" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#d99a2c" style="font-size: 22px">ASK NOT</text><text x="50" y="58" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 18px">FOR WHOM</text></g></g>
       <!-- A cracked bell -->
@@ -436,7 +576,7 @@
       <!-- Pigeons with earplugs -->
       <g transform="translate(500)"><path d="M4 50L28 8H72L96 50L72 92H28Z" fill="#8d897e" stroke="#f1ead9" stroke-width="4" /><path d="M22 66Q20 44 36 40Q34 26 44 26Q54 28 52 42Q66 52 74 72Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="3" /><path d="M52 34L60 37L52 40Z" fill="#ffb43c" stroke="#1b1511" stroke-width="2" /><circle cx="45" cy="34" r="2.5" fill="#1b1511" /><circle cx="39" cy="35" r="4" fill="#f07a2e" stroke="#1b1511" stroke-width="2" /><path d="M38 70V78M48 70V78" fill="none" stroke="#d4232d" stroke-width="3" /></g>
     </g>
-    <g id="marimba" transform="translate(0 3100)">
+    <g id="marimba" transform="translate(0 4100)">
       <!-- Knock on Wood -->
       <g><path d="M4 30H96V72H4Z" fill="#7a4a12" stroke="#f1ead9" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="50" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">KNOCK</text><text x="50" y="66" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#ffb43c" style="font-size: 14px">ON WOOD</text></g></g>
       <!-- A skeleton at the bars -->
@@ -450,7 +590,7 @@
       <!-- Two mallets crossed -->
       <g transform="translate(500)"><path d="M50 4L92 18V54Q90 82 50 97Q10 82 8 54V18Z" fill="#d4232d" stroke="#1b1511" stroke-width="4" /><path d="M26 82L68 28M74 82L32 28" fill="none" stroke="#1b1511" stroke-width="8" /><path d="M26 82L68 28M74 82L32 28" fill="none" stroke="#e8dcb8" stroke-width="4" /><circle cx="70" cy="25" r="11" fill="#3a9fd6" stroke="#1b1511" stroke-width="3" /><circle cx="30" cy="25" r="11" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="pad" transform="translate(0 3200)">
+    <g id="pad" transform="translate(0 4200)">
       <!-- Do Nothing Loudly -->
       <g><path d="M6 16L94 10L96 84L4 90Z" fill="#7d4bb0" stroke="#a8e0c8" stroke-width="4" /><g transform="rotate(-3 50 50)"><text x="50" y="48" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 21px">DO NOTHING</text><text x="50" y="73" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#a8e0c8" style="font-size: 21px">LOUDLY</text></g></g>
       <!-- A cloud in a jar -->
@@ -464,7 +604,7 @@
       <!-- A planet that hums -->
       <g transform="translate(500)"><path d="M26 8H74L97 50L74 92H26L3 50Z" fill="#1b1511" stroke="#e0407f" stroke-width="4" /><circle cx="50" cy="50" r="21" fill="#35b8a0" stroke="#f1ead9" stroke-width="3" /><path d="M18 62Q50 78 82 38Q76 34 70 38Q50 62 28 56Q18 56 18 62Z" fill="#ffe34d" stroke="#1b1511" stroke-width="2.5" /><circle cx="43" cy="44" r="2.5" fill="#1b1511" /><circle cx="55" cy="42" r="2.5" fill="#1b1511" /><circle cx="20" cy="26" r="2" fill="#f1ead9" /><circle cx="78" cy="72" r="2" fill="#f1ead9" /></g>
     </g>
-    <g id="drums" transform="translate(0 3300)">
+    <g id="drums" transform="translate(0 4300)">
       <!-- Sorry Neighbors -->
       <g><path d="M8 10H92V68H40L22 92V68H8Z" fill="#d4232d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="38" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 25px">SORRY</text><text x="50" y="60" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 18px">NEIGHBORS</text></g></g>
       <!-- A drum that has had enough -->
@@ -478,7 +618,7 @@
       <!-- A cymbal like a saucer -->
       <g transform="translate(500)"><path d="M50 3L96 42L50 97L4 42Z" fill="#1f2f55" stroke="#a9d23c" stroke-width="4" /><ellipse cx="50" cy="40" rx="34" ry="9" fill="#d99a2c" stroke="#1b1511" stroke-width="3" /><path d="M36 36Q38 24 50 24T64 36" fill="#bfe9f5" stroke="#1b1511" stroke-width="3" /><path d="M30 48L18 74M50 50V84M70 48L82 74" fill="none" stroke="#a9d23c" stroke-width="3" /><circle cx="50" cy="31" r="2.5" fill="#1b1511" /><circle cx="30" cy="41" r="2" fill="#d4232d" /><circle cx="50" cy="44" r="2" fill="#d4232d" /><circle cx="70" cy="41" r="2" fill="#d4232d" /></g>
     </g>
-    <g id="double_bass" transform="translate(0 3400)">
+    <g id="double_bass" transform="translate(0 4400)">
       <!-- Taller Than the Van -->
       <g><path d="M50 5L95 38V94H5V38Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="58" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 13px">TALLER THAN</text><text x="50" y="80" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 20px">THE VAN</text></g></g>
       <!-- A bear with a bow tie -->
@@ -492,7 +632,7 @@
       <!-- A whale in a bathtub -->
       <g transform="translate(500)"><path d="M4 30Q27 16 50 28T96 26V70Q73 84 50 72T4 74Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M18 56Q20 32 48 34Q70 34 76 48L88 38L86 58Q74 64 60 62Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="3" /><circle cx="34" cy="48" r="2.5" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M10 58H88L80 82H18Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M40 30Q36 18 28 22M40 30Q44 18 52 22" fill="none" stroke="#3a9fd6" stroke-width="4" /></g>
     </g>
-    <g id="cello" transform="translate(0 3500)">
+    <g id="cello" transform="translate(0 4500)">
       <!-- Knees Together -->
       <g><path d="M4 24H96V42A8 8 0 0 0 96 58V76H4V58A8 8 0 0 0 4 42Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 24px">KNEES</text><text x="50" y="69" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 17px">TOGETHER</text></g></g>
       <!-- A spider on one thread -->
@@ -506,7 +646,7 @@
       <!-- A moth and its lamp -->
       <g transform="translate(500)"><path d="M12 12H88V70L70 90H12Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><path d="M50 34Q22 14 20 42Q22 60 48 50Q36 74 50 76Q64 74 52 50Q78 60 80 42Q78 14 50 34Z" fill="#8a4a16" stroke="#1b1511" stroke-width="3" /><path d="M48 32L40 18M52 32L60 18" fill="none" stroke="#1b1511" stroke-width="3" /><circle cx="34" cy="42" r="4" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><circle cx="66" cy="42" r="4" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="trumpet" transform="translate(0 3600)">
+    <g id="trumpet" transform="translate(0 4600)">
       <!-- Wake the Dead by 7 -->
       <g><path d="M50 2L60 20L80 10L79 32L98 40L83 54L94 74L72 74L64 96L50 80L36 96L28 74L6 74L17 54L2 40L21 32L20 10L40 20Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="48" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 15px">WAKE UP</text><text x="50" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 12px">DEAD CITY</text></g></g>
       <!-- A rooster in sunglasses -->
@@ -520,7 +660,7 @@
       <!-- A megaphone with teeth -->
       <g transform="translate(500)"><path d="M27 7H73L97 50L73 93H27L3 50Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M22 42L66 22V78L22 58Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M66 22L74 30L66 36L74 44L66 50L74 58L66 64L74 72L66 78Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M28 60H40L44 78H34Z" fill="#1b1511" stroke="#1b1511" stroke-width="3" /><circle cx="48" cy="42" r="4" fill="#ffe34d" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="trombone" transform="translate(0 3700)">
+    <g id="trombone" transform="translate(0 4700)">
       <!-- Mind the Slide -->
       <g><path d="M4 22H96L84 49L96 78H4Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="46" y="43" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 15px">MIND THE</text><text x="46" y="68" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 26px">SLIDE</text></g></g>
       <!-- A giraffe swallowing -->
@@ -534,7 +674,7 @@
       <!-- A sad clown going down -->
       <g transform="translate(500)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><circle cx="50" cy="48" r="26" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><circle cx="50" cy="50" r="6" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M38 66Q50 56 62 66" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M38 36V44M62 36V44" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M24 32Q8 26 16 44Q22 48 26 40Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><path d="M76 32Q92 26 84 44Q78 48 74 40Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="french_horn" transform="translate(0 3800)">
+    <g id="french_horn" transform="translate(0 4800)">
       <!-- Not Actually French -->
       <g><path d="M8 10H92V50Q88 82 50 96Q12 82 8 50Z" fill="#1f3f7a" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="40" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 11px">NOT ACTUALLY</text><text x="50" y="64" textLength="64" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 22px">FRENCH</text></g></g>
       <!-- A snail with a map -->
@@ -548,7 +688,7 @@
       <!-- Two mountains arguing -->
       <g transform="translate(500)"><path d="M10 6H90V94H10Z" fill="#bfe9f5" stroke="#1b1511" stroke-width="4" /><path d="M12 82L34 34L52 82Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="3" /><path d="M46 82L68 26L88 82Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="3" /><path d="M28 47L34 34L40 47L34 51Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M61 44L68 26L75 44L68 49Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M40 24L48 30L42 34L52 40" fill="none" stroke="#d4232d" stroke-width="4" /></g>
     </g>
-    <g id="tuba" transform="translate(0 3900)">
+    <g id="tuba" transform="translate(0 4900)">
       <!-- Oom Pah Anarchy -->
       <g><path d="M50 2L60 20L80 10L79 32L98 40L83 54L94 74L72 74L64 96L50 80L36 96L28 74L6 74L17 54L2 40L21 32L20 10L40 20Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 16px">OOM PAH</text><text x="50" y="64" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 13px">ANARCHY</text></g></g>
       <!-- A pig in a tuba -->
@@ -562,7 +702,7 @@
       <!-- An anvil with wings -->
       <g transform="translate(500)"><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#7d4bb0" stroke="#1b1511" stroke-width="4" /><path d="M30 40H72L84 46Q70 54 62 54V62L70 72H36L44 62V54Q32 52 30 40Z" fill="#55514a" stroke="#1b1511" stroke-width="3" /><path d="M34 44Q10 40 8 24Q24 24 36 38Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M66 40Q80 24 94 24Q92 40 76 45Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="oboe" transform="translate(0 4000)">
+    <g id="oboe" transform="translate(0 5000)">
       <!-- Everyone Tune to Me -->
       <g><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#2f6b3c" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="47" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 26px">TUNE</text><text x="50" y="69" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 22px">TO ME</text></g></g>
       <!-- A duck in a dinner jacket -->
@@ -576,7 +716,7 @@
       <!-- A pin meeting a balloon -->
       <g transform="translate(500)"><path d="M50 3L97 50L50 97L3 50Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><circle cx="46" cy="42" r="17" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M46 60Q42 70 48 80" fill="none" stroke="#1b1511" stroke-width="2.5" /><path d="M88 50L66 45" fill="none" stroke="#1b1511" stroke-width="3" /><circle cx="88" cy="50" r="4" fill="#3a9fd6" stroke="#1b1511" stroke-width="3" /><path d="M38 34Q42 30 46 31" fill="none" stroke="#f1ead9" stroke-width="3" /></g>
     </g>
-    <g id="saxophone" transform="translate(0 4100)">
+    <g id="saxophone" transform="translate(0 5100)">
       <!-- After Midnight Only -->
       <g><path d="M50 14C82 14 97 32 97 50S82 86 50 86S3 68 3 50S18 14 50 14Z" fill="#1b1511" stroke="#d9a82e" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="48" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#d9a82e" style="font-size: 21px">AFTER</text><text x="50" y="69" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#e0407f" style="font-size: 18px">MIDNIGHT</text></g></g>
       <!-- A cat on a hot tin roof -->
@@ -590,7 +730,7 @@
       <!-- A question mark with shoes -->
       <g transform="translate(500)"><path d="M50 4A46 46 0 1 1 49.9 4Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M36 38Q36 20 52 20Q68 22 66 38Q64 48 52 52V64" fill="none" stroke="#1b1511" stroke-width="10" /><path d="M48 72H58V82H72V88H48Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M44 72H34V82H26V88H44Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="timpani" transform="translate(0 4200)">
+    <g id="timpani" transform="translate(0 5200)">
       <!-- Counting 94 Bars of Rest -->
       <g><path d="M10 6H90V94H10Z" fill="#f1ead9" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="50" y="46" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 20px">94 BARS</text><text x="50" y="70" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 20px">OF REST</text></g></g>
       <!-- A thundercloud in a pot -->
@@ -604,7 +744,7 @@
       <!-- A foot on a pedal -->
       <g transform="translate(500)"><path d="M12 12H88V70L70 90H12Z" fill="#a9d23c" stroke="#1b1511" stroke-width="4" /><path d="M22 70L74 52L82 62L30 84Z" fill="#55514a" stroke="#1b1511" stroke-width="3" /><path d="M36 20H54V44L78 48Q82 56 72 56L34 66Z" fill="#d4232d" stroke="#1b1511" stroke-width="3" /><path d="M36 28H54" fill="none" stroke="#f1ead9" stroke-width="4" /></g>
     </g>
-    <g id="marching_drums" transform="translate(0 4300)">
+    <g id="marching_drums" transform="translate(0 5300)">
       <!-- Left Right Wrong -->
       <g><path d="M4 30H64V12L97 50L64 88V70H4Z" fill="#ffe34d" stroke="#1b1511" stroke-width="4" /><g transform="rotate(0 50 50)"><text x="42" y="45" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 16px">LEFT, RIGHT,</text><text x="42" y="66" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 23px">WRONG</text></g></g>
       <!-- A boot with an opinion -->
@@ -618,7 +758,7 @@
       <!-- A traffic cone with drumsticks -->
       <g transform="translate(500)"><path d="M10 6H90V94H10Z" fill="#3a9fd6" stroke="#1b1511" stroke-width="4" /><path d="M44 20H56L70 74H30Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><path d="M40 36H60L63 47H37Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M20 74H80V85H20Z" fill="#f07a2e" stroke="#1b1511" stroke-width="3" /><circle cx="44" cy="56" r="3.5" fill="#1b1511" /><circle cx="57" cy="56" r="3.5" fill="#1b1511" /><path d="M42 65Q50 70 59 65" fill="none" stroke="#1b1511" stroke-width="4" /><path d="M30 66L18 40M70 66L82 40" fill="none" stroke="#ffe34d" stroke-width="5" /></g>
     </g>
-    <g id="own" transform="translate(0 4400)">
+    <g id="own" transform="translate(0 5400)">
       <!-- Write Your Own -->
       <g><path d="M8 10L92 6L95 92L5 95Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /><path d="M10 26L93 23M8 80L94 77" stroke="#3a9fd6" stroke-width="2" /><path d="M20 8V95" stroke="#d4232d" stroke-width="2" /><g transform="rotate(-2 50 50)"><text x="58" y="46" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#1b1511" style="font-size: 22px">WRITE</text><text x="58" y="70" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#d4232d" style="font-size: 20px">YOUR OWN</text></g></g>
       <!-- A refrigerator that shakes -->
@@ -632,7 +772,7 @@
       <!-- Two hands and a spark -->
       <g transform="translate(500)"><circle cx="50" cy="50" r="46" fill="#1b1511" stroke="#f07a2e" stroke-width="4" /><path d="M50 18L56 36L74 30L64 46L82 54L63 58L68 76L52 64L40 80L40 61L20 62L35 50L22 36L41 40Z" fill="#ffe34d" stroke="#f07a2e" stroke-width="3" /><path d="M8 70L30 54L36 60L18 82ZM92 30L70 40L66 34L84 16Z" fill="#f1ead9" stroke="#1b1511" stroke-width="3" /></g>
     </g>
-    <g id="song" transform="translate(0 4500)">
+    <g id="song" transform="translate(0 5500)">
       <!-- Second Verse, Worse -->
       <g><path d="M4 16L95 8L97 84L6 93Z" fill="#e0407f" stroke="#1b1511" stroke-width="4" /><g transform="rotate(-4 50 50)"><text x="50" y="38" textLength="64" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">SECOND</text><text x="50" y="58" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#f1ead9" style="font-size: 20px">VERSE</text><text x="50" y="82" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#ffe34d" style="font-size: 26px">WORSE</text></g></g>
       <!-- A note with a mohawk -->

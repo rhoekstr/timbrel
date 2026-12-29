@@ -1,4 +1,5 @@
-// The engine that scripts/build-small.sh makes: four layers, six sounds, no echo and no scenes.
+// The engine that scripts/build-small.sh makes: four layers, the sounds of weather and
+// water with room for six at a time, no echo and no scenes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -8,17 +9,20 @@ import { Engine } from "../engine.js";
 const [small, full] = ["../../target/timbrel-small.wasm", "../dist/timbrel.wasm"].map((path) =>
   readFileSync(new URL(path, import.meta.url)),
 );
-const WEATHER = ["rain", "thunder", "wind", "surf", "stream", "fire"];
+const WEATHER = [
+  ...["rain", "thunder", "wind", "surf", "stream", "fire"],
+  ...["waterfall", "tin_roof", "geyser", "mud_pots", "drips", "leaves"],
+];
 
 test("it plays the very same samples as the full engine", () => {
   const engines = [new Engine(small, 7), new Engine(full, 7)];
   const send = (command) => engines.forEach((engine) => engine.send(command));
   let loudest = 0;
   // Every sound gets a turn on each of the four layers, with the others around it.
-  for (let turn = 0; turn < 6; turn++) {
+  for (let turn = 0; turn < WEATHER.length; turn++) {
     const at = turn * 192_000;
     for (let layer = 0; layer < 4; layer++) {
-      send({ at, do: "start", layer, sound: WEATHER[(turn + layer) % 6], level: 0.4 });
+      send({ at, do: "start", layer, sound: WEATHER[(turn + layer) % WEATHER.length], level: 0.4 });
       send({ at: at + 9, do: "set", layer, setting: "pan", value: layer / 2 - 0.75 });
       send({ at: at + 1_000, do: "set_level", layer, level: 0.6 });
       send({ at: at + 100_000, do: "stop", layer });
@@ -81,6 +85,6 @@ test("its smaller stack is enough to learn any sound", () => {
 test("it stays small", () => {
   const { memory } = new WebAssembly.Instance(new WebAssembly.Module(small)).exports;
   const [download, needed] = [gzipSync(small, { level: 9 }).length, memory.buffer.byteLength];
-  assert.ok(download < 97_000, `${download} bytes compressed`);
+  assert.ok(download < 100_000, `${download} bytes compressed`);
   assert.ok(needed <= 320 * 1024, `${needed} bytes of memory`);
 });
