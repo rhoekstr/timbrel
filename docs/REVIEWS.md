@@ -1113,3 +1113,26 @@ All ten play for eight hours without a change in loudness or a repeat.
 Left alone: the answer of a cave is cut if the same place drips again within half a second. It is 35 decibels below the drop. Many older stickers are as faint as those that were drawn again.
 
 Not checked: how any of the ten sound.
+
+## Ready for a first release, December 29, 2026
+
+Two reviewers: one checked the release setup against the rules of GitHub, PyPI and crates.io, and one followed the documentation as a newcomer. No sound and nothing on the page changed, so nobody timed it or looked at the console.
+
+| Found | Fixed |
+| --- | --- |
+| The Release workflow tried each package with a line that raises an error, so nothing could ever have been published | The line works |
+| The steps for a release would have left "It is not on PyPI yet" on PyPI for good | They say which words change |
+| Without an environment made first, any tag would publish without asking | The steps make it first |
+| A tag with the wrong version would publish | The workflow compares the two |
+| One crate could have been used with a later alpha of another, which may not fit | Each asks for the exact version |
+| The build tool could be a version whose source package PyPI refuses | It has to be 1.16 or later |
+| Two examples in the README failed when pasted alone, and the test did not notice | They work alone, and the test runs them alone |
+| Python's `wave` module was said not to read our files, but since 3.15 it does | The README and the help say so |
+| "Give the file to `add_sound`" failed with the name of the file | It says to give the text, and that the sound keeps its name |
+| The README called ten sounds ready and unfinished at once, and gave no way to start in Rust | Both are right |
+
+The address of the author's mail is no longer in the packages. Links in the README are complete, for PyPI, and a test checks that they are and that their files exist.
+
+Left alone: a tag builds the packages again instead of publishing the ones that were tried, and the crates do not carry the text of the license, only its name.
+
+Not checked: the Release workflow on GitHub, and publishing itself.
