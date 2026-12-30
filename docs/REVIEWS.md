@@ -1152,3 +1152,16 @@ The session that looks after our website gave a new agent only the name of Timbr
 | One number for the loudness of the surf, which changes by 14 decibels with its size | The list says so |
 
 The end of the example meets its start as smoothly as the sound around it, with five seeds. Nobody has listened to it.
+
+## A guide for contributors, December 30, 2026
+
+One reviewer compared the new guide with the code, the tests and the last commit that added sounds.
+
+| Found | Fixed |
+| --- | --- |
+| The steps for adding a sound left out the order that three lists must share, how instruments are tested, and the counts that no test checks | They are in the steps |
+| The guide did not say that the eight-hour test is not part of `check.sh` | It says so, and how to run it |
+| It said that every setting glides, but fifteen sounds have one that jumps on purpose | It names `at_once` |
+| The README said that the console looks right in Firefox and Safari, where nobody has tried it | It says that only Chrome has been tried |
+| The small engine takes 98 KB to download, not 97 | The README says 98 |
+| Two comments in the code had an old count and an old order | Both are right |

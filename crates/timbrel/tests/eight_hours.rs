@@ -1,5 +1,5 @@
-//! Leaves each of the seventeen sounds on for a night, and checks that the last hour is as good as
-//! the first. The test tone and the plain noise are left out. Loops play a thousand rounds.
+//! Leaves each sound that plays by itself on for a night, and checks that the last hour is as
+//! good as the first. The test tone and the plain noise are left out. Loops play a thousand rounds.
 //!
 //! This takes minutes, so it runs every night and not on every push. To run it yourself:
 //! `cargo test --package timbrel --test eight_hours -- --ignored`

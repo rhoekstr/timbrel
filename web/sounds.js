@@ -91,8 +91,9 @@ export const EXPRESSION = {
 };
 
 /**
- * Add new sounds at the end: a sound's index is its layer, and the layer is part of what
- * the seed decides. Its color comes from its index too, in style.css.
+ * In the order of library.rs: sounds that play by themselves, then instruments. A sound's index
+ * is its layer, and the layer is part of what the seed decides. Its color comes from its index
+ * too, in style.css.
  *
  * `name` is what the sound is called in its file, and so is the name of each setting. Dials run
  * from 0 to 1. `toValue` turns a dial into a setting if the two differ, and `toDial` turns it
