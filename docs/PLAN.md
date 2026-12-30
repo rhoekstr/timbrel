@@ -79,7 +79,6 @@ web/                   worklet, JavaScript interface, console
 scenes/                example scenes
 tests/golden/          expected fingerprints of rendered sound
 docs/                  this plan, both file formats, reviews
-.claude/agents/        instructions for reviewers, such as the one for the console's look
 ```
 
 ### Four decisions everything rests on
@@ -91,7 +90,7 @@ docs/                  this plan, both file formats, reviews
 
 ## How every phase ends
 
-With a multi-agent hardening pass, as `CLAUDE.md` describes. The next phase does not start before its findings are dealt with and written up in [REVIEWS.md](REVIEWS.md).
+With a review of its safety, clarity, docs, speed and size. The next phase does not start before its findings are dealt with and written up in [REVIEWS.md](REVIEWS.md).
 
 ## Phase 0: plumbing
 

@@ -1,4 +1,4 @@
-# Private planning notes. They name projects that are not public yet.
+# Local notes
 notes/
 *.zip
 
@@ -20,6 +20,8 @@ __pycache__/
 .DS_Store
 .env
 
-# Local tool settings, but not the reviewers this project shares
-.claude/*
-!.claude/agents/
+# Local tool settings
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
