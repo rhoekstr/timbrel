@@ -56,7 +56,7 @@ engine.render(seconds=30).save("night.wav")
 - **Same seed, same sound.** Tests check that Python and WebAssembly give identical numbers on Linux, Mac and Windows.
 - **Add your own sounds.** Each sound is a short file of settings and formulas, read as the program runs. The built-in ones are the same kind of file as yours, with nothing that yours cannot have. [Here is how to write one](https://github.com/rhoekstr/timbrel/blob/main/docs/SOUNDS.md), and the console has a box to try it in.
 - **Loop or never repeat.** Sound is made fresh as it plays, so rain never repeats by itself. Any sound but a plain tone, or one that takes notes, can also loop, with the same samples each time after the first, before any echo. A sound can take notes, too, and play whatever a program sends it. And the strings can play a tune the same way every time or a little differently, like a person.
-- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 152 KB to download, or 97 for the twelve sounds of weather and water.
+- **Take only what you need.** The echo, scene files and each group of sounds can be left out, and an engine can have fewer layers. The web version is 152 KB to download, or 98 for the twelve sounds of weather and water.
 - **Private by design.** No server and no tracking.
 
 ## Files
@@ -99,7 +99,7 @@ That builds everything, runs every test, and puts the Python package in `.venv`.
 python3 -m http.server --bind 127.0.0.1 --directory web/dist
 ```
 
-The engine needs Chrome or Edge 91, Firefox 89 or Safari 16.4. The console looks right from Chrome or Edge 125, Firefox 121 and Safari 16.4.
+The engine needs Chrome or Edge 91, Firefox 89 or Safari 16.4. The console needs Chrome or Edge 125, Firefox 121 or Safari 16.4 to look right. Only Chrome has been tried so far.
 
 ## In a web page
 
@@ -138,6 +138,6 @@ What is left gives the same samples as in the full engine, except that nothing e
 | `examples`, `scenes` | Programs and scene files to start from |
 | `tests/golden` | Fingerprints that catch any change in the sound |
 
-Run `./scripts/check.sh` again after a change.
+Run `./scripts/check.sh` again after a change. [CONTRIBUTING.md](https://github.com/rhoekstr/timbrel/blob/main/CONTRIBUTING.md) says what fits, the rules that the engine depends on, and how to add a sound.
 
 Made by [Awry Labs](https://awrylabs.com). Licensed under [Apache 2.0](https://github.com/rhoekstr/timbrel/blob/main/LICENSE).
