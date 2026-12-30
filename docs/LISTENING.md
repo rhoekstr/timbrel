@@ -2,7 +2,7 @@
 
 Can people tell Timbrel from the real thing? They hear 21 pairs of clips, ten seconds each: three for each of rain, crickets, wind, surf, stream, fire and fan. One half of every pair is a recording. They say which.
 
-A sound passes if at least a third of its answers take Timbrel for the recording, once there are 15 or more. Five people give 15. It is a filter, not proof: see decision 11 in [the plan](PLAN.md). Noise, the drone and the chimes have no real thing to compare with, so Robert judges those.
+A sound passes if at least a third of its answers take Timbrel for the recording, once there are 15 or more. Five people give 15. It is a filter, not proof: see [how much it can tell](DESIGN.md#the-listening-test). Noise, the drone and the chimes have no real thing to compare with, so they are judged by ear.
 
 ## Make it
 

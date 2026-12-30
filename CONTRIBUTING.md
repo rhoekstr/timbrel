@@ -65,7 +65,7 @@ Write the file first and listen to it, on the console or in Python. [SOUNDS.md](
 3. Play it in a piece in `tests/golden/`. A new piece also goes in the list in `web/checks.js`, which is in the order of the alphabet.
 4. Add it to the tables in `docs/BUILT_IN.md` and `docs/FORMAT.md`, in the same order as `library.rs`, and to the groups at the top of `crates/timbrel/src/lib.rs`.
 5. Put it on the console, as below.
-6. Change the counts, which no test checks: the sounds in the README and the changelog, and the test pieces in `web/index.html`.
+6. Change the counts, which no test checks: the sounds in the README, the changelog and `docs/DESIGN.md`, and the test pieces in `web/index.html`.
 
 In the pull request, attach a clip of ten to twenty seconds, with one sound in each file. Numbers cannot tell whether a sound is real, so someone will listen before it goes in.
 
