@@ -1,13 +1,13 @@
 # Changelog
 
-Before version 1.0.0, any release can break what you built on the one before. Pin the exact version that you use.
+Releases before 1.0.0 may change anything, so pin your version.
 
 ## 0.1.0-alpha.1, not released yet
 
 The first release. On PyPI it is called `0.1.0a1`. It holds what Python needs. The web version is built from the repository.
 
 - **An engine** that mixes up to 64 sounds, with a level and a place for each, and one echo to share. The same seed and commands give the same samples on Linux, Mac and Windows, in Python, Rust and WebAssembly.
-- **Fifty-one sounds:** twenty-nine that play by themselves, such as rain, surf and birds, and twenty-two instruments. [The list](docs/BUILT_IN.md) has every setting. Ten sounds of nature are being made again, so expect those to change: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees. Nine of the instruments still have to pass by ear.
+- **Fifty-one sounds:** twenty-nine that play by themselves, such as rain, surf and birds, and twenty-two instruments. [The list](docs/BUILT_IN.md) has every setting. Ten sounds are being remade to sound more real: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees. Nine of the instruments are still to be checked by ear.
 - **[Sound files](docs/SOUNDS.md),** to make sounds of your own. The built-in ones are the same kind of file.
 - **[Scene files](docs/FORMAT.md),** which hold the settings of a mix.
 - **[Song files](docs/SONGS.md),** which hold notes in beats, and sheet music in MusicXML, to read and to write.

@@ -1,6 +1,6 @@
 # The scene file
 
-A scene file says which sounds play together, and how. It is JSON, so any program can write one. It holds settings and never code or recordings. How one sound is made is a file of its own: [the sound file](SOUNDS.md).
+A scene file says which sounds play together, and how. It is JSON, so any program can write one, and it holds only settings. How one sound is made is a file of its own: [the sound file](SOUNDS.md).
 
 ```json
 {
@@ -23,11 +23,11 @@ All the sounds fade in together at the start, and play until the program stops. 
 | JavaScript | `startTimbrel({ scene: text })` from `web/timbrel.js` for the speakers, or `Engine.fromScene(wasm, bytes)` from `web/engine.js` for samples |
 | Rust | `Engine::new(0)`, and then `engine.open_scene(bytes)?` |
 
-An engine [built without scenes](../README.md#make-it-smaller) cannot open these files.
+These files need an engine with its scene reader, which [a smaller one](../README.md#make-it-smaller) can leave out.
 
 **A scene can name sounds of your own.** Give their files as well: `Engine.open("night.json", sounds=[file])` in Python, `startTimbrel({ scene, sounds: [file] })` in JavaScript, or `add_sound` before `open_scene` in Rust. The scene holds only the name, so keep the two files together.
 
-**The same file gives the same samples** in all three, on every platform. A scene keeps settings, not samples. To keep the exact sound, render it and save the WAV file.
+**The same file gives the same samples** in all three, on every platform. To keep the exact sound from one version to the next, render it and save the WAV file.
 
 **Timbrel reads one format,** version 0.1, and names it when it refuses another.
 
@@ -121,10 +121,10 @@ Any sound can also have these:
 | `pan` | -1, left, to 1, right | 0 |
 | `distance` | 0, close, to 1, far away. Rain has its own, above | 0 |
 | `echo` | 0 to 1 | 0 |
-| `loop` | How many seconds until it starts over, from 1 to 600. Under 1, it never does. A tone has none, and neither has a sound that takes notes | 0 |
+| `loop` | How many seconds until it starts over, from 1 to 600, or 0 to play on. For sounds that play by themselves, except `tone` | 0 |
 | `layer` | A whole number from 0 to 63, or to one less than the engine has layers. No two sounds can share one, so give every sound a layer, or none | Its place in the list, from 0 |
 
-**A scene has no notes.** It can name a sound that [takes them](SOUNDS.md#instruments), which then waits in silence until your program sends some.
+**A sound that [takes notes](SOUNDS.md#instruments)** waits in silence until your program sends some.
 
 **Loop strings** for a whole number of rounds, or the beat will jump. A round lasts 480 / `tempo` seconds.
 
@@ -132,7 +132,7 @@ Any sound can also have these:
 
 ## On the console
 
-Save scene writes every setting of the sounds that are on. Open scene sets the dials from a file, with a few limits:
+Save scene writes every setting of the sounds that are on. Open scene sets the dials from a file. The console is simpler than a scene can be:
 
 - There is one box for each sound, so it refuses a scene that has a sound twice.
 - A sound of your own has to be in use in its box, which holds one.
@@ -144,4 +144,4 @@ It says so when what you hear will differ from the file.
 
 ## When something is wrong
 
-Timbrel refuses the whole file and says what to fix, such as `line 7: intensity must be from 0 to 1`. A name that it does not know, or one that is there twice, is a mistake too, so a slip in spelling cannot pass unseen. A file can have 65536 bytes at most. A full one needs about 6500.
+Timbrel refuses the whole file and says what to fix, such as `line 7: intensity must be from 0 to 1`. A name that it does not know, or one that is there twice, is a mistake too, which catches slips in spelling. A file can have 65536 bytes at most. A full one needs about 6500.

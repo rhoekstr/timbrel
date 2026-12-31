@@ -1,6 +1,6 @@
 # The sound file
 
-A sound file says how one sound is made. It is JSON with short formulas in it, and no recordings. **Every sound that comes with Timbrel is one of these files,** read in the same way as yours, so yours can do whatever they do. They are in [`crates/timbrel/sounds/`](../crates/timbrel/sounds), and they make good places to start.
+A sound file says how one sound is made. It is JSON with short formulas in it. **Every sound that comes with Timbrel is one of these files,** read in the same way as yours, so yours can do whatever they do. They are in [`crates/timbrel/sounds/`](../crates/timbrel/sounds), and they make good places to start.
 
 This is a whole one:
 
@@ -114,7 +114,7 @@ Work out in `update` whatever does not have to change on every sample. It takes 
 
 There are three more, for things that happen now and then: `often`, `struck` and `note`. They come further down.
 
-**What `start` names is remembered.** The other lists can use and change it, but `play` can only use it. What `update` names for the first time is worked out again each time, and `play` can use that too.
+**What `start` names is remembered.** The other lists can use and change it, and `play` can use it. What `update` names for the first time is worked out again each time, and `play` can use that too.
 
 **What `play` names is a signal,** different on every sample. Only `play` can use it, and the `play` of any voice that is added after it.
 
@@ -125,7 +125,7 @@ There are three more, for things that happen now and then: `often`, `struck` and
 | Name | What it is | |
 | --- | --- | --- |
 | `format` | Always `"timbrel-sound/0.1"` | Required |
-| `name` | What commands and scenes call it. One with the name of a built-in sound takes its place in that engine. The console refuses those, because it has a box for each already | Required |
+| `name` | What commands and scenes call it. One with the name of a built-in sound takes its place in that engine. On the console, use a new name | Required |
 | `play` | A list that sets `out` | Required |
 | `about` | Any text, for people | |
 | `app` | Anything at all, for the program that wrote the file. Timbrel ignores it | |
@@ -159,11 +159,11 @@ Two objects can stand between the lines, with more lines inside:
 { "repeat": 4, "as": "n", "do": ["heights[n] = between(0, 1)"] }
 ```
 
-`else` can be left out. `n` counts 0, 1, 2 and 3. A `repeat` goes up to 64 times, and not in `play`. **A name that is new inside one of these is gone when it ends,** so name it before, as in `speed = 0`. A condition cannot be a signal, and in the `play` of a voice there is no `when`. Use `if(...)` for both.
+`else` can be left out. `n` counts 0, 1, 2 and 3. A `repeat` goes up to 64 times, in any list but `play`. **A name that is new inside one of these is gone when it ends,** so name it before, as in `speed = 0`. For a condition that is a signal, and in the `play` of a voice, use `if(...)` instead.
 
 ## Formulas
 
-From what is done first to what is done last: brackets, `-` before a number, then `*` `/` `%`, then `+` `-`, then `<` `<=` `>` `>=` `==` `!=`, then `and`, then `or`. A comparison is 1 if it holds and 0 if not. Any number but 0 counts as true. Write numbers as `0.5`, not `.5` or `5e-1`. There is no `-=`, so write `+= -1`.
+From what is done first to what is done last: brackets, `-` before a number, then `*` `/` `%`, then `+` `-`, then `<` `<=` `>` `>=` `==` `!=`, then `and`, then `or`. A comparison is 1 if it holds and 0 if not. Any number but 0 counts as true. Write numbers as `0.5`, not `.5` or `5e-1`. To take something away, write `+= -1`.
 
 | | |
 | --- | --- |
@@ -213,7 +213,7 @@ They come from streams. The seed of the engine and the number of the layer decid
 
 ### Signals
 
-These work in `play` only. The pitches and times that they are given have to hold still between updates, so they cannot be signals. Settings and numbers from the other lists do, and pitches can be pairs.
+These work in `play` only. Give them pitches and times that hold still between updates, which means settings and numbers from the other lists. Pitches can be pairs.
 
 | | |
 | --- | --- |
@@ -238,7 +238,7 @@ A voice has lists of its own: `start`, `struck`, `update`, `play` and `often`. I
 
 | Name | What it is |
 | --- | --- |
-| `room` | How many can sound at once, up to 64. If all are busy, a new one is left out, and nothing says so. 1 if you leave it out |
+| `room` | How many can sound at once, up to 64. If all are busy, a new one is left out. 1 if you leave it out |
 | `with` | Names for the numbers that it is given as it starts |
 | `rows`, `rings` | As above, for each voice |
 
@@ -251,7 +251,7 @@ A voice has lists of its own: `start`, `struck`, `update`, `play` and `often`. I
 | `life = 0.5 * samples` | In a voice: it is over after this many samples. One with a `struck` list only falls silent, and can be struck again |
 | `end` | In a voice: it is over now |
 
-A voice that never says when it is over sounds until the sound itself stops, and keeps its place.
+Give each voice a `life` or an `end`. Without one, it sounds until the sound itself stops, and keeps its place.
 
 ### Things that are struck
 
@@ -291,9 +291,9 @@ Two bars take turns, so that one rings on while the other is struck.
 | --- | --- |
 | `strike chime[3](hertz = 440, force = 1)` | Strikes one that is on, with new numbers for its `with` |
 | `strike chime[3](hertz = 440, force = 1) after 480` | Strikes it that many samples later. The new numbers reach it at once, so let `struck` copy those that `play` uses. Only one strike can wait for each voice, and a second takes its place |
-| `again after 0.5 * samples` | Runs the `struck` list of the sound or voice that says it, that many samples later. **It never runs by itself the first time,** so say this in `start` as well. While something is being struck, the shortest wait is 64 samples |
+| `again after 0.5 * samples` | Runs the `struck` list of the sound or voice that says it, that many samples later. **Say this in `start` as well,** to set off the first one. While something is being struck, the shortest wait is 64 samples |
 
-A strike also starts over each `leak`, `line`, `phase` and `touch` in the `play` of what is struck, and the push of a `ring`. The sound itself is no exception. If it has a `struck` list and a steady hum, make the hum with `tone`, or a `phase` would click at every step.
+A strike also starts over each `leak`, `line`, `phase` and `touch` in the `play` of what is struck, and the push of a `ring`. That goes for the sound itself too, so if it has a `struck` list and a steady hum, make the hum with `tone`. A `phase` would click at every step.
 
 Metal, wood and strings ring at several pitches at once. `rings` holds up to 16 of them, which takes far less time than as many `ring`s:
 
@@ -348,32 +348,32 @@ engine.play_note(0, 440, force=0.7, seconds=1.5, at=3 * 48_000)
 
 In JavaScript that is `{ do: "play_note", layer: 0, hertz: 440, force: 0.7, seconds: 1.5, at: 144_000 }`, and in Rust `Command::PlayNote`. The pitch goes from 8 to 20,000 hertz, the force from 0 to 1 and the length from 0 to 600 seconds. Python uses 0.7 and 0.5 if you leave out the last two. JavaScript and Rust need them all.
 
-**Send the start first.** A note for a silent layer is dropped, and nothing tells you. Up to 64 commands can wait, so send a long tune in parts, and render in between.
+**Send the start first,** because a silent layer drops its notes. Up to 64 commands can wait, so send a long tune in parts, and render in between.
 
 - **`with`** gives names to the numbers of the note, always in this order: its pitch in hertz, its force from 0 to 1, and how long it is held in seconds. Leave out the last ones if you have no use for them, as a drum has none for the length. Only `do` knows these names.
 - **`do`** is a list like any other. It runs on the very sample that the note is meant for. Names that are new in it are forgotten when it ends. Here it starts a pipe. `held` counts down the samples that are left. Until it reaches 0, `wind` rises to the force of the note, and then it falls. `life` leaves 0.3 seconds for that, so no note clicks.
-- **Start or strike a voice for each note.** A note does not start over a `leak` or a `phase` in the `play` of the sound itself.
+- **Start or strike a voice for each note.** Its `leak` and `phase` start over, while those in the `play` of the sound itself run on.
 - **It waits in silence.** Any other sound fades in over 1.5 seconds, unless `set_fade` changes that. One with `note` is there within 5 milliseconds. That still takes the edge off a drum that comes with the start, so send its first note 240 samples later or more.
 - **It has no loop,** because each round would start without its notes.
-- **The key and the scale do nothing here,** unless your formulas use them.
+- **The key and the scale count** where your formulas use them.
 - **Mind the harmonics of high notes.** A `sine` above 24,000 hertz comes back as a lower, wrong pitch. The third harmonic does that from 8,000 up.
 
 A string or a bell rings on when the next note comes, so give it several voices. With `start`, a note that finds them all busy is left out. With `strike`, let them take turns, and a note takes the voice that was struck longest ago. [`thumb_piano.json`](sounds/thumb_piano.json) does that.
 
-All 64 commands that can wait may be notes for one sound, and come at once. So a `do` list has to be short. Each sum or change of a number is a step, counted each time that a `repeat` runs it, and so are those of the voices that it starts. A few hundred fit. With more, the file is refused with `there are too many steps to finish in time`.
+All 64 commands that can wait may be notes for one sound, and come at once. So keep a `do` list to a few hundred steps. Each sum or change of a number is one, counted each time that a `repeat` runs it, and so are those of the voices that it starts. A longer one is refused with `there are too many steps to finish in time`.
 
 On the console, a sound with `note` gets an octave of keys. To begin with one of Timbrel's instruments, pick it under Start from in the last box, and press Use it.
 
 ## Make it sound right
 
 - **Keep it quiet.** Most sounds here peak at a third of full loudness or less. The mix has a limiter, but one loud sound pushes the others down.
-- **Nothing starts or stops at full loudness.** That clicks. Use `leak`, `ease` or `touch` at the start of a voice, and let it fade before its `life` is over.
-- **Leave the volume, the place and the echo out.** Every sound has `level`, `pan`, `distance` and `echo` already. Only `distance` can be a setting of your own instead, as in rain, which loses its single drops as it moves away.
+- **Start and end softly,** because a sudden step clicks. Use `leak`, `ease` or `touch` at the start of a voice, and let it fade before its `life` is over.
+- **Leave the volume, the place and the echo out.** Every sound has `level`, `pan`, `distance` and `echo` already. Of these, only `distance` can be a setting of your own, which then takes its place. Rain does that, and loses its single drops as it moves away.
 - **Real things are never the same twice.** Give each voice its own pitch and loudness, and let slow things `drift`.
 
 ## When something is wrong
 
-Timbrel refuses the whole file and says why, such as `line 17: sky is not a stream`. What plays already goes on. A file that would take too long to work out is refused as well, so no file can hold up the sound. One that comes to a number that is no number, by dividing by 0 for example, is silenced as it plays, and counted in `broken_layers`.
+Timbrel refuses a file with a mistake, or one that is too slow to play, and says why, such as `line 17: sky is not a stream`. What plays already goes on. A sound that divides by 0 as it plays falls silent, and is counted in `broken_layers`.
 
 | What | At most |
 | --- | --- |

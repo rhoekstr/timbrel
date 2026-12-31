@@ -4,7 +4,7 @@ Fixes, new sounds, clearer docs and reports of anything that sounds wrong are al
 
 ## What fits
 
-- **Sounds and instruments.** Each one is a [sound file](docs/SOUNDS.md): settings and short formulas, with no recording in it. You can write one and try it on the [console](https://timbrel.awrylabs.com/) without building anything.
+- **Sounds and instruments.** Each one is a [sound file](docs/SOUNDS.md), made of settings and short formulas. You can write one and try it right on the [console](https://timbrel.awrylabs.com/).
 - **Fixes,** with a test that fails without the fix.
 - **Docs** that are clearer, or closer to what the code does.
 - **Speed.** Say what you measured, before and after, on which computer.
@@ -27,7 +27,7 @@ You need [Rust](https://rustup.rs), Node 22 and Python 3.11 or later. On Windows
 ./scripts/check.sh
 ```
 
-This builds everything and runs what GitHub runs on every push. Python tools go into `.venv`, never into the Python that you already have. Two more commands help:
+This builds everything and runs what GitHub runs on every push. Python tools go into `.venv`, apart from the Python that you already have. Two more commands help:
 
 | To | Run |
 | --- | --- |
@@ -54,7 +54,7 @@ The same seed, files and commands give the same samples, down to the last bit, o
 
 `tests/golden/` holds short pieces and the hash of their samples, and `tests/frere_jacques.sha256` is the hash of a song. If one fails, the sound has changed.
 
-If you did not mean to change it, that is a bug. If you did, compare the old and new samples first. Then put the hash from the failing test into the file, in the same commit, and say in the message what changed and why.
+A change that you did not mean is a bug. For one that you did, compare the old and new samples first. Then put the hash from the failing test into the file, in the same commit, and say in the message what changed and why.
 
 ## Add a sound
 
@@ -67,7 +67,7 @@ Write the file first and listen to it, on the console or in Python. [SOUNDS.md](
 5. Put it on the console, as below.
 6. Change the counts, which no test checks: the sounds in the README, the changelog and `docs/DESIGN.md`, and the test pieces in `web/index.html`.
 
-In the pull request, attach a clip of ten to twenty seconds, with one sound in each file. Numbers cannot tell whether a sound is real, so someone will listen before it goes in.
+In the pull request, attach a clip of ten to twenty seconds, with one sound in each file. Someone listens to it before it goes in.
 
 ## The console
 
@@ -84,7 +84,7 @@ The look is the battered mixing desk of a punk studio: chipped enamel in many co
 - **Dense, like real equipment.** Space groups things. It does not fill the page.
 - **Easy to touch and read.** On a phone, whatever you tap is at least 44 pixels in size. Words are at least 12 pixels, with a contrast of at least 4.5 to 1.
 - **Stickers and chipped paint never touch words or controls,** and nothing is cut off or scrolls sideways.
-- **No server and no tracking.** What someone sets or pastes stays on their own computer.
+- **Private.** What someone sets or pastes stays on their own computer, with no server and no tracking.
 
 A window narrower than 1,024 pixels gets the layout for phones. Try a change in a real browser in both layouts, with the sound on and off.
 
@@ -97,4 +97,4 @@ A good one:
 - explains any fingerprint that changed,
 - changes the docs along with the code, in plain words.
 
-Before version 1.0.0, a better way simply replaces the old one. There is no need to keep old names or files working.
+Before version 1.0.0, a better way simply replaces the old one.

@@ -4,9 +4,9 @@ Timbrel is a library that makes sound from code instead of playing recordings, a
 
 ## Four decisions everything rests on
 
-- **One fixed block of 128 samples inside the engine,** whatever size the host asks for. The result cannot depend on who is asking.
+- **One fixed block of 128 samples inside the engine,** whatever size the host asks for. So every host gets the same result.
 - **All memory is claimed at the start.** Adding a layer fills a slot that already exists, so nothing has to wait for memory while sound is playing.
-- **Commands go in, samples come out.** The web and Python versions are thin and hold no sound logic, so they cannot disagree.
+- **Commands go in, samples come out.** The web and Python versions only pass these on, so they agree.
 - **Fingerprints guard the sound.** Each test piece has a stored hash of its samples. Changing a sound on purpose means updating its hash in the same commit, so no sound changes by accident.
 
 ## Same seed, same sound
@@ -24,13 +24,13 @@ What that takes:
 
 **Sounds are files, and the engine knows none by name.** A small language of formulas describes each one, and the built-in sounds go through the same door as [yours](SOUNDS.md). Formulas take longer to work out than Rust would. In exchange, anyone can add a sound without building anything, and a file is checked in full before it plays, even for how long it could take.
 
-**A loop is not a recording.** A sound that loops starts over from the same seed each time, and the end of one round fades into the next over two seconds, or over half of a short loop. Nothing is stored. While two rounds blend, that sound takes twice the work.
+**A loop is made fresh each round.** The sound starts over from the same seed each time, and the end of one round fades into the next over two seconds, or over half of a short loop. While two rounds blend, that sound takes twice the work.
 
 **An instrument is a sound file too.** A note is a command with a pitch in hertz, a force and a length. Hertz, not the number of a key, so any tuning works.
 
 **What is built on top stays outside the engine.** Songs and sheet music have crates of their own, and work with recordings is only in Python. They send commands and add sound files, as any app can, and the engine never depends on them.
 
-**No sample-rate converter.** The engine makes 48,000 samples a second. A browser converts that if the speakers want something else.
+**One sample rate.** The engine makes 48,000 samples a second, and a browser converts them if the speakers want something else.
 
 ## Size and speed
 
@@ -51,7 +51,7 @@ A silent layer takes no time. This is how long a block takes on average in WebAs
 | Pads, the heaviest instrument | 306 | 762 | 1,229 | 2,438 |
 | Rain | 84 | 210 | 337 | 669 |
 
-Nobody has measured a phone yet, so an app for phones should play fewer.
+Phones are still to be measured, so play fewer there.
 
 ## The listening test
 
@@ -65,15 +65,16 @@ Nobody has measured a phone yet, so an app for phones should play fewer.
 | 40% | 78% |
 | 50%, a perfect fake | 94% |
 
-So a near miss earns another test. These figures take each answer as independent, and three from one person are not quite that.
+So a near miss earns another test. These figures treat every answer as independent, though each person gives three.
 
 ## Roadmap
 
-**Working now:** 29 sounds and 22 instruments, nine of which still have to pass by ear, a mixer with one shared echo, exact loops, scene files, sound files, songs with expression, MusicXML in and out, and [fitting a sound to a recording](RECORDINGS.md).
+**Working now:** 29 sounds, 22 instruments, a mixer with one shared echo, exact loops, scene files, sound files, songs with expression, MusicXML in and out, and [fitting a sound to a recording](RECORDINGS.md).
 
 **Next:**
 
-- Ten sounds of nature are being made again, because they do not sound real enough yet: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees.
+- Ten sounds, remade to sound more real: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees.
+- Nine of the instruments, checked by ear.
 - The first release on PyPI, as an alpha.
 - More songs in the public domain: classical, orchestral, marching band and swing.
 

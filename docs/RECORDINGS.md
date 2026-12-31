@@ -1,6 +1,6 @@
 # From recordings to sounds
 
-Give Timbrel a recording and one of its sounds, and it changes the numbers in the sound's file until the two behave alike. What comes out is an ordinary [sound file](SOUNDS.md), which every app can play. Nothing of the recording is in it.
+Give Timbrel a recording and one of its sounds, and it changes the numbers in the sound's file until the two behave alike. What comes out is an ordinary [sound file](SOUNDS.md), still all settings and formulas.
 
 ```sh
 pip install "timbrel[recordings] @ git+https://github.com/rhoekstr/timbrel"
@@ -29,19 +29,19 @@ notes = [Note.open(name, held=1.5) for name in ["low.wav", "middle.wav", "high.w
 fitted = fit(BUILT_IN_SOUNDS["marimba"], notes)
 ```
 
-`Note.open` finds the pitch, and leaves out the silence before the note. Cut away clicks and breaths before it yourself. A bell has no clear pitch, and an organ often sounds an octave lower as well, and drums play another drum for each pitch, so give those as `hertz`. `held` is how long it was held, and `force` how hard it was played.
+`Note.open` finds the pitch, and leaves out the silence before the note. Cut away clicks and breaths before it yourself. For bells, organs and drums, give the pitch yourself, as `hertz`. `held` is how long it was held, and `force` how hard it was played.
 
 ## Noise behind a recording
 
-Hiss, a hum or a fan would be learned as part of the sound. Say where it can be heard by itself, as the second where that starts and how many seconds it lasts:
+To tell hiss, a hum or a fan from the sound, say where it can be heard by itself, as the second where that starts and how many seconds it lasts:
 
 ```python
 note = Note.open("middle.wav", held=1.5, noise=(0, 0.9))
 ```
 
-`Recording.open` takes `noise` as well. It has to be in the same file, 0.3 to 60 seconds long, and steady. If the noise is most of what is heard, the recording is refused.
+`Recording.open` takes `noise` as well. Pick 0.3 to 60 seconds of steady noise from the same file. A recording that is mostly noise is refused.
 
-Nothing is taken off the recording, because that leaves marks, and what the noise covers would still be missing. Instead, the same kind of noise goes under each sound that is tried, so that both have it. Six sounds had their numbers changed at random, and learned from their own recordings with hiss 10 decibels softer than the sound, in 15 rounds. Then they were compared with clean ones that they had not heard:
+The recording stays as it is, and the same kind of noise goes under each sound that is tried, so that both have it. Six sounds had their numbers changed at random, and learned from their own recordings with hiss 10 decibels softer than the sound, in 15 rounds. Then they were compared with clean ones that they had not heard:
 
 | | Changed | Noise ignored | Noise known |
 | --- | --- | --- | --- |
@@ -52,31 +52,31 @@ Nothing is taken off the recording, because that leaves marks, and what the nois
 | Guitar | 4.3 | 4.2 | 1.5 |
 | Flute | 2.4 | 5.5 | 3.0 |
 
-So this helps a lot, but a cleaner recording is better still. The flute came out worse than it went in.
+So naming the noise helped all six, though the flute still ended further off than it began. Use the cleanest recording that you have.
 
 ## What works
 
-- **A recording suits what goes on and on,** such as rain, wind, water, fire or a machine. A note suits one note of an instrument. Neither can copy a tune or a voice.
-- **Give notes from low to high.** With only one, the others may come out worse than they were.
-- **Start from the closest sound.** Only numbers change. A sound without crackles never learns to crackle.
-- **Pick 10 to 20 seconds with nothing else in them,** from a file with 28,000 samples a second or more. It copies the hiss of a cheap microphone as gladly as the rain.
-- **Give several recordings if you can.** With one, it learns that one, faults and all. Keep another back, and see whether the new sound is closer to that one too.
-- **Name the settings to start from.** Those that you name move as well, one value for each recording. `fitted.settings` has them. They are what suits the new sound, and no measurement of the weather.
-- **Keep what a short stretch cannot show.** Ten seconds say nothing of gusts that come and go over a minute, so the search would flatten them. `keep=["gusty", "speed"]` leaves the lines alone that set these names.
-- **Some numbers never move:** where a sound sits between left and right, which ring is which, and all of the `note` list. No measurement here could tell whether a change to them was right.
+- **A recording suits what goes on and on,** such as rain, wind, water, fire or a machine. A note suits one note of an instrument. Tunes and voices are beyond both.
+- **Give several notes, from low to high.** Learning from only one can pull the others off.
+- **Start from the closest sound.** Fitting changes its numbers, and adds one line for its loudness. So for something that crackles, start from a sound that does.
+- **Pick 10 to 20 seconds with nothing else in them,** from a file with 28,000 samples a second or more. It copies whatever it hears, hiss included.
+- **Give several recordings if you can,** so that the faults of one count for less. Keep another back, and see whether the new sound is closer to that one too.
+- **Name the settings to start from.** Those that you name move as well, one value for each recording. `fitted.settings` has them. They are the values that suit the new sound.
+- **Keep what is slower than the recording.** Ten seconds would flatten gusts that come and go over a minute. `keep=["gusty", "speed"]` leaves the lines alone that set these names.
+- **Some numbers stay as they are:** every 0, 1 and 2, where a sound sits between left and right, which ring is which, and all of the `note` list.
 - **Use more of your computer:** open a `ProcessPoolExecutor` and pass it as `executor`. In a script, this belongs under `if __name__ == "__main__":`.
 
 ## How it compares
 
-`describe` turns a stretch of sound into numbers, for 20 bands of pitch from 80 to 14,000 Hz: how loud each is in its lulls, most of the time and in its peaks, how much it swells over seconds, and how closely it moves with its neighbors. Pitches count as much as ears hear them, by the usual A curve, so wind that rumbles on a microphone counts for little. How loud the whole is does not count.
+`describe` turns a stretch of sound into numbers, for 20 bands of pitch from 80 to 14,000 Hz: how loud each is in its lulls, most of the time and in its peaks, how much it swells over seconds, and how closely it moves with its neighbors. Pitches count as much as ears hear them, by the usual A curve, so wind that rumbles on a microphone counts for little. The overall loudness is left out.
 
-The distance is the average difference between two such lists, about in decibels. A sound with another seed is 0.2 to 0.7 from itself, and the two halves of one recording are usually 0.5 to 1.5 apart. So there is no point in going below that.
+The distance is the average difference between two such lists, about in decibels. A sound with another seed is 0.2 to 0.7 from itself, and the two halves of one recording are usually 0.5 to 1.5 apart. So a distance in that range is as close as it needs to be.
 
 A note is described by how loud each quarter of an octave is, counted from its own pitch, at 12 moments from 10 milliseconds to its end, and by how the first fifth of a second rises. What is soft in both hardly counts. The same instrument with another seed is 0 to 1.6 from itself, and two of ours are 2.7 or more apart. Two real takes of one note were 3 to 7 apart.
 
-`fit` tries a few dozen versions in each round, goes on from the best half, and learns how far to move each number. The further a number moves, the more it costs, so what does not help stays as it was.
+`fit` tries a few dozen versions in each round, goes on from the best half, and learns how far to move each number. The further a number moves, the more it costs, so numbers move only where it helps.
 
-**It measures, and it does not listen.** A smaller distance is a good sign. Whether it sounds better is for ears to say.
+**Let your ears decide.** A smaller distance is a good sign, and listening settles it.
 
 ## What it did for ours
 
@@ -91,7 +91,7 @@ On December 28, 2026, `fit` changed the numbers of wind and fire. The first test
 | Fire, Kłodzko | 4.1 | 3.6 | 1.1 |
 | Fire, Neuffen | 6.9 | 4.4 | 1.6 |
 
-The numbers that ship were then learned from all of them. The first try flattened the gusts of the wind, which swing over a minute, and a test of ours noticed. So the lines that make them stay as they were, as in the table. The howl, which none of the three recordings has, was put back afterward. Rain came no closer to recordings that it had not used, and streams only a little, so both stay as they were. More of the same numbers will not help them. They need something new, such as single drops that stand out.
+The numbers that ship were then learned from all of them. The first try flattened the gusts of the wind, which swing over a minute, and a test of ours noticed. So the lines that make them stay as they were, as in the table. The howl, which none of the three recordings has, was put back afterward. Rain came no closer to recordings that it had not used, and streams only a little, so both stay as they were. Their next step is new formulas, such as single drops that stand out.
 
 **Instruments** stayed as they were. Six of them had their numbers changed at random, by about a third, and learned from three of their own notes. On notes that they had not heard, all six came most of the way back:
 
@@ -115,7 +115,7 @@ Then they learned from three real notes each, from [VSCO 2 Community Edition](ht
 | Violin | 8.6 | 8.4 |
 | Bass, from a plucked double bass | 10.3 | 10.9 |
 
-Our piano and violin were already about as close to a real note as a soft and a loud take of that note are to each other. Our bass is another kind of instrument, and new numbers do not turn it into a double bass. That needs new formulas.
+Our piano and violin were already about as close to a real note as a soft and a loud take of that note are to each other. Our bass is another kind of instrument, and a double bass took new formulas.
 
 **Ten more instruments** came next, among them a double bass with formulas of its own. For nine of them, the first draft learned from real notes of that collection. In this test, one note was kept back each time:
 
@@ -131,7 +131,7 @@ Our piano and violin were already about as close to a real note as a soft and a 
 | Timpani | 7.5 | 4.3 |
 | Marching drums | 13.6 | 8.2 |
 
-In the first row, the draft is our plucked bass from above. The numbers that ship were then learned from all of the notes. Afterward, the overtones of the timpani were set to those measured in real ones, and the marching drums were balanced against each other by hand. The collection has no saxophone, so ours is written from what is known of the instrument and has not been compared with a real one.
+In the first row, the draft is our plucked bass from above. The numbers that ship were then learned from all of the notes. Afterward, the overtones of the timpani were set to those measured in real ones, and the marching drums were balanced against each other by hand. The saxophone, which the collection lacks, is written from what is known of the instrument.
 
 Wind and fire learned from the three recordings of wind and the three of fire in [`clips.json`](../listening/clips.json), which are also in the listening test, and from three more fires:
 
@@ -152,9 +152,18 @@ Wind and fire learned from the three recordings of wind and the three of fire in
 | Waterfall | 2.3 to 2.6 | 2.0 to 2.9 |
 | Tin roof | 1.9 to 4.3 | 2.6 to 3.7 |
 
-**A better number is not always a better sound.** The bees came closer by falling almost silent under a steady rush of noise. So ours are the draft, with bees that differ more from each other, at 5.3 to 7.2. The waterfall and the roof gained nothing on what they had not heard, so they were only changed by hand, and are now at 2.4 to 2.9 and at 2.6 to 4.1. The geyser had learned a rumble that would have been far too loud at full power, so that was set by hand, and it is now at 3.0 to 6.6. The mud pots ship with what they learned from all of their recordings, and so do the leaves, except for one dial: both recordings are of dry leaves, so that is the end that was compared. The green end is a guess.
+**A better number is not always a better sound.** The bees came closer by falling almost silent under a steady rush of noise, so ours are the draft. This is what ships:
 
-Wolves, geese, ravens and drips come and go, which `fit` cannot follow. Their pitches and lengths were set by hand to be like those in the recordings.
+| | How it was finished | Distance now |
+| --- | --- | --- |
+| Geyser | Learned, with its rumble turned down by hand | 3.0 to 6.6 |
+| Mud pots | Learned from all of their recordings | |
+| Leaves | Learned from recordings of dry leaves. The green end is a guess | |
+| Bees | The draft, with bees that differ more from each other | 5.3 to 7.2 |
+| Waterfall | The draft, changed by hand | 2.4 to 2.9 |
+| Tin roof | The draft, changed by hand | 2.6 to 4.1 |
+
+From a recording, `fit` learns what goes on and on. Wolves, geese, ravens and drips come and go, so their pitches and lengths were set by hand to be like those in the recordings.
 
 | Recording | By | License |
 | --- | --- | --- |
