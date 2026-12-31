@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "timbrel"
 dynamic = ["version"]
-description = "Procedural audio in Rust, for Python and the web: nature sounds, instruments and songs made from code, with no recordings."
+description = "Procedural audio in Rust, for Python and the web: rain, surf, birds and other nature sounds, instruments and songs, all made from code."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"

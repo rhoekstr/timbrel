@@ -1,6 +1,6 @@
 [package]
 name = "timbrel"
-description = "Procedural audio in Rust, for Python and the web: nature sounds, instruments and songs made from code, with no recordings."
+description = "Procedural audio in Rust, for Python and the web: rain, surf, birds and other nature sounds, instruments and songs, all made from code."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
