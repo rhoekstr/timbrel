@@ -36,7 +36,7 @@ engine.render(seconds=30).save("night.wav")
 
 [What has changed](https://github.com/rhoekstr/timbrel/blob/main/CHANGELOG.md) · [Try the console in your browser](https://timbrel.awrylabs.com/), a page with a dial for every setting and the Python to match · [Every sound and its settings](https://github.com/rhoekstr/timbrel/blob/main/docs/BUILT_IN.md) · [Scene files](https://github.com/rhoekstr/timbrel/blob/main/docs/FORMAT.md) · [About the project](https://awrylabs.com/timbrel.html) · [The listening test](https://github.com/rhoekstr/timbrel/blob/main/docs/LISTENING.md) · [Design and roadmap](https://github.com/rhoekstr/timbrel/blob/main/docs/DESIGN.md)
 
-**Alpha.** It has twenty-nine sounds and twenty-two instruments. Until 1.0.0, any update may change anything, so pin the commit that you use: add `@` and its hash to the end of the address above. Ten sounds are being remade to sound more real: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees. Nine of the instruments are still to be checked by ear.
+**Alpha.** It has twenty-nine sounds and twenty-two instruments. Until 1.0.0, any update may change anything, so pin the commit that you use: `pip install "git+https://github.com/rhoekstr/timbrel@COMMIT"`, with its hash for `COMMIT`. Ten sounds are being remade to sound more real: the tin roof, waterfall, drips, geyser, mud pots, leaves, wolves, geese, ravens and bees. Nine of the instruments are still to be checked by ear.
 
 ## Good to know
 
